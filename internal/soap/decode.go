@@ -7,6 +7,7 @@ import (
 	"io"
 	"reflect"
 	"strings"
+	"time"
 )
 
 // Decode reads one XML document into dst.
@@ -23,6 +24,9 @@ import (
 // `soap:"name,attr,xs:boolean"`. Names are XML local names. Unknown
 // elements and attributes are ignored. A value that fits the Go field is
 // kept even when an XSD facet would reject it.
+//
+// A scalar field named Value also receives the parent element's character
+// data. That is simple content, such as wsa:Address and wsnt:Topic.
 func Decode(data []byte, dst any) error {
 	if len(data) > MaxDocumentBytes {
 		return ErrDocumentTooLarge
@@ -117,12 +121,15 @@ func decodeStruct(dec *xml.Decoder, start xml.StartElement, dst reflect.Value, p
 			return err
 		}
 	}
+	var text strings.Builder
 	for {
 		tok, err := dec.Token()
 		if err != nil {
 			return err
 		}
 		switch t := tok.(type) {
+		case xml.CharData:
+			text.Write(t)
 		case xml.StartElement:
 			if err := enter(depth, count); err != nil {
 				return err
@@ -158,9 +165,35 @@ func decodeStruct(dec *xml.Decoder, start xml.StartElement, dst reflect.Value, p
 				return err
 			}
 		case xml.EndElement:
-			return leave(depth)
+			if err := leave(depth); err != nil {
+				return err
+			}
+			return applySimpleContent(dst, fields, text.String(), path, sink)
 		}
 	}
+}
+
+// applySimpleContent stores the parent element's character data in a
+// scalar field tagged Value. Whitespace alone does not replace a child
+// element of that name.
+func applySimpleContent(dst reflect.Value, fields compiled, raw, path string, sink *Issues) error {
+	fs, ok := fields.elems["Value"]
+	if !ok {
+		return nil
+	}
+	text := strings.TrimSpace(raw)
+	if text == "" {
+		return nil
+	}
+	target := dst.FieldByIndex(fs.index)
+	if !target.CanSet() {
+		return fmt.Errorf("soap: %s/Value is not settable", path)
+	}
+	switch target.Kind() {
+	case reflect.Struct, reflect.Slice, reflect.Pointer, reflect.Interface, reflect.Map:
+		return nil
+	}
+	return applyScalar(target, fs.schema, text, path+"/Value", sink)
 }
 
 func decodeScalar(dec *xml.Decoder, field reflect.Value, schema, path string, depth, count *int, sink *Issues) error {
@@ -257,8 +290,65 @@ func assignScalar(field reflect.Value, schema, raw string) (bool, error) {
 		return assignInteger(field, raw)
 	case "xs:float", "xsd:float", "xs:double", "xsd:double":
 		return assignFloat(field, schema, raw)
+	case "xs:dateTime", "xsd:dateTime", "xs:date", "xsd:date", "xs:time", "xsd:time":
+		return assignTemporal(field, schema, raw)
 	default:
 		return false, fmt.Errorf("unsupported schema type %s", schema)
+	}
+}
+
+func assignTemporal(field reflect.Value, schema, raw string) (bool, error) {
+	if field.Kind() != reflect.String {
+		return false, fmt.Errorf("%s requires a string field", schema)
+	}
+	text := strings.TrimSpace(raw)
+	if !temporalText(schema, text) {
+		return false, nil
+	}
+	field.SetString(text)
+	return true, nil
+}
+
+func temporalText(schema, text string) bool {
+	if text == "" || infinityText(text) {
+		return false
+	}
+	for _, layout := range temporalLayouts(schema) {
+		if _, err := time.Parse(layout, text); err == nil {
+			return true
+		}
+	}
+	return false
+}
+
+func infinityText(text string) bool {
+	switch strings.ToLower(text) {
+	case "inf", "+inf", "-inf", "infinity", "+infinity", "-infinity":
+		return true
+	default:
+		return false
+	}
+}
+
+func temporalLayouts(schema string) []string {
+	switch schema {
+	case "xs:dateTime", "xsd:dateTime":
+		return []string{
+			time.RFC3339Nano,
+			"2006-01-02T15:04:05.999999999",
+		}
+	case "xs:date", "xsd:date":
+		return []string{
+			"2006-01-02Z07:00",
+			"2006-01-02",
+		}
+	case "xs:time", "xsd:time":
+		return []string{
+			"15:04:05.999999999Z07:00",
+			"15:04:05.999999999",
+		}
+	default:
+		return nil
 	}
 }
 
