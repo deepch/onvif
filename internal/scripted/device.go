@@ -1,8 +1,10 @@
 // Package scripted serves an ONVIF device with no camera.
 //
-// The server speaks SOAP 1.2 for GetSystemDateAndTime, GetServices, and
-// GetCapabilities. Any other operation is a SOAP Sender fault. The server
-// does not discover devices and it does not open a multicast socket.
+// The server speaks SOAP 1.2 for GetSystemDateAndTime, GetServices,
+// GetCapabilities, the Media and Media2 profile and stream operations, and
+// pull-point CreatePullPointSubscription, PullMessages, Renew, and
+// Unsubscribe. Any other operation is a SOAP Sender fault. The server does
+// not discover devices and it does not open a multicast socket.
 //
 // This package is test support. It is not a public API.
 package scripted
@@ -124,13 +126,29 @@ func (d *device) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	switch op {
+	// Generated clients name the body element with the SOAP action's last
+	// segment. Media actions end at the operation. Event actions end in
+	// Request, so those elements are CreatePullPointSubscriptionRequest,
+	// PullMessagesRequest, RenewRequest, and UnsubscribeRequest.
+	switch op.local {
 	case "GetSystemDateAndTime":
 		writeSOAP(w, systemDateAndTimeResponse(), deviceNS+"/GetSystemDateAndTimeResponse")
 	case "GetServices":
 		writeSOAP(w, servicesResponse(base), deviceNS+"/GetServicesResponse")
 	case "GetCapabilities":
 		writeSOAP(w, capabilitiesResponse(base, d.cfg.malformed), deviceNS+"/GetCapabilitiesResponse")
+	case "GetProfiles":
+		serveProfiles(w, op.space)
+	case "GetStreamUri":
+		serveStreamURI(w, op.space, body)
+	case "CreatePullPointSubscriptionRequest":
+		writeSOAP(w, pullPointSubscriptionResponse(base), eventNS+"/EventPortType/CreatePullPointSubscriptionResponse")
+	case "PullMessagesRequest":
+		writeSOAP(w, pullMessagesResponse(), eventNS+"/PullPointSubscription/PullMessagesResponse")
+	case "RenewRequest":
+		writeSOAP(w, renewResponse(), subscriptionNS+"/RenewResponse")
+	case "UnsubscribeRequest":
+		writeSOAP(w, unsubscribeResponse(), subscriptionNS+"/UnsubscribeResponse")
 	default:
 		writeFault(w, "The operation is not supported.")
 	}
@@ -151,14 +169,19 @@ func baseURL(r *http.Request) (string, error) {
 	return scheme + "://" + host, nil
 }
 
-func operation(body []byte) (string, error) {
+type soapOp struct {
+	space string
+	local string
+}
+
+func operation(body []byte) (soapOp, error) {
 	dec := xml.NewDecoder(bytes.NewReader(body))
 	// depth is 1 on the Body start element and 2 on its first child.
 	depth := 0
 	for {
 		tok, err := dec.Token()
 		if err != nil {
-			return "", errors.New("scripted: SOAP body has no operation")
+			return soapOp{}, errors.New("scripted: SOAP body has no operation")
 		}
 		switch t := tok.(type) {
 		case xml.StartElement:
@@ -171,9 +194,9 @@ func operation(body []byte) (string, error) {
 			depth++
 			if depth == 2 {
 				if t.Name.Local == "" {
-					return "", errors.New("scripted: empty operation name")
+					return soapOp{}, errors.New("scripted: empty operation name")
 				}
-				return t.Name.Local, nil
+				return soapOp{space: t.Name.Space, local: t.Name.Local}, nil
 			}
 		case xml.EndElement:
 			if depth > 0 {
