@@ -372,6 +372,36 @@ func TestIssueRawIsTruncated(t *testing.T) {
 	})
 }
 
+func TestRepeatedElements(t *testing.T) {
+	type item struct {
+		Name string `soap:"Name,xs:string"`
+	}
+	type box struct {
+		soap.Issues
+		Item []item `soap:"Item"`
+		N    []int  `soap:"N,xs:int"`
+	}
+	const doc = `<Box>` +
+		`<Item><Name>a</Name></Item>` +
+		`<Item><Name>b</Name></Item>` +
+		`<N>1</N><N>nope</N><N>3</N>` +
+		`</Box>`
+	var got box
+	if err := soap.Decode([]byte(doc), &got); err != nil {
+		t.Fatalf("Decode: %v", err)
+	}
+	if len(got.Item) != 2 || got.Item[0].Name != "a" || got.Item[1].Name != "b" {
+		t.Fatalf("Item = %+v", got.Item)
+	}
+	if len(got.N) != 2 || got.N[0] != 1 || got.N[1] != 3 {
+		t.Fatalf("N = %v", got.N)
+	}
+	issues := got.DecodeIssues()
+	if len(issues) != 1 || issues[0].Path != "Box/N" || issues[0].Raw != "nope" || issues[0].SchemaType != "xs:int" {
+		t.Fatalf("DecodeIssues = %+v", issues)
+	}
+}
+
 func TestBrokenXMLFailsTheDocument(t *testing.T) {
 	var got profile
 	err := soap.Decode([]byte(`<Profile fixed="1"><Resolution></Profile>`), &got)

@@ -25,11 +25,11 @@ func TestOpenDoesNotTouchTheNetwork(t *testing.T) {
 	}()
 	select {
 	case got := <-done:
-		if !errors.Is(got.err, onvif.ErrNotImplemented) {
+		if got.err != nil {
 			t.Fatalf("Open error = %v", got.err)
 		}
-		if got.s != nil {
-			t.Fatalf("Open returned %#v", got.s)
+		if got.s == nil {
+			t.Fatal("Open returned a nil session")
 		}
 	case <-time.After(time.Second):
 		t.Fatal("Open did not return")
@@ -43,8 +43,11 @@ func TestConnectDoesNotTouchTheNetwork(t *testing.T) {
 	}()
 	select {
 	case err := <-done:
-		if !errors.Is(err, onvif.ErrNotImplemented) {
-			t.Fatalf("Connect error = %v", err)
+		if err == nil {
+			t.Fatal("Connect on an unopened session succeeded")
+		}
+		if errors.Is(err, onvif.ErrNotImplemented) {
+			t.Fatal("Connect is still a stub")
 		}
 	case <-time.After(time.Second):
 		t.Fatal("Connect did not return")

@@ -130,7 +130,7 @@ Present:
 Absent until a later change:
 
 - The ONVIF 26.06 WSDL set and any download of it.
-- The generator and the 623 generated operations.
+- The generator and the 614 portType operations in the 25 service WSDLs, plus 13 on the imported notification portType.
 - `internal/auth`, `internal/discover`, and `internal/cam`.
 - Discovery, authentication, the media facade, and events.
 - A CLI, a release, and a tag.
