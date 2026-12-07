@@ -2,7 +2,9 @@ package onvif
 
 import (
 	"context"
+	"encoding/base64"
 	"errors"
+	"fmt"
 	"io"
 	"mime"
 	"net/http"
@@ -12,6 +14,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/deepch/onvif/internal/auth"
 	"github.com/deepch/onvif/internal/soap"
 	"github.com/deepch/onvif/svc/device"
 )
@@ -246,6 +249,365 @@ func TestConnectVerifiesTLS(t *testing.T) {
 	if insecure.tls.InsecureSkipVerify != true {
 		t.Fatal("session dropped the TLS config")
 	}
+
+	authed, err := Open(Config{
+		Endpoint: srv.URL + "/configured",
+		TLS:      TLSConfig{InsecureSkipVerify: true},
+		Username: "admin",
+		Password: "secret",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	base, ok := authed.wire.base.(*http.Transport)
+	if !ok || base.TLSClientConfig == nil || !base.TLSClientConfig.InsecureSkipVerify {
+		t.Fatal("credentials dropped the TLS config")
+	}
+}
+
+func TestConnectDoesNotRetryGetServicesAfterAuth(t *testing.T) {
+	var (
+		mu   sync.Mutex
+		hits []hit
+	)
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body := readRequest(t, r)
+		action := actionOf(t, r)
+		mu.Lock()
+		hits = append(hits, hit{action: action, body: body, authorization: r.Header.Get("Authorization")})
+		n := len(hits)
+		mu.Unlock()
+		if n == 1 || action == device.ActionGetServices {
+			w.WriteHeader(http.StatusUnauthorized)
+			return
+		}
+		writeEnvelope(w, timeResponse(time.Date(2026, 12, 7, 1, 2, 3, 0, time.UTC)))
+	}))
+	defer srv.Close()
+
+	s, err := Open(Config{Endpoint: srv.URL + "/configured", Username: "admin", Password: "secret"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = s.Connect(context.Background())
+	if err == nil || errors.Is(err, ErrNotAuthorized) {
+		t.Fatalf("error = %v", err)
+	}
+	mu.Lock()
+	got := append([]hit(nil), hits...)
+	mu.Unlock()
+	if len(got) != 3 {
+		t.Fatalf("calls = %d %+v", len(got), got)
+	}
+	if strings.Contains(got[0].body, "UsernameToken") {
+		t.Fatal("first call sent a UsernameToken")
+	}
+	if got[1].action != device.ActionGetSystemDateAndTime || !strings.Contains(got[1].body, "PasswordDigest") {
+		t.Fatalf("time retry = %+v", got[1])
+	}
+	if got[2].action != device.ActionGetServices || !strings.Contains(got[2].body, "PasswordDigest") {
+		t.Fatalf("GetServices = %+v", got[2])
+	}
+}
+
+func TestConnectAnonymousOmitsUsernameToken(t *testing.T) {
+	cam := newCamera(t, "ok")
+	srv := httptest.NewServer(cam)
+	defer srv.Close()
+	cam.base = srv.URL
+	s, err := Open(Config{Endpoint: srv.URL + "/configured"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if s.auth != nil {
+		t.Fatal("empty credentials created an auth client")
+	}
+	if err := s.Connect(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	cam.mu.Lock()
+	defer cam.mu.Unlock()
+	if len(cam.hits) != 3 {
+		t.Fatalf("calls = %+v", cam.hits)
+	}
+	for i, hit := range cam.hits {
+		if strings.Contains(hit.body, "UsernameToken") || hit.authorization != "" {
+			t.Fatalf("call %d carried authentication: %+v", i, hit)
+		}
+	}
+}
+
+func TestConnectDigestAfterUnauthorized(t *testing.T) {
+	const (
+		user   = "admin"
+		pass   = "secret"
+		realm  = "onvif"
+		nonce  = "nonce-1"
+		opaque = "opaque-1"
+	)
+	challenge := `Digest realm="` + realm + `", qop="auth", nonce="` + nonce + `", algorithm=MD5, opaque="` + opaque + `"`
+	var (
+		mu   sync.Mutex
+		hits []hit
+		base string
+	)
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body := readRequest(t, r)
+		action := actionOf(t, r)
+		authz := r.Header.Get("Authorization")
+		mu.Lock()
+		hits = append(hits, hit{path: r.URL.Path, action: action, body: body, authorization: authz})
+		n := len(hits)
+		root := base
+		mu.Unlock()
+		if strings.Contains(body, "UsernameToken") {
+			w.Header().Set("WWW-Authenticate", challenge)
+			w.WriteHeader(http.StatusUnauthorized)
+			return
+		}
+		if strings.HasPrefix(authz, "Digest ") {
+			if !digestMatches(authz, user, pass, realm, nonce) {
+				t.Errorf("digest Authorization = %s", authz)
+				w.WriteHeader(http.StatusUnauthorized)
+				return
+			}
+			writeAction(w, action, root)
+			return
+		}
+		if n == 1 && action == device.ActionGetSystemDateAndTime {
+			w.WriteHeader(http.StatusUnauthorized)
+			return
+		}
+		t.Errorf("unexpected request %d %s auth=%q", n, action, authz)
+		w.WriteHeader(http.StatusInternalServerError)
+	}))
+	defer srv.Close()
+	mu.Lock()
+	base = srv.URL
+	mu.Unlock()
+
+	s, err := Open(Config{Endpoint: srv.URL + "/configured", Username: user, Password: pass})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Connect(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if s.auth == nil {
+		t.Fatal("auth client is missing")
+	}
+	if s.auth.Remembered() != auth.ModeHTTPDigest {
+		t.Fatalf("remembered = %q", s.auth.Remembered())
+	}
+	mu.Lock()
+	got := append([]hit(nil), hits...)
+	mu.Unlock()
+	if len(got) != 5 {
+		t.Fatalf("calls = %d %+v", len(got), got)
+	}
+	if got[0].action != device.ActionGetSystemDateAndTime || got[0].authorization != "" || strings.Contains(got[0].body, "UsernameToken") {
+		t.Fatalf("first call = %+v", got[0])
+	}
+	if got[1].action != device.ActionGetSystemDateAndTime || !strings.Contains(got[1].body, "PasswordDigest") || got[1].authorization != "" {
+		t.Fatalf("password digest call = %+v", got[1])
+	}
+	if strings.Contains(got[1].body, pass) {
+		t.Fatal("password digest body contains the password")
+	}
+	for i, want := range []string{device.ActionGetSystemDateAndTime, device.ActionGetServices, device.ActionGetCapabilities} {
+		call := got[i+2]
+		if call.action != want || !strings.HasPrefix(call.authorization, "Digest ") || strings.Contains(call.body, "UsernameToken") {
+			t.Fatalf("call %d = %+v", i+2, call)
+		}
+		if !digestMatches(call.authorization, user, pass, realm, nonce) {
+			t.Fatalf("call %d digest = %s", i+2, call.authorization)
+		}
+	}
+	if !strings.Contains(got[3].body, "<u:IncludeCapability>true</u:IncludeCapability>") {
+		t.Fatalf("GetServices body = %s", got[3].body)
+	}
+	if s.addrs["http://www.onvif.org/ver10/media/wsdl"] != srv.URL+"/onvif/media" {
+		t.Fatalf("media URL = %q", s.addrs["http://www.onvif.org/ver10/media/wsdl"])
+	}
+}
+
+func TestConnectNotAuthorizedFaultRunsLadder(t *testing.T) {
+	var (
+		mu   sync.Mutex
+		hits []hit
+		base string
+	)
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body := readRequest(t, r)
+		action := actionOf(t, r)
+		mu.Lock()
+		hits = append(hits, hit{action: action, body: body, authorization: r.Header.Get("Authorization")})
+		n := len(hits)
+		root := base
+		mu.Unlock()
+		if n == 1 {
+			writeFault(w, http.StatusOK, "NotAuthorized")
+			return
+		}
+		writeAction(w, action, root)
+	}))
+	defer srv.Close()
+	mu.Lock()
+	base = srv.URL
+	mu.Unlock()
+
+	s, err := Open(Config{Endpoint: srv.URL + "/configured", Username: "admin", Password: "secret"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Connect(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if s.auth == nil || s.auth.Remembered() != auth.ModePasswordDigest {
+		t.Fatal("password digest was not remembered")
+	}
+	mu.Lock()
+	got := append([]hit(nil), hits...)
+	mu.Unlock()
+	if len(got) != 4 {
+		t.Fatalf("calls = %d %+v", len(got), got)
+	}
+	if strings.Contains(got[0].body, "UsernameToken") || got[0].authorization != "" {
+		t.Fatalf("first call carried authentication: %+v", got[0])
+	}
+	if !strings.Contains(got[1].body, "PasswordDigest") {
+		t.Fatalf("second call = %s", got[1].body)
+	}
+}
+
+func TestConnectPasswordDigestUsesDeviceTime(t *testing.T) {
+	const (
+		user = "admin"
+		pass = "secret"
+	)
+	when := time.Date(2000, 1, 2, 3, 4, 5, 0, time.UTC)
+	var (
+		mu   sync.Mutex
+		hits []hit
+		base string
+	)
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body := readRequest(t, r)
+		action := actionOf(t, r)
+		mu.Lock()
+		hits = append(hits, hit{path: r.URL.Path, action: action, body: body, authorization: r.Header.Get("Authorization")})
+		n := len(hits)
+		root := base
+		mu.Unlock()
+		if n == 1 {
+			w.WriteHeader(http.StatusUnauthorized)
+			return
+		}
+		if action == device.ActionGetSystemDateAndTime {
+			writeEnvelope(w, timeResponse(when))
+			return
+		}
+		writeAction(w, action, root)
+	}))
+	defer srv.Close()
+	mu.Lock()
+	base = srv.URL
+	mu.Unlock()
+
+	s, err := Open(Config{Endpoint: srv.URL + "/configured", Username: user, Password: pass})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Connect(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if s.auth.Remembered() != auth.ModePasswordDigest {
+		t.Fatalf("remembered = %q", s.auth.Remembered())
+	}
+	mu.Lock()
+	got := append([]hit(nil), hits...)
+	mu.Unlock()
+	if len(got) != 4 {
+		t.Fatalf("calls = %d %+v", len(got), got)
+	}
+	if got[0].authorization != "" || strings.Contains(got[0].body, "UsernameToken") {
+		t.Fatalf("first call carried authentication: %+v", got[0])
+	}
+	if !strings.Contains(got[1].body, "PasswordDigest") {
+		t.Fatalf("second call = %s", got[1].body)
+	}
+	for _, call := range got[2:] {
+		created := elementText(call.body, "Created")
+		stamp, err := time.Parse(time.RFC3339, created)
+		if err != nil {
+			t.Fatalf("Created %q: %v", created, err)
+		}
+		if stamp.Before(when) || stamp.After(when.Add(2*time.Second)) {
+			t.Fatalf("Created = %s, want %s", created, when.Format(time.RFC3339))
+		}
+		if strings.Contains(call.body, pass) {
+			t.Fatal("request contains the password")
+		}
+	}
+}
+
+func TestConnectLadderExhausted(t *testing.T) {
+	const (
+		user = "admin"
+		pass = "secret"
+	)
+	var (
+		mu   sync.Mutex
+		hits []hit
+	)
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body := readRequest(t, r)
+		action := actionOf(t, r)
+		mu.Lock()
+		hits = append(hits, hit{path: r.URL.Path, action: action, body: body, authorization: r.Header.Get("Authorization")})
+		mu.Unlock()
+		w.WriteHeader(http.StatusUnauthorized)
+	}))
+	defer srv.Close()
+
+	s, err := Open(Config{Endpoint: srv.URL + "/configured", Username: user, Password: pass})
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = s.Connect(context.Background())
+	if !errors.Is(err, ErrNotAuthorized) {
+		t.Fatalf("error = %v", err)
+	}
+	mu.Lock()
+	got := append([]hit(nil), hits...)
+	mu.Unlock()
+	if len(got) != 5 {
+		t.Fatalf("calls = %d %+v", len(got), got)
+	}
+	if got[0].action != device.ActionGetSystemDateAndTime || got[0].authorization != "" || strings.Contains(got[0].body, "UsernameToken") {
+		t.Fatalf("first call = %+v", got[0])
+	}
+	if !strings.Contains(got[1].body, "PasswordDigest") || got[1].authorization != "" {
+		t.Fatalf("password digest call = %+v", got[1])
+	}
+	if got[2].authorization != "" || strings.Contains(got[2].body, "UsernameToken") {
+		t.Fatalf("digest probe = %+v", got[2])
+	}
+	if !strings.Contains(got[3].body, "PasswordText") || got[3].authorization != "" {
+		t.Fatalf("password text call = %+v", got[3])
+	}
+	wantBasic := "Basic " + base64.StdEncoding.EncodeToString([]byte(user+":"+pass))
+	if got[4].authorization != wantBasic || strings.Contains(got[4].body, "UsernameToken") {
+		t.Fatalf("basic call = %+v", got[4])
+	}
+	for _, call := range got {
+		if call.action != device.ActionGetSystemDateAndTime {
+			t.Fatalf("call after the time ladder: %+v", call)
+		}
+	}
+	if len(s.addrs) != 0 {
+		t.Fatalf("bound %+v", s.addrs)
+	}
 }
 
 func assertAuthStop(t *testing.T, mode string) {
@@ -266,6 +628,9 @@ func assertAuthStop(t *testing.T, mode string) {
 	defer cam.mu.Unlock()
 	if len(cam.hits) != 1 || cam.hits[0].action != device.ActionGetSystemDateAndTime {
 		t.Fatalf("calls = %+v", cam.hits)
+	}
+	if strings.Contains(cam.hits[0].body, "UsernameToken") || cam.hits[0].authorization != "" {
+		t.Fatalf("anonymous call carried authentication: %+v", cam.hits[0])
 	}
 }
 
@@ -343,24 +708,7 @@ func (c *camera) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	switch action {
-	case device.ActionGetSystemDateAndTime:
-		writeEnvelope(w, `<tds:GetSystemDateAndTimeResponse xmlns:tds="http://www.onvif.org/ver10/device/wsdl" xmlns:tt="http://www.onvif.org/ver10/schema">`+
-			`<tds:SystemDateAndTime><tt:DateTimeType>NTP</tt:DateTimeType><tt:DaylightSavings>false</tt:DaylightSavings>`+
-			`<tt:UTCDateTime><tt:Time><tt:Hour>1</tt:Hour><tt:Minute>2</tt:Minute><tt:Second>3</tt:Second></tt:Time>`+
-			`<tt:Date><tt:Year>2026</tt:Year><tt:Month>12</tt:Month><tt:Day>7</tt:Day></tt:Date></tt:UTCDateTime>`+
-			`</tds:SystemDateAndTime></tds:GetSystemDateAndTimeResponse>`)
-	case device.ActionGetServices:
-		writeEnvelope(w, servicesXML(base))
-	case device.ActionGetCapabilities:
-		writeEnvelope(w, `<tds:GetCapabilitiesResponse xmlns:tds="http://www.onvif.org/ver10/device/wsdl" xmlns:tt="http://www.onvif.org/ver10/schema">`+
-			`<tds:Capabilities><tt:Device><tt:XAddr>`+base+`/advertised</tt:XAddr></tt:Device>`+
-			`<tt:Media><tt:XAddr>`+base+`/onvif/media</tt:XAddr><tt:StreamingCapabilities><tt:RTPMulticast>false</tt:RTPMulticast></tt:StreamingCapabilities></tt:Media>`+
-			`<tt:System><tt:DiscoveryResolve>true</tt:DiscoveryResolve><tt:SupportedVersions><tt:Major>21</tt:Major><tt:Minor>12</tt:Minor></tt:SupportedVersions></tt:System>`+
-			`</tds:Capabilities></tds:GetCapabilitiesResponse>`)
-	default:
-		writeEnvelope(w, `<Reply/>`)
-	}
+	writeAction(w, action, base)
 }
 
 func servicesXML(base string) string {
@@ -378,6 +726,112 @@ func servicesXML(base string) string {
 func serviceXML(namespace, xaddr string) string {
 	return `<tds:Service><tds:Namespace>` + namespace + `</tds:Namespace><tds:XAddr>` + xaddr + `</tds:XAddr>` +
 		`<tds:Version><tt:Major>2</tt:Major><tt:Minor>1</tt:Minor></tds:Version></tds:Service>`
+}
+
+func readRequest(t *testing.T, r *http.Request) string {
+	t.Helper()
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		t.Errorf("read: %v", err)
+		return ""
+	}
+	return string(body)
+}
+
+func actionOf(t *testing.T, r *http.Request) string {
+	t.Helper()
+	mediaType, params, err := mime.ParseMediaType(r.Header.Get("Content-Type"))
+	if err != nil || mediaType != "application/soap+xml" || params["action"] == "" {
+		t.Errorf("content type %q: %v", r.Header.Get("Content-Type"), err)
+	}
+	if r.Method != http.MethodPost {
+		t.Errorf("method %s", r.Method)
+	}
+	return params["action"]
+}
+
+func writeAction(w http.ResponseWriter, action, base string) {
+	switch action {
+	case device.ActionGetSystemDateAndTime:
+		writeEnvelope(w, timeResponse(time.Date(2026, 12, 7, 1, 2, 3, 0, time.UTC)))
+	case device.ActionGetServices:
+		writeEnvelope(w, servicesXML(base))
+	case device.ActionGetCapabilities:
+		writeEnvelope(w, capabilitiesXML(base))
+	default:
+		writeEnvelope(w, `<Reply/>`)
+	}
+}
+
+func timeResponse(when time.Time) string {
+	when = when.UTC()
+	return fmt.Sprintf(`<tds:GetSystemDateAndTimeResponse xmlns:tds="http://www.onvif.org/ver10/device/wsdl" xmlns:tt="http://www.onvif.org/ver10/schema">`+
+		`<tds:SystemDateAndTime><tt:DateTimeType>NTP</tt:DateTimeType><tt:DaylightSavings>false</tt:DaylightSavings>`+
+		`<tt:UTCDateTime><tt:Time><tt:Hour>%d</tt:Hour><tt:Minute>%d</tt:Minute><tt:Second>%d</tt:Second></tt:Time>`+
+		`<tt:Date><tt:Year>%d</tt:Year><tt:Month>%d</tt:Month><tt:Day>%d</tt:Day></tt:Date></tt:UTCDateTime>`+
+		`</tds:SystemDateAndTime></tds:GetSystemDateAndTimeResponse>`,
+		when.Hour(), when.Minute(), when.Second(), when.Year(), int(when.Month()), when.Day())
+}
+
+func capabilitiesXML(base string) string {
+	return `<tds:GetCapabilitiesResponse xmlns:tds="http://www.onvif.org/ver10/device/wsdl" xmlns:tt="http://www.onvif.org/ver10/schema">` +
+		`<tds:Capabilities><tt:Device><tt:XAddr>` + base + `/advertised</tt:XAddr></tt:Device>` +
+		`<tt:Media><tt:XAddr>` + base + `/onvif/media</tt:XAddr><tt:StreamingCapabilities><tt:RTPMulticast>false</tt:RTPMulticast></tt:StreamingCapabilities></tt:Media>` +
+		`<tt:System><tt:DiscoveryResolve>true</tt:DiscoveryResolve><tt:SupportedVersions><tt:Major>21</tt:Major><tt:Minor>12</tt:Minor></tt:SupportedVersions></tt:System>` +
+		`</tds:Capabilities></tds:GetCapabilitiesResponse>`
+}
+
+func digestMatches(header, user, pass, realm, nonce string) bool {
+	params, ok := digestParams(header)
+	if !ok || params["username"] != user || params["realm"] != realm || params["nonce"] != nonce {
+		return false
+	}
+	if !strings.EqualFold(params["algorithm"], "MD5") || params["qop"] != "auth" {
+		return false
+	}
+	if strings.Contains(header, pass) {
+		return false
+	}
+	sum, err := auth.HTTPDigestResponse("MD5", user, realm, pass, nonce, params["nc"], params["cnonce"], "auth", http.MethodPost, params["uri"])
+	return err == nil && params["response"] == sum
+}
+
+func digestParams(header string) (map[string]string, bool) {
+	const prefix = "Digest "
+	if !strings.HasPrefix(header, prefix) {
+		return nil, false
+	}
+	out := make(map[string]string)
+	for _, seg := range strings.Split(header[len(prefix):], ",") {
+		name, val, ok := strings.Cut(strings.TrimSpace(seg), "=")
+		if !ok {
+			return nil, false
+		}
+		val = strings.TrimSpace(val)
+		if len(val) >= 2 && val[0] == '"' && val[len(val)-1] == '"' {
+			val = val[1 : len(val)-1]
+		}
+		out[strings.ToLower(strings.TrimSpace(name))] = val
+	}
+	return out, true
+}
+
+func elementText(body, local string) string {
+	i := strings.Index(body, "<"+local)
+	if i < 0 {
+		return ""
+	}
+	rest := body[i:]
+	gt := strings.Index(rest, ">")
+	if gt < 0 {
+		return ""
+	}
+	rest = rest[gt+1:]
+	end := strings.Index(rest, "</")
+	if end < 0 {
+		return ""
+	}
+	return rest[:end]
 }
 
 func writeEnvelope(w http.ResponseWriter, body string) {

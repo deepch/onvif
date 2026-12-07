@@ -9,7 +9,9 @@ import (
 	"net/url"
 	"strings"
 	"sync"
+	"time"
 
+	"github.com/deepch/onvif/internal/auth"
 	"github.com/deepch/onvif/internal/soap"
 	"github.com/deepch/onvif/svc/device"
 )
@@ -27,20 +29,32 @@ type TLSConfig struct {
 }
 
 // Config selects one device service endpoint.
+//
+// Username and Password are optional. When both are empty, Connect
+// stays anonymous and does not run the authentication ladder.
 type Config struct {
 	Endpoint string
 	TLS      TLSConfig
+	Username string
+	Password string
 }
 
 // Session is one camera.
 //
 // Open does not touch the network. Connect does. Connect calls
-// GetSystemDateAndTime with no authentication. HTTP 401 or a
-// NotAuthorized fault from that call returns ErrNotAuthorized.
+// GetSystemDateAndTime with no authentication. On HTTP 401 or a
+// NotAuthorized fault, and when Config carries credentials, Connect
+// runs the internal/auth ladder and repeats GetSystemDateAndTime.
+// The mode that worked is remembered and used on later calls.
+// Empty credentials stay anonymous. That path returns ErrNotAuthorized
+// when the time call demands authentication.
 // Connect then calls GetServices with IncludeCapability true and
 // without retry, then GetCapabilities, and binds each namespace
 // from GetServices to its XAddr. A bad optional XAddr does not
 // fail the camera. Service URLs come from the device.
+//
+// The clock offset comes from the successful GetSystemDateAndTime.
+// Created on later calls follows that offset.
 //
 // Session has no CallMethod. It does not guess an /onvif/media_service
 // path. Connect does not subscribe to events. TLS verification stays on
@@ -51,6 +65,8 @@ type Session struct {
 	endpoint  string
 	tls       TLSConfig
 	transport *soap.Transport
+	auth      *auth.Client
+	wire      *authTransport
 
 	mu    sync.Mutex
 	addrs map[string]string
@@ -67,8 +83,22 @@ func Open(cfg Config) (*Session, error) {
 		endpoint: endpoint,
 		tls:      cfg.TLS,
 	}
+	client := httpClient(cfg.TLS)
+	if cfg.Username != "" || cfg.Password != "" {
+		s.auth = auth.New(cfg.Username, cfg.Password)
+		base := client.Transport
+		if base == nil {
+			base = http.DefaultTransport
+		}
+		s.wire = &authTransport{
+			base:   base,
+			raw:    &http.Client{Transport: base},
+			client: s.auth,
+		}
+		client.Transport = s.wire
+	}
 	s.transport = &soap.Transport{
-		HTTP:    httpClient(cfg.TLS),
+		HTTP:    client,
 		Resolve: s.route,
 	}
 	return s, nil
@@ -83,10 +113,14 @@ func (s *Session) Connect(ctx context.Context) error {
 	if ctx == nil {
 		return errors.New("onvif: nil context")
 	}
-	if _, err := device.GetSystemDateAndTime(ctx, s.transport, device.GetSystemDateAndTimeRequest{}); err != nil {
-		if demandsAuthentication(err) {
-			return fmt.Errorf("%w: %w", ErrNotAuthorized, err)
-		}
+	when, err := s.systemTime(ctx)
+	if err != nil {
+		return err
+	}
+	if when != nil && s.auth != nil {
+		s.auth.SetDeviceTime(when.utc, when.sampled)
+	}
+	if err := s.pinAuth(); err != nil {
 		return err
 	}
 	services, err := device.GetServices(ctx, s.transport, device.GetServicesRequest{
@@ -140,6 +174,121 @@ func (s *Session) route(action string) (string, error) {
 		return s.endpoint, nil
 	}
 	return "", fmt.Errorf("onvif: no service URL for %s", ns)
+}
+
+type deviceTime struct {
+	utc     time.Time
+	sampled time.Time
+}
+
+// systemTime reads the device clock. The first call is anonymous.
+// HTTP 401 or NotAuthorized with credentials repeats the call through
+// the authentication ladder. The repeat is the only retry.
+func (s *Session) systemTime(ctx context.Context) (*deviceTime, error) {
+	resp, sampled, err := s.dateAndTime(ctx)
+	if demandsAuthentication(err) && s.auth != nil {
+		s.wire.useLadder()
+		resp, sampled, err = s.dateAndTime(ctx)
+	}
+	if err != nil {
+		if demandsAuthentication(err) || errors.Is(err, auth.ErrNotAuthorized) {
+			return nil, fmt.Errorf("%w: %w", ErrNotAuthorized, err)
+		}
+		return nil, err
+	}
+	utc, ok := systemUTC(resp)
+	if !ok {
+		return nil, nil
+	}
+	return &deviceTime{utc: utc, sampled: sampled}, nil
+}
+
+func (s *Session) dateAndTime(ctx context.Context) (*device.GetSystemDateAndTimeResponse, time.Time, error) {
+	resp, err := device.GetSystemDateAndTime(ctx, s.transport, device.GetSystemDateAndTimeRequest{})
+	return resp, time.Now(), err
+}
+
+// pinAuth keeps the mode that succeeded so GetServices and later calls
+// use that mode once. They do not walk the rest of the ladder.
+func (s *Session) pinAuth() error {
+	if s.auth == nil || s.wire == nil || !s.wire.on() {
+		return nil
+	}
+	mode := s.auth.Remembered()
+	if mode == "" {
+		return nil
+	}
+	return s.auth.SetMode(mode)
+}
+
+func systemUTC(resp *device.GetSystemDateAndTimeResponse) (time.Time, bool) {
+	if resp == nil {
+		return time.Time{}, false
+	}
+	d := resp.SystemDateAndTime.UTCDateTime.Date
+	tm := resp.SystemDateAndTime.UTCDateTime.Time
+	if d.Year < 1 || d.Month < 1 || d.Month > 12 || d.Day < 1 || d.Day > 31 {
+		return time.Time{}, false
+	}
+	if tm.Hour < 0 || tm.Hour > 23 || tm.Minute < 0 || tm.Minute > 59 || tm.Second < 0 || tm.Second > 60 {
+		return time.Time{}, false
+	}
+	return time.Date(d.Year, time.Month(d.Month), d.Day, tm.Hour, tm.Minute, tm.Second, 0, time.UTC), true
+}
+
+// authTransport sends anonymous calls on the plain transport.
+// After useLadder, calls go through internal/auth.
+type authTransport struct {
+	base   http.RoundTripper
+	raw    *http.Client
+	client *auth.Client
+
+	mu      sync.Mutex
+	enabled bool
+}
+
+func (a *authTransport) useLadder() {
+	if a == nil {
+		return
+	}
+	a.mu.Lock()
+	a.enabled = true
+	a.mu.Unlock()
+}
+
+func (a *authTransport) on() bool {
+	if a == nil {
+		return false
+	}
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return a.enabled
+}
+
+func (a *authTransport) RoundTrip(req *http.Request) (*http.Response, error) {
+	if a == nil || a.base == nil {
+		return nil, errors.New("onvif: nil transport")
+	}
+	a.mu.Lock()
+	enabled := a.enabled
+	a.mu.Unlock()
+	if !enabled || a.client == nil {
+		return a.base.RoundTrip(req)
+	}
+	ctx := req.Context()
+	resp, err := a.client.Do(ctx, a.raw, req)
+	if err == nil {
+		return resp, nil
+	}
+	// The ladder rejected every mode and left the last response.
+	// SOAP reads that response. Returning it with an error would drop the body.
+	if errors.Is(err, auth.ErrNotAuthorized) && resp != nil {
+		return resp, nil
+	}
+	if resp != nil && resp.Body != nil {
+		resp.Body.Close()
+	}
+	return nil, err
 }
 
 func demandsAuthentication(err error) bool {
