@@ -82,3 +82,18 @@ if err := sub.Unsubscribe(ctx); err != nil {
 ## tools/ui
 
 [`tools/ui`](tools/ui) is a local program for Windows and Mac. It is a separate module. It is not an example.
+
+## Translations
+
+The sample code on every page is Go.
+
+- [English](README.md)
+- [Simplified Chinese](docs/zh/README.md)
+- [Hindi](docs/hi/README.md)
+- [Spanish](docs/es/README.md)
+- [French](docs/fr/README.md)
+- [Arabic](docs/ar/README.md)
+- [Bengali](docs/bn/README.md)
+- [Brazilian Portuguese](docs/pt/README.md)
+- [Russian](docs/ru/README.md)
+- [Urdu](docs/ur/README.md)
