@@ -1,10 +1,10 @@
 # onvif
 
-Complete ONVIF client for Go.
+Complete ONVIF client for Go. Requires Go 1.26.0.
 
-The library will cover every ONVIF service, operation, and profile, with event subscriptions, Media and Media2 (Media2 when the device offers it, Media otherwise), and full documentation.
+The library will generate bindings for every operation in the ONVIF 26.06 WSDL set (25 files, 623 operations), plus a hand-written runtime. Profile conformance is a slice of that surface. The design is in [ARCHITECTURE.md](ARCHITECTURE.md).
 
-Architecture comes before implementation. The design will follow the official ONVIF specifications and the strongest existing clients: generated bindings from the WSDL (as in [lumeohq/onvif-rs](https://github.com/lumeohq/onvif-rs) and [IOTechSystems/onvif](https://github.com/IOTechSystems/onvif)), a small hand-written facade for camera quirks (as in [mickeyzzc/onvif-go](https://github.com/mickeyzzc/onvif-go)), and an automatic Media2-to-Media fallback with pull-point events (as in [smiti1642/oxvif](https://github.com/smiti1642/oxvif)).
+This revision contains the architecture and the SOAP decoder in `internal/soap`. Generated service clients, discovery, authentication, the media facade, and events are not implemented yet.
 
 ## License
 

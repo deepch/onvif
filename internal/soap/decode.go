@@ -1,0 +1,401 @@
+package soap
+
+import (
+	"bytes"
+	"encoding/xml"
+	"fmt"
+	"io"
+	"reflect"
+	"strings"
+)
+
+// Decode reads one XML document into dst.
+//
+// dst must be a non-nil pointer to a struct that embeds Issues. On success
+// the struct is replaced with the decoded value and Decode returns nil,
+// including when individual fields were malformed. Those fields are unset
+// and listed by DecodeIssues on the value.
+//
+// A document that exceeds MaxDocumentBytes, MaxDepth, or MaxElements, or
+// that is not well-formed, returns an error and leaves dst unchanged.
+//
+// Element tags use the form `soap:"Name,xs:int"`. Attribute tags use
+// `soap:"name,attr,xs:boolean"`. Names are XML local names. Unknown
+// elements and attributes are ignored. A value that fits the Go field is
+// kept even when an XSD facet would reject it.
+func Decode(data []byte, dst any) error {
+	if len(data) > MaxDocumentBytes {
+		return ErrDocumentTooLarge
+	}
+	rv := reflect.ValueOf(dst)
+	if rv.Kind() != reflect.Pointer || rv.IsNil() {
+		return fmt.Errorf("soap: destination must be a non-nil pointer")
+	}
+	elem := rv.Elem()
+	if elem.Kind() != reflect.Struct {
+		return fmt.Errorf("soap: destination must point to a struct")
+	}
+	if findIssues(elem) == nil {
+		return fmt.Errorf("soap: destination must embed soap.Issues")
+	}
+
+	tmp := reflect.New(elem.Type())
+	if err := decodeDocument(data, tmp); err != nil {
+		return err
+	}
+	elem.Set(tmp.Elem())
+	return nil
+}
+
+func decodeDocument(data []byte, dst reflect.Value) error {
+	dec := xml.NewDecoder(bytes.NewReader(data))
+	var depth, count int
+	rootDone := false
+	for {
+		tok, err := dec.Token()
+		if err == io.EOF {
+			if !rootDone {
+				return fmt.Errorf("soap: XML has no element")
+			}
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		start, ok := tok.(xml.StartElement)
+		if !ok {
+			continue
+		}
+		if err := enter(&depth, &count); err != nil {
+			return err
+		}
+		if rootDone {
+			return fmt.Errorf("soap: extra element after the document root")
+		}
+		if err := decodeStruct(dec, start, dst.Elem(), start.Name.Local, &depth, &count, findIssues(dst.Elem())); err != nil {
+			return err
+		}
+		rootDone = true
+	}
+}
+
+func enter(depth, count *int) error {
+	*count++
+	if *count > MaxElements {
+		return ErrTooManyElements
+	}
+	*depth++
+	if *depth > MaxDepth {
+		return ErrTooDeep
+	}
+	return nil
+}
+
+func leave(depth *int) error {
+	*depth--
+	if *depth < 0 {
+		return fmt.Errorf("soap: unbalanced element depth")
+	}
+	return nil
+}
+
+func decodeStruct(dec *xml.Decoder, start xml.StartElement, dst reflect.Value, path string, depth, count *int, sink *Issues) error {
+	fields, err := compile(dst.Type())
+	if err != nil {
+		return err
+	}
+	for _, attr := range start.Attr {
+		fs, ok := fields.attrs[attr.Name.Local]
+		if !ok {
+			continue
+		}
+		target := dst.FieldByIndex(fs.index)
+		if !target.CanSet() {
+			return fmt.Errorf("soap: %s@%s is not settable", path, attr.Name.Local)
+		}
+		if err := applyScalar(target, fs.schema, attr.Value, path+"@"+attr.Name.Local, sink); err != nil {
+			return err
+		}
+	}
+	for {
+		tok, err := dec.Token()
+		if err != nil {
+			return err
+		}
+		switch t := tok.(type) {
+		case xml.StartElement:
+			if err := enter(depth, count); err != nil {
+				return err
+			}
+			child := path + "/" + t.Name.Local
+			fs, ok := fields.elems[t.Name.Local]
+			if !ok {
+				if err := skipElement(dec, depth, count); err != nil {
+					return err
+				}
+				continue
+			}
+			target := dst.FieldByIndex(fs.index)
+			if !target.CanSet() {
+				return fmt.Errorf("soap: %s is not settable", child)
+			}
+			if target.Kind() == reflect.Struct {
+				if fs.schema != "" {
+					return fmt.Errorf("soap: %s: struct field has schema type %s", child, fs.schema)
+				}
+				if err := decodeStruct(dec, t, target, child, depth, count, sink); err != nil {
+					return err
+				}
+				continue
+			}
+			if err := decodeScalar(dec, target, fs.schema, child, depth, count, sink); err != nil {
+				return err
+			}
+		case xml.EndElement:
+			return leave(depth)
+		}
+	}
+}
+
+func decodeScalar(dec *xml.Decoder, field reflect.Value, schema, path string, depth, count *int, sink *Issues) error {
+	var text strings.Builder
+	sawChild := false
+	for {
+		tok, err := dec.Token()
+		if err != nil {
+			return err
+		}
+		switch t := tok.(type) {
+		case xml.CharData:
+			text.Write(t)
+		case xml.StartElement:
+			sawChild = true
+			if err := enter(depth, count); err != nil {
+				return err
+			}
+			if err := skipElement(dec, depth, count); err != nil {
+				return err
+			}
+		case xml.EndElement:
+			if err := leave(depth); err != nil {
+				return err
+			}
+			raw := text.String()
+			if sawChild {
+				sink.add(path, schema, raw)
+				return nil
+			}
+			return applyScalar(field, schema, raw, path, sink)
+		}
+	}
+}
+
+// skipElement consumes the element that the caller already counted.
+func skipElement(dec *xml.Decoder, depth, count *int) error {
+	target := *depth - 1
+	for {
+		tok, err := dec.Token()
+		if err != nil {
+			return err
+		}
+		switch tok.(type) {
+		case xml.StartElement:
+			if err := enter(depth, count); err != nil {
+				return err
+			}
+		case xml.EndElement:
+			if err := leave(depth); err != nil {
+				return err
+			}
+			if *depth == target {
+				return nil
+			}
+		}
+	}
+}
+
+func applyScalar(field reflect.Value, schema, raw, path string, sink *Issues) error {
+	ok, err := assignScalar(field, schema, raw)
+	if err != nil {
+		return fmt.Errorf("soap: %s: %w", path, err)
+	}
+	if !ok {
+		sink.add(path, schema, raw)
+	}
+	return nil
+}
+
+func assignScalar(field reflect.Value, schema, raw string) (bool, error) {
+	switch schema {
+	case "xs:boolean", "xsd:boolean":
+		if field.Kind() != reflect.Bool {
+			return false, fmt.Errorf("%s requires a bool field", schema)
+		}
+		v, ok := parseXSBool(raw)
+		if !ok {
+			return false, nil
+		}
+		field.SetBool(v)
+		return true, nil
+	case "xs:string", "xsd:string", "xs:token", "xs:normalizedString", "xs:anyURI",
+		"xs:NCName", "xs:QName", "xs:Name", "xs:ID", "xs:IDREF", "xs:language":
+		if field.Kind() != reflect.String {
+			return false, fmt.Errorf("%s requires a string field", schema)
+		}
+		field.SetString(raw)
+		return true, nil
+	case "xs:int", "xsd:int", "xs:integer", "xs:long", "xs:short", "xs:byte",
+		"xs:unsignedLong", "xs:unsignedInt", "xs:unsignedShort", "xs:unsignedByte",
+		"xs:nonNegativeInteger", "xs:positiveInteger", "xs:negativeInteger",
+		"xs:nonPositiveInteger":
+		return assignInteger(field, raw)
+	default:
+		return false, fmt.Errorf("unsupported schema type %s", schema)
+	}
+}
+
+func assignInteger(field reflect.Value, raw string) (bool, error) {
+	switch field.Kind() {
+	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
+		n, ok := parseSigned(raw, field.Type().Bits())
+		if !ok {
+			return false, nil
+		}
+		field.SetInt(n)
+		return true, nil
+	case reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64:
+		n, ok := parseUnsigned(raw, field.Type().Bits())
+		if !ok {
+			return false, nil
+		}
+		field.SetUint(n)
+		return true, nil
+	default:
+		return false, fmt.Errorf("integer value requires an integer field")
+	}
+}
+
+var issuesType = reflect.TypeOf(Issues{})
+
+func findIssues(v reflect.Value) *Issues {
+	if v.Kind() != reflect.Struct {
+		return nil
+	}
+	t := v.Type()
+	for i := 0; i < t.NumField(); i++ {
+		f := t.Field(i)
+		if f.Anonymous && f.Type == issuesType {
+			fv := v.Field(i)
+			if !fv.CanAddr() {
+				return nil
+			}
+			return fv.Addr().Interface().(*Issues)
+		}
+	}
+	return nil
+}
+
+type fieldSpec struct {
+	name   string
+	attr   bool
+	schema string
+	index  []int
+}
+
+type compiled struct {
+	attrs map[string]fieldSpec
+	elems map[string]fieldSpec
+}
+
+func compile(t reflect.Type) (compiled, error) {
+	if t.Kind() != reflect.Struct {
+		return compiled{}, fmt.Errorf("soap: %s is not a struct", t)
+	}
+	out := compiled{
+		attrs: map[string]fieldSpec{},
+		elems: map[string]fieldSpec{},
+	}
+	for i := 0; i < t.NumField(); i++ {
+		sf := t.Field(i)
+		spec, ok, err := parseTag(sf)
+		if err != nil {
+			return compiled{}, err
+		}
+		if !ok {
+			continue
+		}
+		spec.index = sf.Index
+		dest := out.elems
+		if spec.attr {
+			dest = out.attrs
+		}
+		if _, exists := dest[spec.name]; exists {
+			return compiled{}, fmt.Errorf("soap: duplicate soap name %q on %s", spec.name, t)
+		}
+		dest[spec.name] = spec
+	}
+	return out, nil
+}
+
+func parseTag(sf reflect.StructField) (fieldSpec, bool, error) {
+	tag, has := sf.Tag.Lookup("soap")
+	if !has || tag == "-" {
+		return fieldSpec{}, false, nil
+	}
+	if sf.Anonymous {
+		return fieldSpec{}, false, fmt.Errorf("soap: embedded field %s cannot have a soap tag", sf.Name)
+	}
+	if sf.PkgPath != "" {
+		return fieldSpec{}, false, fmt.Errorf("soap: unexported field %s cannot have a soap tag", sf.Name)
+	}
+	switch sf.Type.Kind() {
+	case reflect.Struct, reflect.Bool, reflect.String,
+		reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64,
+		reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64:
+	default:
+		return fieldSpec{}, false, fmt.Errorf("soap: field %s has unsupported kind %s", sf.Name, sf.Type.Kind())
+	}
+
+	parts := strings.Split(tag, ",")
+	spec := fieldSpec{name: parts[0]}
+	if spec.name == "" {
+		spec.name = sf.Name
+	}
+	for _, opt := range parts[1:] {
+		switch {
+		case opt == "attr":
+			spec.attr = true
+		case strings.HasPrefix(opt, "xs:") || strings.HasPrefix(opt, "xsd:"):
+			if spec.schema != "" {
+				return fieldSpec{}, false, fmt.Errorf("soap: field %s has two schema types", sf.Name)
+			}
+			spec.schema = opt
+		default:
+			return fieldSpec{}, false, fmt.Errorf("soap: unknown tag option %q on %s", opt, sf.Name)
+		}
+	}
+	if spec.schema == "" && sf.Type.Kind() != reflect.Struct {
+		spec.schema = inferSchema(sf.Type.Kind())
+		if spec.schema == "" {
+			return fieldSpec{}, false, fmt.Errorf("soap: field %s has no schema type", sf.Name)
+		}
+	}
+	if spec.attr && sf.Type.Kind() == reflect.Struct {
+		return fieldSpec{}, false, fmt.Errorf("soap: attribute field %s cannot be a struct", sf.Name)
+	}
+	return spec, true, nil
+}
+
+func inferSchema(k reflect.Kind) string {
+	switch k {
+	case reflect.Bool:
+		return "xs:boolean"
+	case reflect.String:
+		return "xs:string"
+	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64,
+		reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64:
+		return "xs:int"
+	default:
+		return ""
+	}
+}

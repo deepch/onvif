@@ -1,0 +1,136 @@
+# Architecture
+
+Decisions for `github.com/deepch/onvif`. This revision records them and implements the SOAP decoder. Discovery, authentication, the media facade, events, and generated bindings are specified here and are not implemented yet.
+
+## Language and module
+
+The module path is `github.com/deepch/onvif`. The license is MIT, in `LICENSE`. The Go version is 1.26.0. The library `go.mod` has no third-party requirements. The generator, when it exists, will live in `tools/gen` as its own module, so generator dependencies never enter the library module.
+
+The library is one module and one root import path, `github.com/deepch/onvif`. Packages under that path, including `svc/<service>`, belong to this module. There is no second library module.
+
+The library does not use cgo. It builds with `CGO_ENABLED=0`.
+
+TLS verification stays on unless the caller passes a config that disables it. The default transport verifies certificates.
+
+Source, comments, errors, and documents are English only.
+
+There is no CLI in this module.
+
+## What a complete client is
+
+A complete client is generated bindings for every operation in the ONVIF 26.06 WSDL set (25 files, 623 operations) plus a hand-written runtime. Profile conformance is a slice of that surface, not a second implementation.
+
+Profiles in scope are S, G, T, C, A, D, and M. Q is deprecated. Profile V stays out until ONVIF publishes it. Cloud Integration and storage-renewal YAML stay out of this module until they are read. Deprecated device operations may be generated later and are not required.
+
+## Packages
+
+| Path | Role |
+| --- | --- |
+| `onvif` | Public facade: `Session`, `Discover`, `Media`, `Subscription`, `Report`, and sentinel errors. |
+| `svc/<service>` | Generated clients, one package per WSDL file. |
+| `schema` | Generated types for the `tt` namespace (`http://www.onvif.org/ver10/schema`). |
+| `internal/soap` | SOAP decoding. Lenient fields, strict document. |
+| `internal/auth` | Authentication ladder. Not implemented yet. |
+| `internal/discover` | WS-Discovery. Not implemented yet. |
+| `internal/cam` | Hand-written per-camera runtime. Not implemented yet. |
+
+`svc` and `schema` are documentation only in this revision. Nothing under them is generated. `internal/auth`, `internal/discover`, and `internal/cam` are not created yet.
+
+Root-package sentinels:
+
+- `ErrNotImplemented` is returned by stubs in this revision.
+- `ErrNotAuthorized` is returned when the authentication ladder is exhausted.
+- `ErrActionNotSupported` is the fault that lets a media call fall through. Any other fault is hard and stops the ladder.
+
+## Session
+
+`Open` does not touch the network. `Connect` does.
+
+`Connect` order:
+
+1. Call `GetSystemDateAndTime` with no authentication. If that demands authentication, run the ladder and repeat `GetSystemDateAndTime`.
+2. Call `GetServices` with `IncludeCapability` true. Do not retry that call.
+3. Call `GetCapabilities`.
+4. Bind each advertised namespace.
+
+A bad optional XAddr does not fail the camera. The authentication mode that worked is remembered.
+
+`Session` has no `CallMethod`. It does not guess an `/onvif/media_service` path. Service URLs come from the device.
+
+`Connect` does not subscribe to events.
+
+## Media
+
+The facade uses Media2 when `GetServices` lists `http://www.onvif.org/ver20/media/wsdl`. Otherwise it uses Media (`http://www.onvif.org/ver10/media/wsdl`).
+
+Tokens stay on the service that issued them. The result records which service answered. A hard fault stops the ladder. `ActionNotSupported` falls through to the next service.
+
+## Events
+
+Events are an explicit pull-point subscription: create, pull, renew, and unsubscribe. A gap is visible after recovery. Do not hide it by silently stitching a new subscription over missed notifications.
+
+Do not subscribe inside `Connect`.
+
+When the device shortens a relative termination, the client switches that subscription to an absolute time.
+
+The HTTP client timeout is longer than the pull timeout, so the long poll is not cancelled by the client while the device is still holding it.
+
+## Discovery
+
+Discovery is WS-Discovery April 2005, SOAP 1.2, and WS-Addressing 2004/08. `mustUnderstand` is set on Action and To.
+
+Probe `dn:NetworkVideoTransmitter` and `tds:Device`. Listen for Hello and Bye. Directed unicast sends to one address.
+
+A subnet sweep exists only as an option and is off by default.
+
+Rewrite loopback and empty hosts to the address that answered. Leave other hosts as the camera wrote them unless the caller opts into NAT rewrite.
+
+## Authentication
+
+The ladder tries one mode at a time, in this order:
+
+1. UsernameToken PasswordDigest. The digest is SHA-1 over the raw nonce bytes, the exact Created string, and the password. The nonce input is the raw nonce, not its base64 form. Created is the exact string placed in the Created element.
+2. HTTP Digest, with MD5 offered first.
+3. PasswordText.
+4. HTTP Basic.
+
+`auto` is the default. It remembers the mode that worked and uses that mode on later calls.
+
+The clock offset comes from one `GetSystemDateAndTime`. Created follows that offset.
+
+A request does not send HTTP Digest and a UsernameToken as two competing defaults at once. The ladder tries the next mode on HTTP 401 or `NotAuthorized`.
+
+## XML: lenient fields, strict document
+
+`internal/soap` implements this contract. `Decode` writes into a pointer to a struct that embeds `soap.Issues`. Issues sit on that value. They are not stored in a package global and they are not stored on the session.
+
+Field tags name the XML name and the schema type: `soap:"Width,xs:int"` for an element, `soap:"fixed,attr,xs:boolean"` for an attribute. Unknown elements and unknown attributes are ignored. A value that fits the Go type is kept even when an XSD facet would reject it. String-derived types keep the character data as received. Boolean and numeric types collapse whitespace before the lexical check, because that is how their literals are read.
+
+`xs:boolean`, after whitespace collapse, accepts only `1`, `true`, `0`, and `false`. The caller sees the bool. `DecodeIssues` is empty, so a success does not say which spelling arrived. `TRUE`, `yes`, `t`, and an empty element are not booleans. They are malformed fields. `strconv.ParseBool` is the wrong parser: it accepts spellings that `xs:boolean` rejects.
+
+One malformed field is reported and does not fail the rest of the response. The call returns a nil error. The bad field is left unset. `DecodeIssues` has one issue: the field path, the schema type, and a short copy of that field's raw text. An element path is local names joined by `/`, for example `Profile/Resolution/Width`. An attribute path ends in `@` and the attribute local name, for example `Profile@fixed`. The raw copy is the camera's text, not the collapsed form. It is truncated to at most 64 bytes on a UTF-8 boundary, and it never includes a security header. A path that goes through a `Security` element stores an empty copy. Security-header markup inside a field's text is removed before truncation.
+
+A zero bool and no issue is a real false. A zero bool plus an issue is a field the camera mangled.
+
+The document is strict. Repeating elements past the element cap, nesting past the depth cap, or exceeding the byte cap fails the whole call. `Decode` returns an error and leaves the destination unchanged, even when the body also contains a valid field such as `fixed="1"`. The caps are 4 MiB, depth 64, and 65,536 elements. The root element is depth 1. A document that lands on a cap is accepted. A document past a cap is rejected. XML that is not well-formed fails the whole call the same way.
+
+## Reference client
+
+ODM, the owner's reference client, uses `XmlConvert.ToBoolean`, which accepts only `1`, `0`, `true`, and `false` and throws on anything else, failing that response. Match the four literals. Do not match the throw: one bad field must not fail the rest of the response. Do not copy ODM source. It is GPLv2.
+
+## This revision
+
+Present:
+
+- This document.
+- The root package stubs, with comments that name the later behavior.
+- Package comments for `svc` and `schema`.
+- The `internal/soap` decoder and its tests. The tests do not use the network.
+
+Absent until a later change:
+
+- The ONVIF 26.06 WSDL set and any download of it.
+- The generator and the 623 generated operations.
+- `internal/auth`, `internal/discover`, and `internal/cam`.
+- Discovery, authentication, the media facade, and events.
+- A CLI, a release, and a tag.
