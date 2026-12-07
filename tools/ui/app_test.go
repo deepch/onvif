@@ -55,11 +55,9 @@ func TestIndexHasCredentialFields(t *testing.T) {
 	for _, needle := range []string{
 		`name="address"`,
 		`name="username"`,
-		`name="password"`,
-		"Device address",
+		`type="password"`,
 		"Username",
 		"Password",
-		"TLS verification off",
 		"/api/mse",
 	} {
 		if !strings.Contains(page, needle) {
