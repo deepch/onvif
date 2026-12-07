@@ -47,6 +47,8 @@ type Config struct {
 // NotAuthorized fault, and when Config carries credentials, Connect
 // runs the internal/auth ladder and repeats GetSystemDateAndTime.
 // The mode that worked is remembered and used on later calls.
+// When the time call succeeds anonymously and a later call returns
+// HTTP 401, credentials still start the ladder for that call.
 // Empty credentials stay anonymous. That path returns ErrNotAuthorized
 // when the time call demands authentication.
 // Connect then calls GetServices with IncludeCapability true and
@@ -61,7 +63,8 @@ type Config struct {
 // NewSubscription can take a connected session. An empty endpoint
 // uses the route above. A non-empty endpoint is sent as given.
 // Call does not guess an /onvif/media_service path, does not dial,
-// and does not run Connect or the authentication ladder.
+// and does not run Connect. HTTP 401 on a call with stored
+// credentials starts the ladder inside the transport.
 // Connect does not subscribe to events. TLS verification stays on
 // unless the caller passes a config that disables it.
 //
@@ -149,9 +152,9 @@ var _ soap.Caller = (*Session)(nil)
 // Call sends one SOAP call through the session transport.
 // It implements soap.Caller.
 //
-// A nil session returns an error. Call does not dial, does not run
-// Connect, and does not walk the authentication ladder. The mode
-// Connect already remembered stays in force.
+// A nil session returns an error. Call does not dial and does not run
+// Connect. HTTP 401 with stored credentials starts the ladder in the
+// transport. After that, the remembered mode stays in force.
 //
 // An empty endpoint keeps the existing route. A bound namespace uses
 // its XAddr. The device namespace falls back to the endpoint stored
@@ -327,7 +330,9 @@ type deviceTime struct {
 // the authentication ladder. The repeat is the only retry.
 func (s *Session) systemTime(ctx context.Context) (*deviceTime, error) {
 	resp, sampled, err := s.dateAndTime(ctx)
-	if demandsAuthentication(err) && s.auth != nil {
+	// RoundTrip already walked the ladder when the first response was HTTP 401.
+	// A SOAP NotAuthorized on HTTP 200 still starts it here.
+	if demandsAuthentication(err) && s.auth != nil && !s.wire.on() {
 		s.wire.useLadder()
 		resp, sampled, err = s.dateAndTime(ctx)
 	}
@@ -410,14 +415,30 @@ func (a *authTransport) RoundTrip(req *http.Request) (*http.Response, error) {
 	if a == nil || a.base == nil {
 		return nil, errors.New("onvif: nil transport")
 	}
-	a.mu.Lock()
-	enabled := a.enabled
-	a.mu.Unlock()
-	if !enabled || a.client == nil {
-		return a.base.RoundTrip(req)
+	if a.on() && a.client != nil {
+		return a.roundTripAuth(req)
 	}
-	ctx := req.Context()
-	resp, err := a.client.Do(ctx, a.raw, req)
+	resp, err := a.base.RoundTrip(req)
+	if err != nil || resp == nil || a.client == nil || resp.StatusCode != http.StatusUnauthorized {
+		return resp, err
+	}
+	// The device accepted anonymous time and services, then rejected this
+	// call. Credentials from Open still have to be tried.
+	if req.GetBody == nil {
+		return resp, nil
+	}
+	resp.Body.Close()
+	body, err := req.GetBody()
+	if err != nil {
+		return nil, err
+	}
+	req.Body = body
+	a.useLadder()
+	return a.roundTripAuth(req)
+}
+
+func (a *authTransport) roundTripAuth(req *http.Request) (*http.Response, error) {
+	resp, err := a.client.Do(req.Context(), a.raw, req)
 	if err == nil {
 		return resp, nil
 	}
