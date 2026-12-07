@@ -16,6 +16,8 @@ Source, comments, errors, and documents are English only.
 
 There is no CLI in this module.
 
+`tools/ui` is a developer program in its own module. It may depend on `github.com/deepch/vdk`. The library module still has no CLI and no third-party requirements.
+
 ## What a complete client is
 
 A complete client is generated bindings for every operation in the ONVIF 26.06 WSDL set (25 service files, 614 portType operations, plus 13 notification portType operations) plus a hand-written runtime. Profile conformance is a slice of that surface, not a second implementation.
