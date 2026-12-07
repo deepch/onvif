@@ -28,6 +28,12 @@ jobs:
       - name: Test
         run: go test ./...
 
+      - name: Build examples
+        run: |
+          go build -o /dev/null ./examples/connect
+          go build -o /dev/null ./examples/discover
+          go build -o /dev/null ./examples/events
+
       - name: Test tools/gen
         run: |
           if [ -f tools/gen/go.mod ]; then
