@@ -59,6 +59,8 @@ A bad optional XAddr does not fail the camera. The authentication mode that work
 
 `Connect` does not subscribe to events.
 
+`Profiles` returns the media profile list. A successful list is cached, and a later `Profiles` returns a copy without another request. A failed fetch is not cached. `RefreshProfiles` fetches once and replaces the cache. A failed refresh leaves the previous list in place. `Stream` asks `GetStreamUri` for one profile and does not call `GetProfiles`. `Connect` does not call `GetProfiles`.
+
 ## Media
 
 The facade uses Media2 when `GetServices` lists `http://www.onvif.org/ver20/media/wsdl`. Otherwise it uses Media (`http://www.onvif.org/ver10/media/wsdl`).
