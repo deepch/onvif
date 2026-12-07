@@ -276,7 +276,7 @@ func TestPageIsSearchScreen(t *testing.T) {
 	if !strings.Contains(page, "Searching…") {
 		t.Fatal("searching label is missing")
 	}
-	if !strings.Contains(page, "Search the local network.") || !strings.Contains(page, "Pick a camera") {
+	if !strings.Contains(page, `id="search-empty"`) || !strings.Contains(page, "Search the local network.") || !strings.Contains(page, "Pick a camera") || !strings.Contains(page, "No cameras found.") {
 		t.Fatal("empty states are missing")
 	}
 	if strings.Index(page, `id="cameras"`) > strings.Index(page, `for="address"`) {
