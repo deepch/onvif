@@ -1,10 +1,10 @@
 # Architecture
 
-Decisions for `github.com/deepch/onvif`. This revision records them and implements the SOAP decoder. Discovery, authentication, the media facade, events, and generated bindings are specified here and are not implemented yet.
+Decisions for `github.com/deepch/onvif`. This revision implements the SOAP codec, generated bindings, discovery, authentication, the media facade, pull-point events, and the session profile cache.
 
 ## Language and module
 
-The module path is `github.com/deepch/onvif`. The license is MIT, in `LICENSE`. The Go version is 1.26.0. The library `go.mod` has no third-party requirements. The generator, when it exists, will live in `tools/gen` as its own module, so generator dependencies never enter the library module.
+The module path is `github.com/deepch/onvif`. The license is MIT, in `LICENSE`. The Go version is 1.26.0. The library `go.mod` has no third-party requirements. The generator lives in `tools/gen` as its own module, so generator dependencies never enter the library module.
 
 The library is one module and one root import path, `github.com/deepch/onvif`. Packages under that path, including `svc/<service>`, belong to this module. There is no second library module.
 
@@ -32,15 +32,15 @@ Profiles in scope are S, G, T, C, A, D, and M. Q is deprecated. Profile V stays 
 | `svc/<service>` | Generated clients, one package per WSDL file. |
 | `schema` | Generated types for the `tt` namespace (`http://www.onvif.org/ver10/schema`). |
 | `internal/soap` | SOAP decoding. Lenient fields, strict document. |
-| `internal/auth` | Authentication ladder. Not implemented yet. |
-| `internal/discover` | WS-Discovery. Not implemented yet. |
+| `internal/auth` | Authentication ladder. |
+| `internal/discover` | WS-Discovery. |
 | `internal/cam` | Hand-written per-camera runtime. Not implemented yet. |
 
-`svc` and `schema` are documentation only in this revision. Nothing under them is generated. `internal/auth`, `internal/discover`, and `internal/cam` are not created yet.
+`svc` and `schema` are generated. `internal/auth` and `internal/discover` are implemented. `internal/cam` is not created yet.
 
 Root-package sentinels:
 
-- `ErrNotImplemented` is returned by stubs in this revision.
+- `ErrNotImplemented` is a sentinel. Implemented session, discovery, media, and event calls do not return it.
 - `ErrNotAuthorized` is returned when the authentication ladder is exhausted.
 - `ErrActionNotSupported` is the fault that lets a media call fall through. Any other fault is hard and stops the ladder.
 
@@ -127,14 +127,18 @@ ODM, the owner's reference client, uses `XmlConvert.ToBoolean`, which accepts on
 Present:
 
 - This document.
-- The root package stubs, with comments that name the later behavior.
-- Package comments for `svc` and `schema`.
-- The `internal/soap` decoder and its tests. The tests do not use the network.
+- The SOAP codec in `internal/soap`.
+- The ONVIF 26.06 WSDL snapshot in `spec/`.
+- Generated bindings: 614 service operations in the 25 service WSDLs, plus 13 notification operations.
+- The generator in `tools/gen`.
+- `Session.Open` and `Session.Connect`, with the authentication ladder.
+- `Discover.Probe`.
+- The media facade and the session profile cache.
+- Pull-point subscriptions: create, pull, renew, and unsubscribe.
+- `internal/auth` and `internal/discover`.
+- The developer program in `tools/ui`, in its own module.
 
 Absent until a later change:
 
-- The ONVIF 26.06 WSDL set and any download of it.
-- The generator and the 614 portType operations in the 25 service WSDLs, plus 13 on the imported notification portType.
-- `internal/auth`, `internal/discover`, and `internal/cam`.
-- Discovery, authentication, the media facade, and events.
-- A CLI, a release, and a tag.
+- `internal/cam`.
+- A CLI in this module, a release, and a tag.
