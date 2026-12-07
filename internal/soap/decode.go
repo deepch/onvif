@@ -139,6 +139,12 @@ func decodeStruct(dec *xml.Decoder, start xml.StartElement, dst reflect.Value, p
 			if !target.CanSet() {
 				return fmt.Errorf("soap: %s is not settable", child)
 			}
+			if target.Kind() == reflect.Slice {
+				if err := decodeSliceItem(dec, t, target, fs, child, depth, count, sink); err != nil {
+					return err
+				}
+				continue
+			}
 			if target.Kind() == reflect.Struct {
 				if fs.schema != "" {
 					return fmt.Errorf("soap: %s: struct field has schema type %s", child, fs.schema)
@@ -348,12 +354,9 @@ func parseTag(sf reflect.StructField) (fieldSpec, bool, error) {
 	if sf.PkgPath != "" {
 		return fieldSpec{}, false, fmt.Errorf("soap: unexported field %s cannot have a soap tag", sf.Name)
 	}
-	switch sf.Type.Kind() {
-	case reflect.Struct, reflect.Bool, reflect.String,
-		reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64,
-		reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64:
-	default:
-		return fieldSpec{}, false, fmt.Errorf("soap: field %s has unsupported kind %s", sf.Name, sf.Type.Kind())
+	base, err := baseType(sf.Type)
+	if err != nil {
+		return fieldSpec{}, false, fmt.Errorf("soap: field %s has %w", sf.Name, err)
 	}
 
 	parts := strings.Split(tag, ",")
@@ -374,16 +377,64 @@ func parseTag(sf reflect.StructField) (fieldSpec, bool, error) {
 			return fieldSpec{}, false, fmt.Errorf("soap: unknown tag option %q on %s", opt, sf.Name)
 		}
 	}
-	if spec.schema == "" && sf.Type.Kind() != reflect.Struct {
-		spec.schema = inferSchema(sf.Type.Kind())
+	if spec.schema == "" && base.Kind() != reflect.Struct {
+		spec.schema = inferSchema(base.Kind())
 		if spec.schema == "" {
 			return fieldSpec{}, false, fmt.Errorf("soap: field %s has no schema type", sf.Name)
 		}
 	}
-	if spec.attr && sf.Type.Kind() == reflect.Struct {
+	if spec.attr && base.Kind() == reflect.Struct {
 		return fieldSpec{}, false, fmt.Errorf("soap: attribute field %s cannot be a struct", sf.Name)
 	}
+	if spec.attr && sf.Type.Kind() == reflect.Slice {
+		return fieldSpec{}, false, fmt.Errorf("soap: attribute field %s cannot be a slice", sf.Name)
+	}
 	return spec, true, nil
+}
+
+// baseType is the type stored in a field. A slice field stores its element.
+func baseType(t reflect.Type) (reflect.Type, error) {
+	if t.Kind() == reflect.Slice {
+		t = t.Elem()
+	}
+	switch t.Kind() {
+	case reflect.Struct, reflect.Bool, reflect.String,
+		reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64,
+		reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64:
+		return t, nil
+	default:
+		return nil, fmt.Errorf("unsupported kind %s", t.Kind())
+	}
+}
+
+// decodeSliceItem appends one occurrence of a repeated element.
+// A malformed scalar item is reported and not appended, so a zero is
+// not stored as if the camera sent that value.
+func decodeSliceItem(dec *xml.Decoder, start xml.StartElement, slice reflect.Value, fs fieldSpec, path string, depth, count *int, sink *Issues) error {
+	elemType := slice.Type().Elem()
+	elem := reflect.New(elemType).Elem()
+	if elemType.Kind() == reflect.Struct {
+		if fs.schema != "" {
+			return fmt.Errorf("soap: %s: struct field has schema type %s", path, fs.schema)
+		}
+		if err := decodeStruct(dec, start, elem, path, depth, count, sink); err != nil {
+			return err
+		}
+		slice.Set(reflect.Append(slice, elem))
+		return nil
+	}
+	before := 0
+	if sink != nil {
+		before = len(sink.list)
+	}
+	if err := decodeScalar(dec, elem, fs.schema, path, depth, count, sink); err != nil {
+		return err
+	}
+	if sink != nil && len(sink.list) > before {
+		return nil
+	}
+	slice.Set(reflect.Append(slice, elem))
+	return nil
 }
 
 func inferSchema(k reflect.Kind) string {
