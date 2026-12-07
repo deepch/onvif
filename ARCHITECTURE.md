@@ -141,4 +141,6 @@ Present:
 Absent until a later change:
 
 - `internal/cam`.
-- A CLI in this module, a release, and a tag.
+- A CLI in this module.
+
+v0.1.0 is the published module tag. Names can change before v1.0.0.
