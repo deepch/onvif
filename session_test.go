@@ -1025,3 +1025,318 @@ func writeFault(w http.ResponseWriter, status int, code string) {
 		`<s:Reason><s:Text xml:lang="en">`+code+`</s:Text></s:Reason>`+
 		`</s:Fault></s:Body></s:Envelope>`)
 }
+
+func TestProfilesCacheAndStream(t *testing.T) {
+	dev := newProfileDevice(t)
+	s := connectProfileSession(t, dev)
+	if n := dev.count(isGetProfiles); n != 0 {
+		t.Fatalf("Connect sent %d GetProfiles", n)
+	}
+	ctx := context.Background()
+	first, err := s.Profiles(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if first.Service != NamespaceMedia2 || len(first.Profiles) != 2 {
+		t.Fatalf("profiles = %+v", first)
+	}
+	if first.Profiles[0].Token != "profile-2" || first.Profiles[0].Name != "main" || first.Profiles[0].Service != NamespaceMedia2 {
+		t.Fatalf("profile = %+v", first.Profiles[0])
+	}
+	if first.Profiles[1].Token != "profile-3" || first.Profiles[1].Service != NamespaceMedia2 {
+		t.Fatalf("profile = %+v", first.Profiles[1])
+	}
+	if hit := dev.last(NamespaceMedia2 + "/GetProfiles"); hit.path != "/onvif/media2" || dev.count(isGetProfiles) != 1 {
+		t.Fatalf("GetProfiles = %+v calls %+v", hit, dev.snapshot())
+	}
+	first.Profiles[0].Token = "mutated"
+	first.Profiles = append(first.Profiles, Profile{Token: "extra"})
+	second, err := s.Profiles(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if dev.count(isGetProfiles) != 1 {
+		t.Fatalf("second Profiles sent SOAP: %+v", dev.snapshot())
+	}
+	if !sameProfiles(second, ProfileList{
+		Service: NamespaceMedia2,
+		Profiles: []Profile{
+			{Token: "profile-2", Name: "main", Service: NamespaceMedia2},
+			{Token: "profile-3", Name: "sub", Service: NamespaceMedia2},
+		},
+	}) {
+		t.Fatalf("cached profiles = %+v", second)
+	}
+	stream, err := s.Stream(ctx, second.Profiles[0])
+	if err != nil {
+		t.Fatal(err)
+	}
+	if stream.Uri != "rtsp://192.0.2.20/main" || stream.Service != NamespaceMedia2 {
+		t.Fatalf("stream = %+v", stream)
+	}
+	if dev.count(isGetProfiles) != 1 || dev.countAction(NamespaceMedia2+"/GetStreamUri") != 1 {
+		t.Fatalf("stream calls = %+v", dev.snapshot())
+	}
+	uri := dev.last(NamespaceMedia2 + "/GetStreamUri")
+	if uri.path != "/onvif/media2" || !strings.Contains(uri.body, "profile-2") || strings.Contains(uri.body, "GetProfiles") {
+		t.Fatalf("stream request = %+v", uri)
+	}
+	dev.setProfiles(oneMedia2Profile("profile-9", "wide"))
+	refreshed, err := s.RefreshProfiles(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if dev.count(isGetProfiles) != 2 {
+		t.Fatalf("refresh calls = %+v", dev.snapshot())
+	}
+	if !sameProfiles(refreshed, ProfileList{
+		Service:  NamespaceMedia2,
+		Profiles: []Profile{{Token: "profile-9", Name: "wide", Service: NamespaceMedia2}},
+	}) {
+		t.Fatalf("refreshed = %+v", refreshed)
+	}
+	after, err := s.Profiles(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if dev.count(isGetProfiles) != 2 || !sameProfiles(after, refreshed) {
+		t.Fatalf("after refresh = %+v calls %+v", after, dev.snapshot())
+	}
+}
+
+func TestProfilesFailedFetchIsNotCached(t *testing.T) {
+	dev := newProfileDevice(t)
+	dev.failProfiles = 1
+	s := connectProfileSession(t, dev)
+	ctx := context.Background()
+	if _, err := s.Profiles(ctx); err == nil {
+		t.Fatal("failed Profiles succeeded")
+	}
+	if dev.count(isGetProfiles) != 1 {
+		t.Fatalf("calls = %+v", dev.snapshot())
+	}
+	got, err := s.Profiles(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Profiles[0].Token != "profile-2" || dev.count(isGetProfiles) != 2 {
+		t.Fatalf("profiles = %+v calls %+v", got, dev.snapshot())
+	}
+	if _, err := s.Profiles(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if dev.count(isGetProfiles) != 2 {
+		t.Fatalf("cached failure was retried: %+v", dev.snapshot())
+	}
+}
+
+func TestRefreshProfilesFailureKeepsCache(t *testing.T) {
+	dev := newProfileDevice(t)
+	s := connectProfileSession(t, dev)
+	ctx := context.Background()
+	first, err := s.Profiles(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	dev.mu.Lock()
+	dev.failProfiles = 1
+	dev.mu.Unlock()
+	if _, err := s.RefreshProfiles(ctx); err == nil {
+		t.Fatal("failed refresh succeeded")
+	}
+	got, err := s.Profiles(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !sameProfiles(got, first) || dev.count(isGetProfiles) != 2 {
+		t.Fatalf("profiles = %+v calls %+v", got, dev.snapshot())
+	}
+}
+
+func TestProfilesBeforeConnectStoresNothing(t *testing.T) {
+	dev := newProfileDevice(t)
+	srv := dev.server
+	s, err := Open(Config{Endpoint: srv.URL + "/configured"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.Profiles(context.Background()); !errors.Is(err, ErrNoMediaService) {
+		t.Fatalf("error = %v", err)
+	}
+	if len(dev.snapshot()) != 0 {
+		t.Fatalf("Profiles before Connect sent %+v", dev.snapshot())
+	}
+	if err := s.Connect(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	got, err := s.Profiles(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Profiles[0].Token != "profile-2" || dev.count(isGetProfiles) != 1 {
+		t.Fatalf("profiles = %+v calls %+v", got, dev.snapshot())
+	}
+}
+
+type profileHit struct {
+	path   string
+	action string
+	body   string
+}
+
+type profileDevice struct {
+	t            *testing.T
+	server       *httptest.Server
+	base         string
+	mu           sync.Mutex
+	hits         []profileHit
+	failProfiles int
+	profilesBody string
+}
+
+func newProfileDevice(t *testing.T) *profileDevice {
+	t.Helper()
+	dev := &profileDevice{
+		t:            t,
+		profilesBody: twoMedia2Profiles(),
+	}
+	dev.server = httptest.NewServer(dev)
+	t.Cleanup(dev.server.Close)
+	dev.base = dev.server.URL
+	return dev
+}
+
+func connectProfileSession(t *testing.T, dev *profileDevice) *Session {
+	t.Helper()
+	s, err := Open(Config{Endpoint: dev.base + "/configured"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Connect(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	hits := dev.snapshot()
+	if len(hits) != 3 {
+		t.Fatalf("Connect calls = %+v", hits)
+	}
+	want := []string{
+		device.ActionGetSystemDateAndTime,
+		device.ActionGetServices,
+		device.ActionGetCapabilities,
+	}
+	for i, action := range want {
+		if hits[i].action != action {
+			t.Fatalf("Connect call %d = %s", i, hits[i].action)
+		}
+	}
+	return s
+}
+
+func (d *profileDevice) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	body := readRequest(d.t, r)
+	action := actionOf(d.t, r)
+	d.mu.Lock()
+	d.hits = append(d.hits, profileHit{path: r.URL.Path, action: action, body: body})
+	fail := false
+	if isGetProfiles(action) && d.failProfiles > 0 {
+		d.failProfiles--
+		fail = true
+	}
+	profilesBody := d.profilesBody
+	base := d.base
+	d.mu.Unlock()
+	if fail {
+		w.WriteHeader(http.StatusInternalServerError)
+		return
+	}
+	switch action {
+	case device.ActionGetSystemDateAndTime:
+		writeEnvelope(w, timeResponse(time.Date(2026, 12, 7, 1, 2, 3, 0, time.UTC)))
+	case device.ActionGetServices:
+		writeEnvelope(w, profileServicesXML(base))
+	case device.ActionGetCapabilities:
+		writeEnvelope(w, capabilitiesXML(base))
+	case NamespaceMedia2 + "/GetProfiles":
+		writeEnvelope(w, profilesBody)
+	case NamespaceMedia2 + "/GetStreamUri":
+		writeEnvelope(w, `<tr2:GetStreamUriResponse xmlns:tr2="http://www.onvif.org/ver20/media/wsdl"><tr2:Uri>rtsp://192.0.2.20/main</tr2:Uri></tr2:GetStreamUriResponse>`)
+	default:
+		d.t.Errorf("unexpected action %s", action)
+		http.Error(w, "unexpected", http.StatusInternalServerError)
+	}
+}
+
+func (d *profileDevice) snapshot() []profileHit {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	out := make([]profileHit, len(d.hits))
+	copy(out, d.hits)
+	return out
+}
+
+func (d *profileDevice) count(match func(string) bool) int {
+	n := 0
+	for _, hit := range d.snapshot() {
+		if match(hit.action) {
+			n++
+		}
+	}
+	return n
+}
+
+func (d *profileDevice) countAction(action string) int {
+	return d.count(func(got string) bool { return got == action })
+}
+
+func (d *profileDevice) last(action string) profileHit {
+	hits := d.snapshot()
+	for i := len(hits) - 1; i >= 0; i-- {
+		if hits[i].action == action {
+			return hits[i]
+		}
+	}
+	return profileHit{}
+}
+
+func (d *profileDevice) setProfiles(body string) {
+	d.mu.Lock()
+	d.profilesBody = body
+	d.mu.Unlock()
+}
+
+func isGetProfiles(action string) bool {
+	return action == NamespaceMedia2+"/GetProfiles" || action == NamespaceMedia+"/GetProfiles"
+}
+
+func sameProfiles(a, b ProfileList) bool {
+	if a.Service != b.Service || len(a.Profiles) != len(b.Profiles) {
+		return false
+	}
+	for i := range a.Profiles {
+		if a.Profiles[i] != b.Profiles[i] {
+			return false
+		}
+	}
+	return true
+}
+
+func profileServicesXML(base string) string {
+	return `<tds:GetServicesResponse xmlns:tds="http://www.onvif.org/ver10/device/wsdl" xmlns:tt="http://www.onvif.org/ver10/schema">` +
+		serviceXML(deviceNamespace, base+"/advertised") +
+		serviceXML(NamespaceMedia2, base+"/onvif/media2") +
+		serviceXML(NamespaceMedia, base+"/onvif/media") +
+		`</tds:GetServicesResponse>`
+}
+
+func twoMedia2Profiles() string {
+	return `<tr2:GetProfilesResponse xmlns:tr2="http://www.onvif.org/ver20/media/wsdl">` +
+		`<tr2:Profiles token="profile-2"><tr2:Name>main</tr2:Name></tr2:Profiles>` +
+		`<tr2:Profiles token="profile-3"><tr2:Name>sub</tr2:Name></tr2:Profiles>` +
+		`</tr2:GetProfilesResponse>`
+}
+
+func oneMedia2Profile(token, name string) string {
+	return `<tr2:GetProfilesResponse xmlns:tr2="http://www.onvif.org/ver20/media/wsdl">` +
+		`<tr2:Profiles token="` + token + `"><tr2:Name>` + name + `</tr2:Name></tr2:Profiles>` +
+		`</tr2:GetProfilesResponse>`
+}
