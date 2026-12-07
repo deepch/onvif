@@ -18,6 +18,15 @@
 // value, a malformed number, and a number outside the destination range
 // are malformed fields. xs:decimal is not accepted.
 //
+// xs:dateTime, xs:date, and xs:time are trimmed, then stored in a string
+// field when the text is a time. RFC3339Nano and a time with no zone are
+// accepted. Infinity is not a time. An empty or malformed value is a
+// field issue and leaves the field empty.
+//
+// A scalar field tagged Value is the character data of its parent element.
+// wsa:Address and wsnt:Topic are written that way. Attributes on the same
+// element still decode. A child element named Value is not required.
+//
 // Issues sit on the value passed to Decode, which must embed Issues. They
 // are not stored in a package global and they are not stored on a session.
 // A zero bool and no issue is a real false. A zero bool plus an issue is a
