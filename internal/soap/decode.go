@@ -255,6 +255,8 @@ func assignScalar(field reflect.Value, schema, raw string) (bool, error) {
 		"xs:nonNegativeInteger", "xs:positiveInteger", "xs:negativeInteger",
 		"xs:nonPositiveInteger":
 		return assignInteger(field, raw)
+	case "xs:float", "xsd:float", "xs:double", "xsd:double":
+		return assignFloat(field, schema, raw)
 	default:
 		return false, fmt.Errorf("unsupported schema type %s", schema)
 	}
@@ -279,6 +281,24 @@ func assignInteger(field reflect.Value, raw string) (bool, error) {
 	default:
 		return false, fmt.Errorf("integer value requires an integer field")
 	}
+}
+
+func assignFloat(field reflect.Value, schema, raw string) (bool, error) {
+	var bits int
+	switch field.Kind() {
+	case reflect.Float32:
+		bits = 32
+	case reflect.Float64:
+		bits = 64
+	default:
+		return false, fmt.Errorf("%s requires a float32 or float64 field", schema)
+	}
+	n, ok := parseFloat(raw, bits)
+	if !ok {
+		return false, nil
+	}
+	field.SetFloat(n)
+	return true, nil
 }
 
 var issuesType = reflect.TypeOf(Issues{})
@@ -400,7 +420,8 @@ func baseType(t reflect.Type) (reflect.Type, error) {
 	switch t.Kind() {
 	case reflect.Struct, reflect.Bool, reflect.String,
 		reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64,
-		reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64:
+		reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64,
+		reflect.Float32, reflect.Float64:
 		return t, nil
 	default:
 		return nil, fmt.Errorf("unsupported kind %s", t.Kind())
