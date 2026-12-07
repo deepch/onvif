@@ -1,4 +1,4 @@
-// Package soap decodes ONVIF SOAP XML.
+// Package soap decodes ONVIF SOAP XML and posts SOAP 1.2 requests.
 //
 // Fields are lenient. One malformed field is recorded on the decoded value
 // and does not fail the call. The caller still receives every field that
