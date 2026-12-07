@@ -24,7 +24,7 @@
   <div class="layout">
     <aside class="side">
       <nav id="cameras" class="cameras" aria-label="Cameras">
-        <p class="empty">Search the local network.</p>
+        <button class="empty" type="button" id="search-empty">Search the local network.</button>
       </nav>
       <form class="manual" id="manual" method="post" action="/api/connect">
         <label for="address">Address</label>
@@ -174,14 +174,27 @@
     });
   }
 
-  function renderCameras(list) {
+  function startSearch() {
+    document.getElementById("search-form").requestSubmit();
+  }
+
+  function showCameraPrompt(message) {
+    var root = document.getElementById("cameras");
+    root.replaceChildren();
+    var empty = document.createElement("button");
+    empty.type = "button";
+    empty.className = "empty";
+    empty.id = "search-empty";
+    empty.textContent = message;
+    empty.addEventListener("click", startSearch);
+    root.appendChild(empty);
+  }
+
+  function renderCameras(list, searched) {
     var root = document.getElementById("cameras");
     root.replaceChildren();
     if (!list || !list.length) {
-      var empty = document.createElement("p");
-      empty.className = "empty";
-      empty.textContent = "Search the local network.";
-      root.appendChild(empty);
+      showCameraPrompt(searched ? "No cameras found." : "Search the local network.");
       return;
     }
     list.forEach(function (cam) {
@@ -368,17 +381,26 @@
     }
   }
 
+  var searchEmpty = document.getElementById("search-empty");
+  if (searchEmpty) searchEmpty.addEventListener("click", startSearch);
+
   document.getElementById("search-form").addEventListener("submit", async function (event) {
     event.preventDefault();
     if (searchButton.disabled) return;
     searchButton.disabled = true;
     searchButton.textContent = "Searching…";
+    var prompt = document.getElementById("search-empty");
+    if (prompt) {
+      prompt.disabled = true;
+      prompt.textContent = "Searching…";
+    }
     retryAction = function () { document.getElementById("search-form").requestSubmit(); };
     try {
       var data = await post("/api/discover", {});
-      renderCameras(data.cameras || []);
+      renderCameras(data.cameras || [], true);
     } catch (err) {
       showError(err.message);
+      showCameraPrompt("Search the local network.");
     } finally {
       searchButton.disabled = false;
       searchButton.textContent = "Search";

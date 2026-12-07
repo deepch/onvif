@@ -136,6 +136,55 @@ func TestDiscoverDoesNotSweepUnlessAsked(t *testing.T) {
 	}
 }
 
+type failHostConn struct {
+	memConn
+	bad string
+}
+
+func (c *failHostConn) WriteTo(p []byte, addr net.Addr) (int, error) {
+	if addr != nil && addr.String() == c.bad {
+		return 0, errors.New("no route to host")
+	}
+	return c.memConn.WriteTo(p, addr)
+}
+
+func TestSweepContinuesAfterSendError(t *testing.T) {
+	conn := &failHostConn{bad: "192.0.2.1:3702"}
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	defer cancel()
+	_, err := discover.Discover(ctx, conn, discover.Options{
+		SubnetSweep: true,
+		Subnet:      netip.MustParsePrefix("192.0.2.0/30"),
+		MessageID:   goldenMessageID,
+		Wait:        time.Millisecond,
+	})
+	if err != nil {
+		t.Fatalf("Discover: %v", err)
+	}
+	if len(conn.writes) != 1 || conn.writes[0].addr.String() != "192.0.2.2:3702" {
+		t.Fatalf("writes = %+v", conn.writes)
+	}
+}
+
+func TestSweepErrorsWhenEverySendFails(t *testing.T) {
+	conn := &failHostConn{bad: "192.0.2.1:3702"}
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	defer cancel()
+	// A /32 has one host, so a failed send fails the sweep.
+	_, err := discover.Discover(ctx, conn, discover.Options{
+		SubnetSweep: true,
+		Subnet:      netip.MustParsePrefix("192.0.2.1/32"),
+		MessageID:   goldenMessageID,
+		Wait:        time.Millisecond,
+	})
+	if err == nil || !strings.Contains(err.Error(), "192.0.2.1") {
+		t.Fatalf("Discover err = %v", err)
+	}
+	if len(conn.writes) != 0 {
+		t.Fatalf("writes = %d", len(conn.writes))
+	}
+}
+
 func TestDiscoverNATUsesSourceAddress(t *testing.T) {
 	const epr = "urn:uuid:98190dc2-0890-4ef8-ac9a-5940995e6119"
 	from := &net.UDPAddr{IP: net.ParseIP("192.0.2.15"), Port: discover.Port}

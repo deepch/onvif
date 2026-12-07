@@ -141,8 +141,8 @@ func discoverCameras(ctx context.Context, conn onvif.PacketConn, prefixes []neti
 			Wait:        discoverSweepWait,
 		})
 		all = append(all, found...)
-		if err != nil {
-			break
+		if err != nil && ctx.Err() == nil {
+			return mergeCameras(all), err
 		}
 	}
 	return mergeCameras(all), nil

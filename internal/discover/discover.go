@@ -236,16 +236,34 @@ func Sweep(ctx context.Context, conn PacketConn, prefix netip.Prefix, port int, 
 	if !prefix.IsValid() {
 		return errors.New("discover: subnet sweep requires a prefix")
 	}
-	return walk(ctx, prefix, func(ip netip.Addr) error {
+	// One unreachable host must not cancel the rest of the subnet.
+	// Collect still runs when at least one probe was sent.
+	sent := 0
+	var sendErr error
+	err := walk(ctx, prefix, func(ip netip.Addr) error {
 		if err := ctx.Err(); err != nil {
 			return err
 		}
 		dst := &net.UDPAddr{IP: ip.AsSlice(), Port: port}
 		if _, err := conn.WriteTo(probe, dst); err != nil {
-			return fmt.Errorf("discover: sweep %s: %w", ip, err)
+			if sendErr == nil {
+				sendErr = fmt.Errorf("discover: sweep %s: %w", ip, err)
+			}
+			return nil
 		}
+		sent++
 		return nil
 	})
+	if err != nil {
+		return err
+	}
+	if sent == 0 {
+		if sendErr != nil {
+			return sendErr
+		}
+		return errors.New("discover: sweep sent nothing")
+	}
+	return nil
 }
 
 func walk(ctx context.Context, prefix netip.Prefix, fn func(netip.Addr) error) error {
