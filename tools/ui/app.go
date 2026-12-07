@@ -13,7 +13,7 @@ import (
 
 	"github.com/deepch/onvif"
 	"github.com/deepch/onvif/svc/device"
-	"github.com/deepch/vdk/format/rtspv2"
+	"github.com/deepch/vdk/format/rtsp"
 )
 
 //go:embed page.html app.css
@@ -33,7 +33,7 @@ var (
 
 type opener func(onvif.Config) (*onvif.Session, error)
 
-type dialFunc func(rtspv2.RTSPClientOptions) (*rtspv2.RTSPClient, error)
+type dialFunc func(url string, timeout time.Duration) (*rtsp.Client, error)
 
 // app is one local developer session. A new connect replaces it and stops
 // any stream that is playing.
@@ -120,7 +120,7 @@ type streamRequest struct {
 func newApp() *app {
 	return &app{
 		open: onvif.Open,
-		dial: rtspv2.Dial,
+		dial: rtsp.DialTimeout,
 	}
 }
 
@@ -446,7 +446,7 @@ func (a *app) dialer() dialFunc {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	if a.dial == nil {
-		return rtspv2.Dial
+		return rtsp.DialTimeout
 	}
 	return a.dial
 }

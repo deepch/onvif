@@ -7,31 +7,26 @@ import (
 	"sync"
 	"time"
 
-	"github.com/deepch/vdk/av"
 	"github.com/deepch/vdk/format/mse"
-	"github.com/deepch/vdk/format/rtspv2"
+	"github.com/deepch/vdk/format/rtsp"
 )
 
-const (
-	rtspDialTimeout = 5 * time.Second
-	rtspIOTimeout   = 10 * time.Second
-)
+const rtspDialTimeout = 5 * time.Second
 
-// viewer is the one RTSP client this process plays. Stop and a dropped
-// websocket both call RTSPClient.Close.
+// viewer is the one RTSP client this process plays. Stop, a dropped
+// websocket, and a ReadPacket error all close that client.
 type viewer struct {
 	mu       sync.Mutex
-	client   *rtspv2.RTSPClient
-	stop     chan struct{}
+	client   *rtsp.Client
 	stopped  bool
 	closeOne sync.Once
 }
 
 func newViewer() *viewer {
-	return &viewer{stop: make(chan struct{})}
+	return &viewer{}
 }
 
-func (v *viewer) attach(client *rtspv2.RTSPClient) {
+func (v *viewer) attach(client *rtsp.Client) {
 	v.mu.Lock()
 	v.client = client
 	stopped := v.stopped
@@ -43,12 +38,15 @@ func (v *viewer) attach(client *rtspv2.RTSPClient) {
 
 func (v *viewer) Close() {
 	v.mu.Lock()
-	if !v.stopped {
-		v.stopped = true
-		close(v.stop)
-	}
+	v.stopped = true
 	v.mu.Unlock()
 	v.closeClient()
+}
+
+func (v *viewer) stopping() bool {
+	v.mu.Lock()
+	defer v.mu.Unlock()
+	return v.stopped
 }
 
 func (v *viewer) closeClient() {
@@ -70,7 +68,7 @@ func (a *app) handleMSE(w http.ResponseWriter, r *http.Request) {
 		}
 	}()
 
-	v, opts, password, err := a.beginPlay()
+	v, target, password, err := a.beginPlay()
 	if err != nil {
 		status := http.StatusConflict
 		if !errors.Is(err, errNotConnected) && !errors.Is(err, errBusy) && !errors.Is(err, errNoStream) {
@@ -82,7 +80,7 @@ func (a *app) handleMSE(w http.ResponseWriter, r *http.Request) {
 	defer a.endPlay(v)
 
 	start := time.Now()
-	client, err := a.dialer()(opts)
+	client, err := a.dialer()(target, rtspDialTimeout)
 	a.record("Play", start, err, password)
 	if err != nil {
 		a.write(w, http.StatusBadGateway, &response{Error: err.Error()}, password)
@@ -91,11 +89,20 @@ func (a *app) handleMSE(w http.ResponseWriter, r *http.Request) {
 	v.attach(client)
 	defer v.Close()
 
-	select {
-	case <-v.stop:
+	if v.stopping() {
 		a.write(w, http.StatusConflict, &response{Error: "stopped"}, password)
 		return
-	default:
+	}
+
+	streams, err := client.Streams()
+	if err != nil {
+		if v.stopping() {
+			a.write(w, http.StatusConflict, &response{Error: "stopped"}, password)
+			return
+		}
+		a.record("Play", start, err, password)
+		a.write(w, http.StatusBadGateway, &response{Error: err.Error()}, password)
+		return
 	}
 
 	// NewMuxer upgrades this response to the websocket. The first text
@@ -107,82 +114,47 @@ func (a *app) handleMSE(w http.ResponseWriter, r *http.Request) {
 	}
 	defer mux.WriteTrailer()
 
-	header := false
-	writeHeader := func() error {
-		if header || !hasPlayableCodec(client.CodecData) {
-			return nil
-		}
-		if err := mux.WriteHeader(client.CodecData); err != nil {
-			return err
-		}
-		header = true
-		return nil
-	}
-	if err := writeHeader(); err != nil {
+	if err := mux.WriteHeader(streams); err != nil {
 		a.record("Play", start, err, password)
 		return
 	}
 
 	for {
-		select {
-		case <-v.stop:
+		pkt, err := client.ReadPacket()
+		if err != nil {
+			if !v.stopping() {
+				a.record("Play", start, err, password)
+			}
 			return
-		case sig := <-client.Signals:
-			if sig == rtspv2.SignalStreamRTPStop {
-				return
-			}
-			if err := writeHeader(); err != nil {
+		}
+		if err := mux.WritePacket(pkt); err != nil {
+			if !v.stopping() {
 				a.record("Play", start, err, password)
-				return
 			}
-		case pkt := <-client.OutgoingPacketQueue:
-			select {
-			case <-v.stop:
-				return
-			default:
-			}
-			if pkt == nil {
-				continue
-			}
-			if err := writeHeader(); err != nil {
-				a.record("Play", start, err, password)
-				return
-			}
-			if !header {
-				continue
-			}
-			if err := mux.WritePacket(*pkt); err != nil {
-				a.record("Play", start, err, password)
-				return
-			}
+			return
 		}
 	}
 }
 
-func (a *app) beginPlay() (*viewer, rtspv2.RTSPClientOptions, string, error) {
+func (a *app) beginPlay() (*viewer, string, string, error) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	if a.session == nil {
-		return nil, rtspv2.RTSPClientOptions{}, a.password, errNotConnected
+		return nil, "", a.password, errNotConnected
 	}
 	if a.viewer != nil {
-		return nil, rtspv2.RTSPClientOptions{}, a.password, errBusy
+		return nil, "", a.password, errBusy
 	}
 	if a.stream == "" {
-		return nil, rtspv2.RTSPClientOptions{}, a.password, errNoStream
+		return nil, "", a.password, errNoStream
 	}
 	target, err := dialerURL(a.stream, a.username, a.password)
 	if err != nil {
-		return nil, rtspv2.RTSPClientOptions{}, a.password, err
+		return nil, "", a.password, err
 	}
 	v := newViewer()
 	a.viewer = v
-	return v, rtspv2.RTSPClientOptions{
-		URL:                target,
-		DialTimeout:        rtspDialTimeout,
-		ReadWriteTimeout:   rtspIOTimeout,
-		InsecureSkipVerify: a.insecure,
-	}, a.password, nil
+	return v, target, a.password, nil
 }
 
 func (a *app) endPlay(v *viewer) {
@@ -192,17 +164,4 @@ func (a *app) endPlay(v *viewer) {
 	}
 	a.mu.Unlock()
 	v.Close()
-}
-
-func hasPlayableCodec(streams []av.CodecData) bool {
-	for _, stream := range streams {
-		if stream == nil {
-			continue
-		}
-		switch stream.Type() {
-		case av.H264, av.H265, av.AAC:
-			return true
-		}
-	}
-	return false
 }

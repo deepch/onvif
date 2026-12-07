@@ -12,7 +12,6 @@ import (
 	"time"
 
 	"github.com/deepch/onvif"
-	"github.com/deepch/vdk/format/rtspv2"
 )
 
 func TestDiscoverUsesFakeConn(t *testing.T) {
@@ -21,10 +20,7 @@ func TestDiscoverUsesFakeConn(t *testing.T) {
 		t.Fatal("Open was called")
 		return nil, nil
 	}
-	app.dial = func(rtspv2.RTSPClientOptions) (*rtspv2.RTSPClient, error) {
-		t.Fatal("RTSP was dialed")
-		return nil, nil
-	}
+	app.dial = refuseDial(t)
 	app.password = "pw-9f3c2a"
 	fake := &fakeConn{}
 	opens := 0
