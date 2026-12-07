@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ONVIF developer</title>
+  <style>
+    :root { color-scheme: light; }
+    body { margin: 0; font: 15px/1.45 ui-sans-serif, system-ui, sans-serif; color: #1c1917; background: #f6f4f1; }
+    main { max-width: 980px; margin: 0 auto; padding: 24px 20px 48px; }
+    h1 { font-size: 22px; margin: 0 0 4px; }
+    h2 { font-size: 16px; margin: 28px 0 8px; }
+    p.lead { margin: 0 0 20px; color: #57534e; }
+    form, section { background: #fff; border: 1px solid #e7e5e4; border-radius: 10px; padding: 16px; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+    input[type="text"], input[type="password"], select { width: 100%; box-sizing: border-box; padding: 8px 10px; border: 1px solid #d6d3d1; border-radius: 6px; font: inherit; }
+    .check { display: flex; align-items: center; gap: 8px; margin-top: 18px; }
+    .check label { margin: 0; font-weight: 500; }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+    button { font: inherit; padding: 8px 12px; border-radius: 6px; border: 1px solid #44403c; background: #292524; color: #fff; cursor: pointer; }
+    button.secondary { background: #fff; color: #292524; }
+    button:disabled { opacity: 0.5; cursor: default; }
+    .hint { margin: 8px 0 0; color: #78716c; font-size: 13px; }
+    #status { min-height: 1.2em; margin: 12px 0 0; }
+    #status.error { color: #b91c1c; }
+    video { width: 100%; background: #0c0a09; border-radius: 8px; min-height: 240px; }
+    pre { margin: 0; white-space: pre-wrap; word-break: break-word; font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; vertical-align: top; padding: 6px 8px; border-bottom: 1px solid #e7e5e4; }
+    th { font-size: 12px; color: #57534e; }
+    .uri { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; word-break: break-all; }
+    ul { margin: 0; padding-left: 18px; }
+    @media (max-width: 700px) { .grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+<main>
+  <h1>ONVIF developer</h1>
+  <p class="lead">Local session for one camera. The password stays in this browser and in the process. It is not written into the debug log or into a stream URL on this page.</p>
+
+  <form id="connect-form" method="post" action="/api/connect">
+    <div class="grid">
+      <div>
+        <label for="address">Device address</label>
+        <input id="address" name="address" type="text" autocomplete="off" spellcheck="false" placeholder="192.0.2.10 or http://192.0.2.10/onvif/device_service">
+      </div>
+      <div>
+        <label for="username">Username</label>
+        <input id="username" name="username" type="text" autocomplete="username">
+      </div>
+      <div>
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" autocomplete="current-password">
+      </div>
+      <div class="check">
+        <input id="insecure" name="insecure" type="checkbox">
+        <label for="insecure">TLS verification off</label>
+      </div>
+    </div>
+    <p class="hint">A host or IP is shown as http://host/onvif/device_service before connect. A full http or https URL is used unchanged. You can edit that URL.</p>
+    <div class="row">
+      <button type="submit" id="connect">Connect</button>
+    </div>
+    <p id="status" role="status"></p>
+  </form>
+
+  <h2>Services</h2>
+  <section><ul id="services"></ul></section>
+
+  <h2>Profiles</h2>
+  <section>
+    <label for="profile">Profile</label>
+    <select id="profile"></select>
+    <div class="row">
+      <button type="button" class="secondary" id="refresh">Refresh profiles</button>
+      <button type="button" class="secondary" id="stream">Stream</button>
+    </div>
+    <p class="uri" id="stream-uri"></p>
+  </section>
+
+  <h2>Video</h2>
+  <section>
+    <video id="video" controls autoplay playsinline></video>
+    <div class="row">
+      <button type="button" id="play">Play</button>
+      <button type="button" class="secondary" id="stop">Stop</button>
+    </div>
+  </section>
+
+  <h2>GetSystemDateAndTime</h2>
+  <section><pre id="date-json"></pre></section>
+  <h2>GetDeviceInformation</h2>
+  <section><pre id="info-json"></pre></section>
+  <h2>GetCapabilities</h2>
+  <section><pre id="caps-json"></pre></section>
+
+  <h2>Debug log</h2>
+  <section>
+    <table>
+      <thead><tr><th>Time</th><th>Operation</th><th>Duration</th><th>Error</th></tr></thead>
+      <tbody id="log"></tbody>
+    </table>
+  </section>
+</main>
+<script>
+(function () {
+  var profiles = [];
+  var socket = null;
+  var socketOpen = false;
+  var stopping = false;
+  var mediaSource = null;
+  var sourceBuffer = null;
+  var queue = [];
+  var objectURL = "";
+
+  var address = document.getElementById("address");
+  var status = document.getElementById("status");
+
+  function deviceEndpoint(raw) {
+    var value = raw.trim();
+    if (value === "" || value.indexOf("://") !== -1) return value;
+    if (/[\/?#@\s]/.test(value)) return value;
+    return "http://" + bracketHost(value) + "/onvif/device_service";
+  }
+
+  function bracketHost(host) {
+    if (host.charAt(0) === "[" || host.split(":").length - 1 <= 1) return host;
+    return "[" + host + "]";
+  }
+
+  function showStatus(text, isError) {
+    status.textContent = text || "";
+    status.className = isError ? "error" : "";
+  }
+
+  function pretty(value) {
+    if (!value) return "";
+    try { return JSON.stringify(value, null, 2); }
+    catch (err) { return String(value); }
+  }
+
+  function renderServices(list) {
+    var root = document.getElementById("services");
+    root.replaceChildren();
+    (list || []).forEach(function (svc) {
+      var item = document.createElement("li");
+      item.textContent = svc.namespace + " " + svc.xaddr;
+      root.appendChild(item);
+    });
+  }
+
+  function renderProfiles(list) {
+    profiles = list || [];
+    var select = document.getElementById("profile");
+    select.replaceChildren();
+    profiles.forEach(function (profile, index) {
+      var option = document.createElement("option");
+      option.value = String(index);
+      var name = profile.name || profile.token || "(unnamed)";
+      option.textContent = name + " — " + profile.service;
+      select.appendChild(option);
+    });
+  }
+
+  function renderLog(entries) {
+    var body = document.getElementById("log");
+    body.replaceChildren();
+    (entries || []).slice().reverse().forEach(function (entry) {
+      var row = document.createElement("tr");
+      [entry.time, entry.operation, entry.duration, entry.error || ""].forEach(function (cell) {
+        var td = document.createElement("td");
+        td.textContent = cell;
+        row.appendChild(td);
+      });
+      body.appendChild(row);
+    });
+  }
+
+  function selectedProfile() {
+    var select = document.getElementById("profile");
+    return profiles[Number(select.value)] || null;
+  }
+
+  async function post(path, payload) {
+    var res = await fetch(path, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload || {})
+    });
+    var data = await res.json();
+    if (data.log) renderLog(data.log);
+    if (!res.ok) throw new Error(data.error || ("HTTP " + res.status));
+    return data;
+  }
+
+  address.addEventListener("blur", function () {
+    var next = deviceEndpoint(address.value);
+    if (next !== address.value.trim() && next !== "") address.value = next;
+  });
+
+  document.getElementById("connect-form").addEventListener("submit", async function (event) {
+    event.preventDefault();
+    var next = deviceEndpoint(address.value);
+    if (next !== address.value.trim()) address.value = next;
+    showStatus("Connecting…", false);
+    try {
+      var data = await post("/api/connect", {
+        address: address.value.trim(),
+        username: document.getElementById("username").value,
+        password: document.getElementById("password").value,
+        insecure: document.getElementById("insecure").checked
+      });
+      if (data.endpoint) address.value = data.endpoint;
+      renderServices(data.services || []);
+      renderProfiles(data.profiles || []);
+      document.getElementById("date-json").textContent = pretty(data.systemDateAndTime);
+      document.getElementById("info-json").textContent = pretty(data.deviceInformation);
+      document.getElementById("caps-json").textContent = pretty(data.capabilities);
+      document.getElementById("stream-uri").textContent = "";
+      showStatus("Connected to " + (data.endpoint || "the device") + ".", false);
+    } catch (err) {
+      showStatus(err.message, true);
+    }
+  });
+
+  document.getElementById("refresh").addEventListener("click", async function () {
+    try {
+      var data = await post("/api/profiles", {});
+      renderProfiles(data.profiles || []);
+      showStatus("Profiles refreshed.", false);
+    } catch (err) {
+      showStatus(err.message, true);
+    }
+  });
+
+  document.getElementById("stream").addEventListener("click", async function () {
+    var profile = selectedProfile();
+    if (!profile) {
+      showStatus("Select a profile.", true);
+      return;
+    }
+    try {
+      var data = await post("/api/stream", { token: profile.token, service: profile.service });
+      document.getElementById("stream-uri").textContent = (data.stream && data.stream.uri) || "";
+      showStatus("Stream URI is ready.", false);
+    } catch (err) {
+      showStatus(err.message, true);
+    }
+  });
+
+  function resetMedia() {
+    queue = [];
+    sourceBuffer = null;
+    if (mediaSource && mediaSource.readyState === "open") {
+      try { mediaSource.endOfStream(); } catch (err) { /* already closed */ }
+    }
+    mediaSource = null;
+    if (objectURL) {
+      URL.revokeObjectURL(objectURL);
+      objectURL = "";
+    }
+  }
+
+  function drain() {
+    if (!sourceBuffer || sourceBuffer.updating || queue.length === 0) return;
+    try {
+      sourceBuffer.appendBuffer(queue.shift());
+    } catch (err) {
+      showStatus(err.message, true);
+    }
+  }
+
+  function attachCodec(codec) {
+    if (codec.indexOf('"') !== -1) {
+      showStatus("Codec string was rejected.", true);
+      return;
+    }
+    var video = document.getElementById("video");
+    resetMedia();
+    mediaSource = new MediaSource();
+    objectURL = URL.createObjectURL(mediaSource);
+    video.src = objectURL;
+    mediaSource.addEventListener("sourceopen", function () {
+      try {
+        sourceBuffer = mediaSource.addSourceBuffer('video/mp4; codecs="' + codec + '"');
+        sourceBuffer.mode = "segments";
+        sourceBuffer.addEventListener("updateend", drain);
+        drain();
+      } catch (err) {
+        showStatus(err.message, true);
+      }
+    }, { once: true });
+  }
+
+  async function refreshLog() {
+    try {
+      var res = await fetch("/api/state");
+      var data = await res.json();
+      if (data.log) renderLog(data.log);
+    } catch (err) { /* the status line already reports play errors */ }
+  }
+
+  document.getElementById("play").addEventListener("click", function () {
+    if (socket) socket.close();
+    resetMedia();
+    socketOpen = false;
+    stopping = false;
+    var proto = location.protocol === "https:" ? "wss://" : "ws://";
+    var current = new WebSocket(proto + location.host + "/api/mse");
+    socket = current;
+    current.binaryType = "arraybuffer";
+    showStatus("Playing…", false);
+    current.onopen = function () {
+      if (socket === current) socketOpen = true;
+    };
+    current.onmessage = function (event) {
+      if (socket !== current) return;
+      if (typeof event.data === "string") {
+        attachCodec(event.data);
+        return;
+      }
+      queue.push(new Uint8Array(event.data));
+      drain();
+    };
+    current.onerror = function () {
+      if (socket === current) showStatus("Playback failed.", true);
+    };
+    current.onclose = function () {
+      if (socket !== null && socket !== current) return;
+      if (socket === current) socket = null;
+      if (stopping || socketOpen) showStatus("Playback stopped.", false);
+      else showStatus("Playback failed.", true);
+      socketOpen = false;
+      refreshLog();
+    };
+  });
+
+  document.getElementById("stop").addEventListener("click", async function () {
+    stopping = true;
+    if (socket) {
+      socket.close();
+      socket = null;
+    }
+    resetMedia();
+    document.getElementById("video").removeAttribute("src");
+    try { await post("/api/stop", {}); }
+    catch (err) { showStatus(err.message, true); }
+  });
+})();
+</script>
+</body>
+</html>

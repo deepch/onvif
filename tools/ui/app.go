@@ -1,0 +1,529 @@
+package main
+
+import (
+	"context"
+	"embed"
+	"encoding/json"
+	"errors"
+	"io"
+	"net/http"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/deepch/onvif"
+	"github.com/deepch/onvif/svc/device"
+	"github.com/deepch/vdk/format/rtspv2"
+)
+
+//go:embed page.html
+var pageFS embed.FS
+
+const (
+	logLimit       = 50
+	callTimeout    = 30 * time.Second
+	maxRequestBody = 1 << 20
+)
+
+var (
+	errNotConnected = errors.New("not connected")
+	errBusy         = errors.New("a viewer is already playing")
+	errNoStream     = errors.New("no stream URI")
+)
+
+type opener func(onvif.Config) (*onvif.Session, error)
+
+type dialFunc func(rtspv2.RTSPClientOptions) (*rtspv2.RTSPClient, error)
+
+// app is one local developer session. A new connect replaces it and stops
+// any stream that is playing.
+type app struct {
+	mu       sync.Mutex
+	opMu     sync.Mutex
+	session  *onvif.Session
+	username string
+	password string
+	insecure bool
+	endpoint string
+	stream   string
+	viewer   *viewer
+	log      []logEntry
+
+	open opener
+	dial dialFunc
+}
+
+type logEntry struct {
+	Time      string `json:"time"`
+	Operation string `json:"operation"`
+	Duration  string `json:"duration"`
+	Error     string `json:"error,omitempty"`
+}
+
+type serviceView struct {
+	Namespace string `json:"namespace"`
+	XAddr     string `json:"xaddr"`
+}
+
+type profileView struct {
+	Token   string `json:"token"`
+	Name    string `json:"name"`
+	Service string `json:"service"`
+}
+
+type streamView struct {
+	URI                 string `json:"uri"`
+	Service             string `json:"service,omitempty"`
+	InvalidAfterConnect bool   `json:"invalidAfterConnect"`
+	InvalidAfterReboot  bool   `json:"invalidAfterReboot"`
+	Timeout             string `json:"timeout,omitempty"`
+}
+
+type response struct {
+	Endpoint          string          `json:"endpoint,omitempty"`
+	Services          []serviceView   `json:"services,omitempty"`
+	Profiles          []profileView   `json:"profiles,omitempty"`
+	SystemDateAndTime json.RawMessage `json:"systemDateAndTime,omitempty"`
+	DeviceInformation json.RawMessage `json:"deviceInformation,omitempty"`
+	Capabilities      json.RawMessage `json:"capabilities,omitempty"`
+	Stream            *streamView     `json:"stream,omitempty"`
+	Log               []logEntry      `json:"log"`
+	Error             string          `json:"error,omitempty"`
+}
+
+type connectRequest struct {
+	Address  string `json:"address"`
+	Username string `json:"username"`
+	Password string `json:"password"`
+	Insecure bool   `json:"insecure"`
+}
+
+type streamRequest struct {
+	Token   string `json:"token"`
+	Service string `json:"service"`
+}
+
+func newApp() *app {
+	return &app{
+		open: onvif.Open,
+		dial: rtspv2.Dial,
+	}
+}
+
+func (a *app) handler() http.Handler {
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /", a.handleIndex)
+	mux.HandleFunc("POST /api/connect", a.handleConnect)
+	mux.HandleFunc("POST /api/profiles", a.handleProfiles)
+	mux.HandleFunc("POST /api/stream", a.handleStream)
+	mux.HandleFunc("GET /api/mse", a.handleMSE)
+	mux.HandleFunc("POST /api/stop", a.handleStop)
+	mux.HandleFunc("GET /api/state", a.handleState)
+	return mux
+}
+
+func (a *app) handleIndex(w http.ResponseWriter, r *http.Request) {
+	page, err := pageFS.ReadFile("page.html")
+	if err != nil {
+		http.Error(w, "page is missing", http.StatusInternalServerError)
+		return
+	}
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-store")
+	_, _ = w.Write(page)
+}
+
+func (a *app) handleConnect(w http.ResponseWriter, r *http.Request) {
+	var req connectRequest
+	if err := decodeJSON(w, r, &req); err != nil {
+		a.write(w, http.StatusBadRequest, &response{Error: "invalid JSON"}, "")
+		return
+	}
+	endpoint, err := deviceEndpoint(req.Address)
+	if err != nil {
+		a.write(w, http.StatusBadRequest, &response{Error: err.Error()}, req.Password)
+		return
+	}
+
+	// Stop playback before the new session is installed. The previous
+	// session stays in place until Connect succeeds.
+	a.stopViewer()
+
+	ctx, cancel := context.WithTimeout(r.Context(), callTimeout)
+	defer cancel()
+
+	cfg := onvif.Config{
+		Endpoint: endpoint,
+		Username: req.Username,
+		Password: req.Password,
+		TLS:      onvif.TLSConfig{InsecureSkipVerify: req.Insecure},
+	}
+	a.opMu.Lock()
+	openStart := time.Now()
+	session, err := a.opener()(cfg)
+	if err != nil {
+		a.opMu.Unlock()
+		a.record("Open", openStart, err, req.Password)
+		a.write(w, http.StatusBadRequest, &response{Error: err.Error()}, req.Password)
+		return
+	}
+	connectStart := time.Now()
+	err = session.Connect(ctx)
+	a.record("Connect", connectStart, err, req.Password)
+	a.opMu.Unlock()
+	if err != nil {
+		a.write(w, http.StatusBadGateway, &response{Error: err.Error()}, req.Password)
+		return
+	}
+
+	a.mu.Lock()
+	a.session = session
+	a.username = req.Username
+	a.password = req.Password
+	a.insecure = req.Insecure
+	a.endpoint = endpoint
+	a.stream = ""
+	playing := a.viewer
+	a.viewer = nil
+	a.mu.Unlock()
+	if playing != nil {
+		playing.Close()
+	}
+
+	body := &response{Endpoint: endpoint}
+	body.Services = serviceViews(session.Services())
+	if profiles, profilesErr := a.loadProfiles(ctx, session, "Profiles", req.Password); profilesErr == nil {
+		body.Profiles = profiles
+	}
+	body.SystemDateAndTime = a.deviceJSON(ctx, session, "GetSystemDateAndTime", req.Password, func() (any, error) {
+		return device.GetSystemDateAndTime(ctx, session, device.GetSystemDateAndTimeRequest{})
+	})
+	body.DeviceInformation = a.deviceJSON(ctx, session, "GetDeviceInformation", req.Password, func() (any, error) {
+		return device.GetDeviceInformation(ctx, session, device.GetDeviceInformationRequest{})
+	})
+	body.Capabilities = a.deviceJSON(ctx, session, "GetCapabilities", req.Password, func() (any, error) {
+		return device.GetCapabilities(ctx, session, device.GetCapabilitiesRequest{})
+	})
+	a.write(w, http.StatusOK, body, req.Password)
+}
+
+func (a *app) handleProfiles(w http.ResponseWriter, r *http.Request) {
+	session := a.currentSession()
+	if session == nil {
+		a.write(w, http.StatusConflict, &response{Error: errNotConnected.Error()}, "")
+		return
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), callTimeout)
+	defer cancel()
+	password := a.currentPassword()
+	profiles, err := a.loadProfiles(ctx, session, "RefreshProfiles", password)
+	if err != nil {
+		a.write(w, http.StatusBadGateway, &response{Error: err.Error()}, password)
+		return
+	}
+	a.write(w, http.StatusOK, &response{
+		Endpoint: a.currentEndpoint(),
+		Profiles: profiles,
+	}, password)
+}
+
+func (a *app) handleStream(w http.ResponseWriter, r *http.Request) {
+	var req streamRequest
+	if err := decodeJSON(w, r, &req); err != nil {
+		a.write(w, http.StatusBadRequest, &response{Error: "invalid JSON"}, "")
+		return
+	}
+	session := a.currentSession()
+	if session == nil {
+		a.write(w, http.StatusConflict, &response{Error: errNotConnected.Error()}, "")
+		return
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), callTimeout)
+	defer cancel()
+
+	var chosen onvif.Profile
+	var found bool
+	err := a.call("Profiles", a.currentPassword(), func() error {
+		list, listErr := session.Profiles(ctx)
+		if listErr != nil {
+			return listErr
+		}
+		chosen, found = findProfile(list.Profiles, req.Token, req.Service)
+		return nil
+	})
+	if err != nil {
+		a.write(w, http.StatusBadGateway, &response{Error: err.Error()}, a.currentPassword())
+		return
+	}
+	if !found {
+		a.write(w, http.StatusBadRequest, &response{Error: "profile was not found"}, "")
+		return
+	}
+
+	var stream onvif.Stream
+	err = a.call("Stream", a.currentPassword(), func() error {
+		got, streamErr := session.Stream(ctx, chosen)
+		if streamErr != nil {
+			return streamErr
+		}
+		stream = got
+		return nil
+	})
+	if err != nil {
+		a.write(w, http.StatusBadGateway, &response{Error: err.Error()}, a.currentPassword())
+		return
+	}
+
+	// Keep the device URI. Credentials are added later, and only on the dialer URL.
+	shown := strings.TrimSpace(stream.Uri)
+	a.mu.Lock()
+	if a.session == session {
+		a.stream = shown
+	}
+	a.mu.Unlock()
+
+	a.write(w, http.StatusOK, &response{
+		Endpoint: a.currentEndpoint(),
+		Stream: &streamView{
+			URI:                 shown,
+			Service:             stream.Service,
+			InvalidAfterConnect: stream.InvalidAfterConnect,
+			InvalidAfterReboot:  stream.InvalidAfterReboot,
+			Timeout:             stream.Timeout,
+		},
+	}, a.currentPassword())
+}
+
+func (a *app) handleStop(w http.ResponseWriter, r *http.Request) {
+	a.stopViewer()
+	a.write(w, http.StatusOK, &response{Endpoint: a.currentEndpoint()}, "")
+}
+
+func (a *app) handleState(w http.ResponseWriter, r *http.Request) {
+	a.mu.Lock()
+	body := &response{Endpoint: a.endpoint}
+	if a.stream != "" {
+		body.Stream = &streamView{URI: a.stream}
+	}
+	a.mu.Unlock()
+	a.write(w, http.StatusOK, body, a.currentPassword())
+}
+
+func (a *app) loadProfiles(ctx context.Context, session *onvif.Session, operation, password string) ([]profileView, error) {
+	var list onvif.ProfileList
+	err := a.call(operation, password, func() error {
+		var callErr error
+		if operation == "RefreshProfiles" {
+			list, callErr = session.RefreshProfiles(ctx)
+		} else {
+			list, callErr = session.Profiles(ctx)
+		}
+		return callErr
+	})
+	if err != nil {
+		return nil, err
+	}
+	return profileList(list.Profiles), nil
+}
+
+func (a *app) deviceJSON(ctx context.Context, session *onvif.Session, operation, password string, fn func() (any, error)) json.RawMessage {
+	var value any
+	err := a.call(operation, password, func() error {
+		got, callErr := fn()
+		if callErr != nil {
+			return callErr
+		}
+		value = got
+		return nil
+	})
+	if err != nil {
+		return nil
+	}
+	return rawJSON(value)
+}
+
+func (a *app) call(operation, password string, fn func() error) error {
+	a.opMu.Lock()
+	defer a.opMu.Unlock()
+	start := time.Now()
+	err := fn()
+	a.record(operation, start, err, password)
+	return err
+}
+
+func (a *app) record(operation string, start time.Time, err error, password string) {
+	entry := logEntry{
+		Time:      start.UTC().Format(time.RFC3339Nano),
+		Operation: operation,
+		Duration:  time.Since(start).String(),
+		Error:     scrub(errText(err), password, a.currentPassword()),
+	}
+	a.mu.Lock()
+	a.log = append(a.log, entry)
+	if len(a.log) > logLimit {
+		a.log = append([]logEntry(nil), a.log[len(a.log)-logLimit:]...)
+	}
+	a.mu.Unlock()
+}
+
+func (a *app) write(w http.ResponseWriter, status int, body *response, password string) {
+	if body == nil {
+		body = &response{}
+	}
+	body.Error = scrub(body.Error, password, a.currentPassword())
+	body.Log = a.logCopy()
+	writeJSON(w, status, body)
+}
+
+func (a *app) logCopy() []logEntry {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if len(a.log) == 0 {
+		return []logEntry{}
+	}
+	out := make([]logEntry, len(a.log))
+	copy(out, a.log)
+	return out
+}
+
+func (a *app) opener() opener {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if a.open == nil {
+		return onvif.Open
+	}
+	return a.open
+}
+
+func (a *app) dialer() dialFunc {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if a.dial == nil {
+		return rtspv2.Dial
+	}
+	return a.dial
+}
+
+func (a *app) currentSession() *onvif.Session {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return a.session
+}
+
+func (a *app) currentEndpoint() string {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return a.endpoint
+}
+
+func (a *app) currentPassword() string {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return a.password
+}
+
+func (a *app) stopViewer() {
+	a.mu.Lock()
+	v := a.viewer
+	a.viewer = nil
+	a.mu.Unlock()
+	if v != nil {
+		v.Close()
+	}
+}
+
+func serviceViews(services []onvif.Service) []serviceView {
+	out := make([]serviceView, 0, len(services))
+	for _, svc := range services {
+		out = append(out, serviceView{Namespace: svc.Namespace, XAddr: svc.XAddr})
+	}
+	return out
+}
+
+func profileList(profiles []onvif.Profile) []profileView {
+	out := make([]profileView, 0, len(profiles))
+	for _, profile := range profiles {
+		out = append(out, profileView{
+			Token:   profile.Token,
+			Name:    profile.Name,
+			Service: profile.Service,
+		})
+	}
+	return out
+}
+
+func findProfile(profiles []onvif.Profile, token, service string) (onvif.Profile, bool) {
+	token = strings.TrimSpace(token)
+	service = strings.TrimSpace(service)
+	var found onvif.Profile
+	matches := 0
+	for _, profile := range profiles {
+		if profile.Token != token {
+			continue
+		}
+		if service != "" && profile.Service != service {
+			continue
+		}
+		found = profile
+		matches++
+	}
+	if service == "" && matches != 1 {
+		return onvif.Profile{}, false
+	}
+	if matches == 0 {
+		return onvif.Profile{}, false
+	}
+	return found, true
+}
+
+func decodeJSON(w http.ResponseWriter, r *http.Request, dest any) error {
+	defer r.Body.Close()
+	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxRequestBody))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(dest); err != nil {
+		return err
+	}
+	if err := dec.Decode(&struct{}{}); err != io.EOF {
+		return errors.New("extra JSON")
+	}
+	return nil
+}
+
+func writeJSON(w http.ResponseWriter, status int, body *response) {
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-store")
+	w.WriteHeader(status)
+	enc := json.NewEncoder(w)
+	enc.SetEscapeHTML(false)
+	_ = enc.Encode(body)
+}
+
+func rawJSON(v any) json.RawMessage {
+	if v == nil {
+		return nil
+	}
+	b, err := json.Marshal(v)
+	if err != nil {
+		b, _ = json.Marshal(map[string]string{"error": err.Error()})
+	}
+	return b
+}
+
+func errText(err error) string {
+	if err == nil {
+		return ""
+	}
+	return err.Error()
+}
+
+func scrub(msg, extra, stored string) string {
+	msg = redact(msg, extra)
+	return redact(msg, stored)
+}
+
+func redact(msg, password string) string {
+	if msg == "" || password == "" {
+		return msg
+	}
+	return strings.ReplaceAll(msg, password, "REDACTED")
+}
