@@ -18,7 +18,7 @@ There is no CLI in this module.
 
 ## What a complete client is
 
-A complete client is generated bindings for every operation in the ONVIF 26.06 WSDL set (25 files, 623 operations) plus a hand-written runtime. Profile conformance is a slice of that surface, not a second implementation.
+A complete client is generated bindings for every operation in the ONVIF 26.06 WSDL set (25 service files, 614 portType operations, plus 13 notification portType operations) plus a hand-written runtime. Profile conformance is a slice of that surface, not a second implementation.
 
 Profiles in scope are S, G, T, C, A, D, and M. Q is deprecated. Profile V stays out until ONVIF publishes it. Cloud Integration and storage-renewal YAML stay out of this module until they are read. Deprecated device operations may be generated later and are not required.
 
