@@ -13,6 +13,11 @@
 // "false". TRUE, yes, t, and an empty element are malformed fields.
 // strconv.ParseBool is not used: it accepts spellings xs:boolean rejects.
 //
+// xs:float and xs:double are trimmed, then parsed into the float32 or
+// float64 field. A value that fits is stored. Infinity, NaN, an empty
+// value, a malformed number, and a number outside the destination range
+// are malformed fields. xs:decimal is not accepted.
+//
 // Issues sit on the value passed to Decode, which must embed Issues. They
 // are not stored in a package global and they are not stored on a session.
 // A zero bool and no issue is a real false. A zero bool plus an issue is a
@@ -21,6 +26,7 @@ package soap
 
 import (
 	"errors"
+	"math"
 	"strconv"
 	"strings"
 	"unicode/utf8"
@@ -147,6 +153,21 @@ func parseSigned(raw string, bitSize int) (int64, bool) {
 func parseUnsigned(raw string, bitSize int) (uint64, bool) {
 	n, err := strconv.ParseUint(collapseSpace(raw), 10, bitSize)
 	if err != nil {
+		return 0, false
+	}
+	return n, true
+}
+
+// parseFloat trims space and parses an xs:float or xs:double literal into
+// the destination width. Infinity, NaN, an empty value, a malformed number,
+// and a value outside the destination range are rejected.
+func parseFloat(raw string, bitSize int) (float64, bool) {
+	text := strings.TrimSpace(raw)
+	if text == "" {
+		return 0, false
+	}
+	n, err := strconv.ParseFloat(text, bitSize)
+	if err != nil || math.IsNaN(n) || math.IsInf(n, 0) {
 		return 0, false
 	}
 	return n, true
