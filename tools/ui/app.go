@@ -13,10 +13,10 @@ import (
 
 	"github.com/deepch/onvif"
 	"github.com/deepch/onvif/svc/device"
-	"github.com/deepch/vdk/format/rtspv2"
+	"github.com/deepch/vdk/format/rtsp"
 )
 
-//go:embed page.html
+//go:embed page.html app.css
 var pageFS embed.FS
 
 const (
@@ -33,7 +33,7 @@ var (
 
 type opener func(onvif.Config) (*onvif.Session, error)
 
-type dialFunc func(rtspv2.RTSPClientOptions) (*rtspv2.RTSPClient, error)
+type dialFunc func(url string, timeout time.Duration) (*rtsp.Client, error)
 
 // app is one local developer session. A new connect replaces it and stops
 // any stream that is playing.
@@ -49,8 +49,10 @@ type app struct {
 	viewer   *viewer
 	log      []logEntry
 
-	open opener
-	dial dialFunc
+	open     opener
+	dial     dialFunc
+	listen   listenFunc
+	prefixes prefixFunc
 }
 
 type logEntry struct {
@@ -79,8 +81,20 @@ type streamView struct {
 	Timeout             string `json:"timeout,omitempty"`
 }
 
+type cameraView struct {
+	Name     string `json:"name"`
+	Address  string `json:"address"`
+	Endpoint string `json:"endpoint,omitempty"`
+	XAddr    string `json:"xaddr,omitempty"`
+	named    bool   `json:"-"`
+}
+
 type response struct {
 	Endpoint          string          `json:"endpoint,omitempty"`
+	Cameras           []cameraView    `json:"cameras,omitempty"`
+	Model             string          `json:"model,omitempty"`
+	Firmware          string          `json:"firmware,omitempty"`
+	ProfileCount      *int            `json:"profileCount,omitempty"`
 	Services          []serviceView   `json:"services,omitempty"`
 	Profiles          []profileView   `json:"profiles,omitempty"`
 	SystemDateAndTime json.RawMessage `json:"systemDateAndTime,omitempty"`
@@ -106,13 +120,15 @@ type streamRequest struct {
 func newApp() *app {
 	return &app{
 		open: onvif.Open,
-		dial: rtspv2.Dial,
+		dial: rtsp.DialTimeout,
 	}
 }
 
 func (a *app) handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /", a.handleIndex)
+	mux.HandleFunc("GET /app.css", a.handleCSS)
+	mux.HandleFunc("POST /api/discover", a.handleDiscover)
 	mux.HandleFunc("POST /api/connect", a.handleConnect)
 	mux.HandleFunc("POST /api/profiles", a.handleProfiles)
 	mux.HandleFunc("POST /api/stream", a.handleStream)
@@ -131,6 +147,17 @@ func (a *app) handleIndex(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-store")
 	_, _ = w.Write(page)
+}
+
+func (a *app) handleCSS(w http.ResponseWriter, r *http.Request) {
+	css, err := pageFS.ReadFile("app.css")
+	if err != nil {
+		http.Error(w, "style is missing", http.StatusInternalServerError)
+		return
+	}
+	w.Header().Set("Content-Type", "text/css; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-store")
+	_, _ = w.Write(css)
 }
 
 func (a *app) handleConnect(w http.ResponseWriter, r *http.Request) {
@@ -194,13 +221,17 @@ func (a *app) handleConnect(w http.ResponseWriter, r *http.Request) {
 	body.Services = serviceViews(session.Services())
 	if profiles, profilesErr := a.loadProfiles(ctx, session, "Profiles", req.Password); profilesErr == nil {
 		body.Profiles = profiles
+		n := len(profiles)
+		body.ProfileCount = &n
 	}
 	body.SystemDateAndTime = a.deviceJSON(ctx, session, "GetSystemDateAndTime", req.Password, func() (any, error) {
 		return device.GetSystemDateAndTime(ctx, session, device.GetSystemDateAndTimeRequest{})
 	})
-	body.DeviceInformation = a.deviceJSON(ctx, session, "GetDeviceInformation", req.Password, func() (any, error) {
-		return device.GetDeviceInformation(ctx, session, device.GetDeviceInformationRequest{})
-	})
+	if info := a.deviceInformation(ctx, session, req.Password); info != nil {
+		body.Model = info.Model
+		body.Firmware = info.FirmwareVersion
+		body.DeviceInformation = rawJSON(info)
+	}
 	body.Capabilities = a.deviceJSON(ctx, session, "GetCapabilities", req.Password, func() (any, error) {
 		return device.GetCapabilities(ctx, session, device.GetCapabilitiesRequest{})
 	})
@@ -326,6 +357,22 @@ func (a *app) loadProfiles(ctx context.Context, session *onvif.Session, operatio
 	return profileList(list.Profiles), nil
 }
 
+func (a *app) deviceInformation(ctx context.Context, session *onvif.Session, password string) *device.GetDeviceInformationResponse {
+	var info *device.GetDeviceInformationResponse
+	err := a.call("GetDeviceInformation", password, func() error {
+		got, callErr := device.GetDeviceInformation(ctx, session, device.GetDeviceInformationRequest{})
+		if callErr != nil {
+			return callErr
+		}
+		info = got
+		return nil
+	})
+	if err != nil {
+		return nil
+	}
+	return info
+}
+
 func (a *app) deviceJSON(ctx context.Context, session *onvif.Session, operation, password string, fn func() (any, error)) json.RawMessage {
 	var value any
 	err := a.call(operation, password, func() error {
@@ -399,7 +446,7 @@ func (a *app) dialer() dialFunc {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	if a.dial == nil {
-		return rtspv2.Dial
+		return rtsp.DialTimeout
 	}
 	return a.dial
 }

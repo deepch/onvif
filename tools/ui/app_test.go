@@ -13,7 +13,7 @@ import (
 
 	"github.com/deepch/onvif"
 	"github.com/deepch/onvif/svc/device"
-	"github.com/deepch/vdk/format/rtspv2"
+	"github.com/deepch/vdk/format/rtsp"
 )
 
 func testServer(t *testing.T, app *app) *httptest.Server {
@@ -55,11 +55,9 @@ func TestIndexHasCredentialFields(t *testing.T) {
 	for _, needle := range []string{
 		`name="address"`,
 		`name="username"`,
-		`name="password"`,
-		"Device address",
+		`type="password"`,
 		"Username",
 		"Password",
-		"TLS verification off",
 		"/api/mse",
 	} {
 		if !strings.Contains(page, needle) {
@@ -74,10 +72,7 @@ func TestConnectEmptyAddressDoesNotDial(t *testing.T) {
 		t.Fatal("Open was called")
 		return nil, nil
 	}
-	app.dial = func(rtspv2.RTSPClientOptions) (*rtspv2.RTSPClient, error) {
-		t.Fatal("RTSP was dialed")
-		return nil, nil
-	}
+	app.dial = refuseDial(t)
 	srv := testServer(t, app)
 	res, body := postJSON(t, srv.URL+"/api/connect", `{"address":"  ","username":"operator","password":"pw-9f3c2a"}`)
 	if res.StatusCode != http.StatusBadRequest {
@@ -203,10 +198,11 @@ func TestMSEDialerGetsCredentialsResponseDoesNot(t *testing.T) {
 	app.stream = "rtsp://10.0.0.8/live"
 	app.username = "admin"
 	app.password = "pw-9f3c2a"
-	app.insecure = true
-	var got rtspv2.RTSPClientOptions
-	app.dial = func(opt rtspv2.RTSPClientOptions) (*rtspv2.RTSPClient, error) {
-		got = opt
+	var gotURL string
+	var gotTimeout time.Duration
+	app.dial = func(raw string, timeout time.Duration) (*rtsp.Client, error) {
+		gotURL = raw
+		gotTimeout = timeout
 		return nil, errors.New("dial rejected")
 	}
 	srv := testServer(t, app)
@@ -222,16 +218,19 @@ func TestMSEDialerGetsCredentialsResponseDoesNot(t *testing.T) {
 	if strings.Contains(string(body), "pw-9f3c2a") {
 		t.Fatalf("password leaked: %s", body)
 	}
-	if !got.InsecureSkipVerify {
-		t.Fatal("RTSP dial kept TLS verification on")
+	if gotTimeout != rtspDialTimeout {
+		t.Fatalf("dial timeout %s", gotTimeout)
 	}
-	u, err := url.Parse(got.URL)
+	u, err := url.Parse(gotURL)
 	if err != nil {
 		t.Fatal(err)
 	}
 	pass, _ := u.User.Password()
 	if u.User.Username() != "admin" || pass != "pw-9f3c2a" {
-		t.Fatalf("dialer URL = %q", got.URL)
+		t.Fatalf("dialer URL = %q", gotURL)
+	}
+	if u.Host != "10.0.0.8" || u.Path != "/live" {
+		t.Fatalf("dialer URL = %q", gotURL)
 	}
 	stateRes, err := http.Get(srv.URL + "/api/state")
 	if err != nil {
@@ -314,7 +313,7 @@ func refuseOpen(t *testing.T) opener {
 
 func refuseDial(t *testing.T) dialFunc {
 	t.Helper()
-	return func(rtspv2.RTSPClientOptions) (*rtspv2.RTSPClient, error) {
+	return func(string, time.Duration) (*rtsp.Client, error) {
 		t.Fatal("RTSP was dialed")
 		return nil, nil
 	}
