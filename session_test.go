@@ -481,6 +481,74 @@ func TestConnectNotAuthorizedFaultRunsLadder(t *testing.T) {
 	}
 }
 
+func TestProfilesHTTP401UsesStoredCredentials(t *testing.T) {
+	const (
+		user = "admin"
+		pass = "secret"
+	)
+	var (
+		mu   sync.Mutex
+		hits []hit
+		base string
+	)
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body := readRequest(t, r)
+		action := actionOf(t, r)
+		mu.Lock()
+		hits = append(hits, hit{action: action, body: body, authorization: r.Header.Get("Authorization")})
+		root := base
+		mu.Unlock()
+		if strings.HasSuffix(action, "/GetProfiles") && !strings.Contains(body, "PasswordDigest") {
+			w.WriteHeader(http.StatusUnauthorized)
+			return
+		}
+		writeAction(w, action, root)
+	}))
+	defer srv.Close()
+	mu.Lock()
+	base = srv.URL
+	mu.Unlock()
+
+	s, err := Open(Config{Endpoint: srv.URL + "/configured", Username: user, Password: pass})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Connect(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if s.auth == nil || s.auth.Remembered() != "" || s.wire.on() {
+		t.Fatal("anonymous time started the ladder")
+	}
+	list, err := s.Profiles(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if list.Service != NamespaceMedia || len(list.Profiles) != 0 {
+		t.Fatalf("profiles = %+v", list)
+	}
+	if s.auth.Remembered() != auth.ModePasswordDigest || !s.wire.on() {
+		t.Fatal("profile 401 did not keep password digest")
+	}
+	mu.Lock()
+	got := append([]hit(nil), hits...)
+	mu.Unlock()
+	var profiles []hit
+	for _, call := range got {
+		if strings.HasSuffix(call.action, "/GetProfiles") {
+			profiles = append(profiles, call)
+		}
+	}
+	if len(profiles) != 2 {
+		t.Fatalf("GetProfiles calls = %+v", profiles)
+	}
+	if strings.Contains(profiles[0].body, "UsernameToken") || profiles[0].authorization != "" {
+		t.Fatalf("first profile call carried authentication: %+v", profiles[0])
+	}
+	if !strings.Contains(profiles[1].body, "PasswordDigest") || strings.Contains(profiles[1].body, pass) {
+		t.Fatalf("retry = %s", profiles[1].body)
+	}
+}
+
 func TestConnectPasswordDigestUsesDeviceTime(t *testing.T) {
 	const (
 		user = "admin"

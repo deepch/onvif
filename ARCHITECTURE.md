@@ -91,7 +91,7 @@ Rewrite loopback and empty hosts to the address that answered. Leave other hosts
 
 ## Authentication
 
-The ladder tries one mode at a time, in this order:
+The ladder tries one mode at a time, in this order. A later call that receives HTTP 401 still starts this ladder when credentials were set, including after an anonymous GetSystemDateAndTime.
 
 1. UsernameToken PasswordDigest. The digest is SHA-1 over the raw nonce bytes, the exact Created string, and the password. The nonce input is the raw nonce, not its base64 form. Created is the exact string placed in the Created element.
 2. HTTP Digest, with MD5 offered first.
