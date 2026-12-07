@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/deepch/onvif/internal/auth"
+	"github.com/deepch/onvif/internal/scripted"
 	"github.com/deepch/onvif/internal/soap"
 	"github.com/deepch/onvif/svc/device"
 )
@@ -608,6 +609,180 @@ func TestConnectLadderExhausted(t *testing.T) {
 	if len(s.addrs) != 0 {
 		t.Fatalf("bound %+v", s.addrs)
 	}
+}
+
+func TestServicesNilBeforeConnect(t *testing.T) {
+	rec := recordScripted(t)
+	if rec.session.Services() != nil {
+		t.Fatalf("services = %+v", rec.session.Services())
+	}
+	var nilSession *Session
+	if nilSession.Services() != nil {
+		t.Fatal("nil session returned services")
+	}
+	if urls := rec.urls(); len(urls) != 0 {
+		t.Fatalf("requests = %v", urls)
+	}
+}
+
+func TestServicesReturnsAdvertisedMedia(t *testing.T) {
+	rec := recordScripted(t)
+	if err := rec.session.Connect(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	got := rec.session.Services()
+	want := []Service{
+		{Namespace: scripted.MediaNamespace, XAddr: rec.base + scripted.MediaPath},
+		{Namespace: scripted.Media2Namespace, XAddr: rec.base + scripted.Media2Path},
+	}
+	if len(got) != len(want) {
+		t.Fatalf("services = %+v", got)
+	}
+	for i := range want {
+		if got[i] != want[i] {
+			t.Fatalf("services = %+v", got)
+		}
+	}
+	for _, svc := range got {
+		if svc.Namespace == deviceNamespace || svc.XAddr == rec.endpoint {
+			t.Fatalf("services = %+v", got)
+		}
+	}
+	got[0].XAddr = "changed"
+	again := rec.session.Services()
+	if again[0].XAddr != want[0].XAddr {
+		t.Fatalf("Services returned its stored address: %+v", again)
+	}
+}
+
+func TestCallEmptyEndpointUsesOpenURL(t *testing.T) {
+	rec := recordScripted(t)
+	resp, err := device.GetSystemDateAndTime(context.Background(), rec.session, device.GetSystemDateAndTimeRequest{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := time.Date(
+		resp.SystemDateAndTime.UTCDateTime.Date.Year,
+		time.Month(resp.SystemDateAndTime.UTCDateTime.Date.Month),
+		resp.SystemDateAndTime.UTCDateTime.Date.Day,
+		resp.SystemDateAndTime.UTCDateTime.Time.Hour,
+		resp.SystemDateAndTime.UTCDateTime.Time.Minute,
+		resp.SystemDateAndTime.UTCDateTime.Time.Second,
+		0,
+		time.UTC,
+	)
+	if !got.Equal(scripted.FixedUTC()) {
+		t.Fatalf("time = %s", got)
+	}
+	urls := rec.urls()
+	if len(urls) != 1 || urls[0] != rec.endpoint {
+		t.Fatalf("requests = %v, want %s", urls, rec.endpoint)
+	}
+	if rec.session.Services() != nil {
+		t.Fatal("GetSystemDateAndTime bound services")
+	}
+}
+
+func TestCallExplicitEndpoint(t *testing.T) {
+	rec := recordScripted(t)
+	if err := rec.session.Connect(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	before := len(rec.urls())
+	explicit := rec.base + "/explicit-endpoint"
+	var box struct{ soap.Issues }
+	if err := rec.session.Call(context.Background(), explicit, device.ActionGetSystemDateAndTime, device.GetSystemDateAndTimeRequest{}, &box); err != nil {
+		t.Fatal(err)
+	}
+	urls := rec.urls()
+	if len(urls) != before+1 || urls[len(urls)-1] != explicit {
+		t.Fatalf("requests = %v, want %s", urls[before:], explicit)
+	}
+	if strings.Contains(urls[len(urls)-1], "media_service") {
+		t.Fatalf("endpoint rewritten: %s", urls[len(urls)-1])
+	}
+}
+
+func TestCallUnboundNamespaceSendsNoHTTP(t *testing.T) {
+	rec := recordScripted(t)
+	if err := rec.session.Connect(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	before := rec.urls()
+	var box struct{ soap.Issues }
+	err := rec.session.Call(context.Background(), "", "http://www.onvif.org/ver20/ptz/wsdl/GetNodes", struct{}{}, &box)
+	if err == nil || !strings.Contains(err.Error(), "no service URL for http://www.onvif.org/ver20/ptz/wsdl") {
+		t.Fatalf("error = %v", err)
+	}
+	urls := rec.urls()
+	if len(urls) != len(before) {
+		t.Fatalf("requests = %v, before = %v", urls, before)
+	}
+}
+
+func TestNilSessionCall(t *testing.T) {
+	var session *Session
+	var box struct{ soap.Issues }
+	if err := session.Call(context.Background(), "", device.ActionGetSystemDateAndTime, device.GetSystemDateAndTimeRequest{}, &box); err == nil {
+		t.Fatal("nil session call succeeded")
+	}
+}
+
+func TestSessionIsCallerForMediaAndSubscription(t *testing.T) {
+	rec := recordScripted(t)
+	if err := rec.session.Connect(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := NewMedia(rec.session, rec.session.Services()); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := NewSubscription(rec.session, SubscriptionConfig{Endpoint: rec.endpoint}); err != nil {
+		t.Fatal(err)
+	}
+}
+
+type recordedSession struct {
+	session  *Session
+	base     string
+	endpoint string
+
+	mu   sync.Mutex
+	hits []string
+}
+
+func (r *recordedSession) urls() []string {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return append([]string(nil), r.hits...)
+}
+
+func recordScripted(t *testing.T) *recordedSession {
+	t.Helper()
+	srv := scripted.New()
+	t.Cleanup(srv.Close)
+	endpoint := srv.URL + "/configured"
+	s, err := Open(Config{Endpoint: endpoint})
+	if err != nil {
+		t.Fatal(err)
+	}
+	rec := &recordedSession{session: s, base: srv.URL, endpoint: endpoint}
+	base := s.transport.HTTP.Transport
+	if base == nil {
+		t.Fatal("nil transport")
+	}
+	s.transport.HTTP.Transport = roundTripFunc(func(r *http.Request) (*http.Response, error) {
+		rec.mu.Lock()
+		rec.hits = append(rec.hits, r.URL.String())
+		rec.mu.Unlock()
+		return base.RoundTrip(r)
+	})
+	return rec
+}
+
+type roundTripFunc func(*http.Request) (*http.Response, error)
+
+func (f roundTripFunc) RoundTrip(r *http.Request) (*http.Response, error) {
+	return f(r)
 }
 
 func assertAuthStop(t *testing.T, mode string) {

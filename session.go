@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"sort"
 	"strings"
 	"sync"
 	"time"
@@ -56,8 +57,12 @@ type Config struct {
 // The clock offset comes from the successful GetSystemDateAndTime.
 // Created on later calls follows that offset.
 //
-// Session has no CallMethod. It does not guess an /onvif/media_service
-// path. Connect does not subscribe to events. TLS verification stays on
+// Call implements soap.Caller. Generated operations, NewMedia, and
+// NewSubscription can take a connected session. An empty endpoint
+// uses the route above. A non-empty endpoint is sent as given.
+// Call does not guess an /onvif/media_service path, does not dial,
+// and does not run Connect or the authentication ladder.
+// Connect does not subscribe to events. TLS verification stays on
 // unless the caller passes a config that disables it.
 //
 // A Session must not be copied.
@@ -134,6 +139,52 @@ func (s *Session) Connect(ctx context.Context) error {
 	}
 	s.bind(services.Service)
 	return nil
+}
+
+// Session implements soap.Caller.
+var _ soap.Caller = (*Session)(nil)
+
+// Call sends one SOAP call through the session transport.
+// It implements soap.Caller.
+//
+// A nil session returns an error. Call does not dial, does not run
+// Connect, and does not walk the authentication ladder. The mode
+// Connect already remembered stays in force.
+//
+// An empty endpoint keeps the existing route. A bound namespace uses
+// its XAddr. The device namespace falls back to the endpoint stored
+// by Open. Any other unbound namespace returns the no-service-URL
+// error and sends no HTTP.
+//
+// A non-empty endpoint is passed through unchanged. Call does not
+// rewrite the host and does not guess an /onvif/media_service path.
+func (s *Session) Call(ctx context.Context, endpoint, action string, request, response any) error {
+	if s == nil || s.transport == nil {
+		return errors.New("onvif: session is not open")
+	}
+	return s.transport.Call(ctx, endpoint, action, request, response)
+}
+
+// Services returns a copy of the addresses Connect bound, sorted by
+// namespace. A nil session returns nil. Before Connect, Services
+// returns nil. The endpoint stored by Open is not added.
+func (s *Session) Services() []Service {
+	if s == nil {
+		return nil
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if len(s.addrs) == 0 {
+		return nil
+	}
+	out := make([]Service, 0, len(s.addrs))
+	for ns, xaddr := range s.addrs {
+		out = append(out, Service{Namespace: ns, XAddr: xaddr})
+	}
+	sort.Slice(out, func(i, j int) bool {
+		return out[i].Namespace < out[j].Namespace
+	})
+	return out
 }
 
 func (s *Session) bind(services []device.Service) {
