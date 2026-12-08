@@ -602,6 +602,19 @@ button.camera.is-selected:hover { background: #fff; }
   box-shadow: 0 0 0 1px #e2e8f0;
 }
 
+.tools-head .full-test { margin-left: auto; }
+
+.full-out { margin-top: 12px; }
+
+.full-out[hidden] { display: none; }
+
+.full-counts {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.full-faults { max-height: 240px; }
+
 .tool-note {
   margin: 12px 0 0;
   color: #64748b;

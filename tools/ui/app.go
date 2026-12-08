@@ -56,6 +56,10 @@ type app struct {
 	// details holds the configuration tokens of each profile, keyed by
 	// service and token. Utilities fill it once with GetProfiles.
 	details map[string]profileDetail
+	// full is the progress of the full test and its last report.
+	full fullState
+	// reportPath overrides where the report is written. Tests set it.
+	reportPath string
 
 	open     opener
 	dial     dialFunc
@@ -183,6 +187,9 @@ func (a *app) handler() http.Handler {
 	mux.HandleFunc("POST /api/encoder", a.handleEncoder)
 	mux.HandleFunc("POST /api/profile/create", a.handleCreateProfile)
 	mux.HandleFunc("POST /api/profile/delete", a.handleDeleteProfile)
+	mux.HandleFunc("POST /api/fulltest", a.handleFullTest)
+	mux.HandleFunc("GET /api/fulltest", a.handleFullStatus)
+	mux.HandleFunc("GET /api/report", a.handleReport)
 	mux.HandleFunc("GET /api/debug", a.handleDebug)
 	mux.HandleFunc("POST /api/debug/clear", a.handleDebugClear)
 	return mux

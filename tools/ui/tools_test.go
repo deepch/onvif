@@ -381,7 +381,7 @@ func TestRedactXML(t *testing.T) {
 // The program must not offer calls that can take the camera off the LAN
 // or change accounts and firmware.
 func TestNoDangerousCalls(t *testing.T) {
-	for _, file := range []string{"tools.go", "app.go", "page.html"} {
+	for _, file := range []string{"tools.go", "app.go", "page.html", "fullops.go"} {
 		src, err := os.ReadFile(file)
 		if err != nil {
 			t.Fatal(err)
