@@ -21,6 +21,8 @@ func testServer(t *testing.T, app *app) *httptest.Server {
 	t.Helper()
 	srv := httptest.NewServer(app.handler())
 	t.Cleanup(srv.Close)
+	// close runs first: it ends the event streams and the pull goroutine.
+	t.Cleanup(app.close)
 	return srv
 }
 

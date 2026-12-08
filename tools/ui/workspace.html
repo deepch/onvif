@@ -1,0 +1,103 @@
+{{define "workspace"}}<div class="workspace" data-video="{{if .Video}}on{{else}}off{{end}}" data-events="{{if .Events}}on{{else}}off{{end}}">
+{{- if .Events}}
+<section class="events" id="events" data-slot="events" aria-labelledby="events-title">
+  <div class="events-head">
+    <h3 id="events-title">Events</h3>
+    <span class="status" id="events-state" data-tone="busy" role="status">Subscribing…</span>
+  </div>
+  <p class="events-error" id="events-error" role="alert" hidden></p>
+  <ol class="event-list" id="event-list" aria-live="polite">
+    <li class="event-none">Waiting for the first event.</li>
+  </ol>
+</section>
+{{- end}}
+<section class="card tools" id="tools" data-slot="tools">
+  <div class="tools-head">
+    <h3>Camera tools</h3>
+    <div class="tool-tabs" role="tablist" aria-label="Camera tools">
+      {{- range .Sections}}
+      <button type="button" class="tab" role="tab" aria-selected="false" aria-controls="pane-{{.ID}}" data-tab="{{.ID}}">{{.Label}}</button>
+      {{- end}}
+    </div>
+  </div>
+  <p class="tool-note" id="tool-note" role="status" hidden></p>
+  {{- if .Profiles}}
+  <div class="tool-pane" id="pane-profiles" data-pane="profiles" role="tabpanel" hidden>
+    <div class="tool-actions"><button class="quiet" type="button" data-read="media">Read media for the selected profile</button></div>
+    <form class="encoder" id="encoder" hidden>
+      <span class="tool-sub">Video encoder <b id="encoder-token"></b></span>
+      <label>Encoding <select id="enc-encoding"></select></label>
+      <label>Resolution <select id="enc-resolution"></select></label>
+      <label>Frame rate <input id="enc-fps" type="number" min="0" step="any" inputmode="decimal"></label>
+      <label>Bitrate kbps <input id="enc-bitrate" type="number" min="0" step="1" inputmode="numeric"></label>
+      <label>GovLength <input id="enc-gov" type="number" min="0" step="1" inputmode="numeric"></label>
+      <button class="primary" type="submit" id="enc-apply">Apply encoder</button>
+    </form>
+    <form class="tool-actions" id="create-profile">
+      <input id="new-profile" type="text" placeholder="New profile name" aria-label="New profile name" spellcheck="false" autocomplete="off">
+      <button class="quiet" type="submit">Create profile</button>
+      <button class="quiet danger" type="button" id="delete-profile">Delete selected profile</button>
+    </form>
+    <div class="tool-out" id="out-profiles"></div>
+    <div class="tool-out" id="out-media"></div>
+  </div>
+  {{- end}}
+  {{- if .PTZ}}
+  <div class="tool-pane" id="pane-ptz" data-pane="ptz" role="tabpanel" hidden>
+    <div class="tool-actions"><button class="quiet" type="button" data-read="ptz">Read status and presets</button></div>
+    <div class="ptz-pad" id="ptz-pad" aria-label="PTZ">
+      <button class="quiet" type="button" data-move="up">Up</button>
+      <button class="quiet" type="button" data-move="left">Left</button>
+      <button class="quiet" type="button" data-move="stop">Stop</button>
+      <button class="quiet" type="button" data-move="right">Right</button>
+      <button class="quiet" type="button" data-move="down">Down</button>
+      <button class="quiet" type="button" data-move="zoomin">Zoom in</button>
+      <button class="quiet" type="button" data-move="zoomout">Zoom out</button>
+    </div>
+    <div class="tool-out" id="out-ptz"></div>
+  </div>
+  {{- end}}
+  {{- if .Imaging}}
+  <div class="tool-pane" id="pane-imaging" data-pane="imaging" role="tabpanel" hidden>
+    <div class="tool-actions"><button class="quiet" type="button" data-read="imaging">Read imaging</button></div>
+    <div class="tool-out" id="out-imaging"></div>
+  </div>
+  {{- end}}
+  {{- if .DeviceIO}}
+  <div class="tool-pane" id="pane-deviceio" data-pane="deviceio" role="tabpanel" hidden>
+    <div class="tool-actions"><button class="quiet" type="button" data-read="deviceio">Read inputs and outputs</button></div>
+    <div class="tool-out" id="out-deviceio"></div>
+  </div>
+  {{- end}}
+  <div class="tool-pane" id="pane-device" data-pane="device" role="tabpanel" hidden>
+    <div class="tool-actions">
+      <button class="quiet" type="button" data-read="device">Read device</button>
+      <button class="quiet" type="button" data-read="network">Read network settings</button>
+    </div>
+    <div class="tool-out" id="out-device"></div>
+    <div class="tool-out" id="out-network"></div>
+  </div>
+  <div class="tool-pane" id="pane-debug" data-pane="debug" role="tabpanel" hidden>
+    <div class="tool-actions">
+      <button class="quiet" type="button" id="full-test" title="Call every read-only Get the camera offers and keep a report">Full test</button>
+      <span class="tool-sub-note">Every read-only Get of every service the camera offered.</span>
+    </div>
+    <div class="full-out" id="full-out" hidden>
+      <div class="tool-actions">
+        <span class="full-counts" id="full-counts"></span>
+        <button class="primary" type="button" id="full-copy">Copy</button>
+        <span class="tool-sub-note" id="full-note"></span>
+      </div>
+      <pre class="debug-log full-faults" id="full-faults" tabindex="0"></pre>
+    </div>
+    <div class="tool-actions">
+      <span class="tool-sub">SOAP log</span>
+      <button class="quiet" type="button" id="debug-refresh">Refresh</button>
+      <button class="primary" type="button" id="debug-copy">Copy</button>
+      <button class="quiet" type="button" id="debug-clear">Clear</button>
+      <span class="tool-sub-note" id="debug-count"></span>
+    </div>
+    <pre class="debug-log" id="debug-log" tabindex="0">No SOAP calls yet.</pre>
+  </div>
+</section>
+</div>{{end}}

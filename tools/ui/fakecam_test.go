@@ -31,6 +31,12 @@ type fakeCam struct {
 	// password is what GetUsers returns as a user password.
 	password string
 	created  int
+	// services is the namespaces GetServices returns. Nil means device,
+	// media2, and PTZ.
+	services []string
+	// paths records the URL path each operation was posted to.
+	paths map[string][]string
+	pulls int
 }
 
 type fakeProfile struct {
@@ -56,7 +62,25 @@ const (
 	nsMedia2 = "http://www.onvif.org/ver20/media/wsdl"
 	nsPTZ    = "http://www.onvif.org/ver20/ptz/wsdl"
 	nsImg    = "http://www.onvif.org/ver20/imaging/wsdl"
+	nsEvents = "http://www.onvif.org/ver10/events/wsdl"
+	nsIO     = "http://www.onvif.org/ver10/deviceIO/wsdl"
+	nsTev    = "http://www.onvif.org/ver10/events/wsdl"
+	nsWsnt   = "http://docs.oasis-open.org/wsn/b-2"
+	nsWsa    = "http://www.w3.org/2005/08/addressing"
 )
+
+var eventOps = map[string]bool{"CreatePullPointSubscription": true, "PullMessages": true, "Unsubscribe": true, "Renew": true}
+
+// servicePath is where the fake serves each namespace. Every path is
+// answered by the same handler, and paths records which one was used.
+var servicePath = map[string]string{
+	nsDevice: "/onvif/device_service",
+	nsMedia2: "/onvif/media2",
+	nsPTZ:    "/onvif/ptz",
+	nsImg:    "/onvif/imaging",
+	nsEvents: "/onvif/events",
+	nsIO:     "/onvif/deviceio",
+}
 
 func newFakeCam(t *testing.T, profiles ...fakeProfile) *fakeCam {
 	t.Helper()
@@ -66,6 +90,7 @@ func newFakeCam(t *testing.T, profiles ...fakeProfile) *fakeCam {
 		faults:   map[string]string{},
 		calls:    map[string]int{},
 		bodies:   map[string][]string{},
+		paths:    map[string][]string{},
 	}
 	c.srv = httptest.NewServer(c)
 	t.Cleanup(c.srv.Close)
@@ -90,6 +115,12 @@ func (c *fakeCam) lastBody(op string) string {
 	return list[len(list)-1]
 }
 
+func (c *fakeCam) pathsOf(op string) []string {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return append([]string(nil), c.paths[op]...)
+}
+
 func (c *fakeCam) fault(op, reason string) {
 	c.mu.Lock()
 	c.faults[op] = reason
@@ -99,9 +130,15 @@ func (c *fakeCam) fault(op, reason string) {
 func (c *fakeCam) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	body, _ := io.ReadAll(r.Body)
 	op := opName(body)
+	// The event package names the body element after the last action
+	// segment, which ends in Request. Count it under the operation name.
+	if strings.HasSuffix(op, "Request") && eventOps[strings.TrimSuffix(op, "Request")] {
+		op = strings.TrimSuffix(op, "Request")
+	}
 	c.mu.Lock()
 	c.calls[op]++
 	c.bodies[op] = append(c.bodies[op], string(body))
+	c.paths[op] = append(c.paths[op], r.URL.Path)
 	reason, faulted := c.faults[op]
 	textOnly := c.textOnly
 	c.mu.Unlock()
@@ -124,7 +161,7 @@ func (c *fakeCam) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set("Content-Type", "application/soap+xml; charset=utf-8")
-	_, _ = io.WriteString(w, `<?xml version="1.0" encoding="UTF-8"?><s:Envelope xmlns:s="`+soapEnv+`" xmlns:tds="`+nsDevice+`" xmlns:tt="`+nsSchema+`" xmlns:tr2="`+nsMedia2+`" xmlns:tptz="`+nsPTZ+`" xmlns:timg="`+nsImg+`"><s:Body>`+payload+`</s:Body></s:Envelope>`)
+	_, _ = io.WriteString(w, `<?xml version="1.0" encoding="UTF-8"?><s:Envelope xmlns:s="`+soapEnv+`" xmlns:tds="`+nsDevice+`" xmlns:tt="`+nsSchema+`" xmlns:tr2="`+nsMedia2+`" xmlns:tptz="`+nsPTZ+`" xmlns:timg="`+nsImg+`" xmlns:tev="`+nsTev+`" xmlns:wsnt="`+nsWsnt+`" xmlns:wsa="`+nsWsa+`" xmlns:tns1="http://www.onvif.org/ver10/topics"><s:Body>`+payload+`</s:Body></s:Envelope>`)
 }
 
 func (c *fakeCam) answer(op string, body []byte) (string, bool) {
@@ -138,7 +175,21 @@ func (c *fakeCam) answer(op string, body []byte) (string, bool) {
 		svc := func(ns, path string) string {
 			return `<tds:Service><tds:Namespace>` + ns + `</tds:Namespace><tds:XAddr>` + base + path + `</tds:XAddr><tds:Version><tt:Major>2</tt:Major><tt:Minor>0</tt:Minor></tds:Version></tds:Service>`
 		}
-		return `<tds:GetServicesResponse>` + svc(nsDevice, "/onvif/device_service") + svc(nsMedia2, "/onvif/media2") + svc(nsPTZ, "/onvif/ptz") + `</tds:GetServicesResponse>`, true
+		list := c.services
+		if list == nil {
+			list = []string{nsDevice, nsMedia2, nsPTZ}
+		}
+		var b strings.Builder
+		b.WriteString(`<tds:GetServicesResponse>`)
+		for _, ns := range list {
+			path := servicePath[ns]
+			if path == "" {
+				path = "/onvif/other"
+			}
+			b.WriteString(svc(ns, path))
+		}
+		b.WriteString(`</tds:GetServicesResponse>`)
+		return b.String(), true
 	case "GetCapabilities":
 		return `<tds:GetCapabilitiesResponse><tds:Capabilities><tt:Device><tt:XAddr>` + base + `/onvif/device_service</tt:XAddr></tt:Device></tds:Capabilities></tds:GetCapabilitiesResponse>`, true
 	case "GetDeviceInformation":
@@ -219,6 +270,17 @@ func (c *fakeCam) answer(op string, body []byte) (string, bool) {
 		return `<tptz:StopResponse/>`, true
 	case "GetStatus":
 		return `<tptz:GetStatusResponse><tptz:PTZStatus><tt:UtcTime>2026-01-02T01:02:03Z</tt:UtcTime></tptz:PTZStatus></tptz:GetStatusResponse>`, true
+	case "CreatePullPointSubscription":
+		return `<tev:CreatePullPointSubscriptionResponse><tev:SubscriptionReference><wsa:Address>` + base + `/onvif/pullpoint</wsa:Address></tev:SubscriptionReference><wsnt:CurrentTime>2026-01-02T01:02:03Z</wsnt:CurrentTime><wsnt:TerminationTime>2026-01-02T02:02:03Z</wsnt:TerminationTime></tev:CreatePullPointSubscriptionResponse>`, true
+	case "PullMessages":
+		c.pulls++
+		msg := ""
+		if c.pulls == 1 {
+			msg = `<wsnt:NotificationMessage><wsnt:Topic Dialect="http://www.onvif.org/ver10/tev/topicExpression/ConcreteSet">tns1:VideoSource/MotionAlarm</wsnt:Topic><wsnt:Message><tt:Message UtcTime="2026-01-02T01:02:04Z" PropertyOperation="Changed"><tt:Data><tt:SimpleItem Name="State" Value="true"/></tt:Data></tt:Message></wsnt:Message></wsnt:NotificationMessage>`
+		}
+		return `<tev:PullMessagesResponse><tev:CurrentTime>2026-01-02T01:02:04Z</tev:CurrentTime><tev:TerminationTime>2026-01-02T02:02:04Z</tev:TerminationTime>` + msg + `</tev:PullMessagesResponse>`, true
+	case "Unsubscribe":
+		return `<wsnt:UnsubscribeResponse/>`, true
 	case "GetPresets":
 		return `<tptz:GetPresetsResponse><tptz:Preset token="1"><tt:Name>Door</tt:Name></tptz:Preset></tptz:GetPresetsResponse>`, true
 	}

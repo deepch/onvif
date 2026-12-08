@@ -246,13 +246,24 @@ func TestPageHasFullTest(t *testing.T) {
 		t.Fatal(err)
 	}
 	s := string(page)
-	for _, needle := range []string{`id="full-test" disabled`, `>Full test</button>`, `"Testing… "`, `"/api/fulltest"`, `"/api/report"`, `id="full-copy"`, `id="full-faults"`, `id="full-counts"`} {
+	for _, needle := range []string{`"Testing… "`, `"/api/fulltest"`, `"/api/report"`} {
 		if !strings.Contains(s, needle) {
 			t.Fatalf("page missing %s", needle)
 		}
 	}
-	head := s[strings.Index(s, `class="tools-head"`):strings.Index(s, `id="tool-note"`)]
-	if !strings.Contains(head, `id="full-test"`) || !strings.Contains(head, `data-tab="debug"`) {
-		t.Fatal("Full test is not next to the utility buttons")
+	// Full test lives inside Debug, which every camera has.
+	ws, err := renderWorkspace(buildPlan(nil))
+	if err != nil {
+		t.Fatal(err)
+	}
+	w := string(ws)
+	debug := w[strings.Index(w, `id="pane-debug"`):]
+	for _, needle := range []string{`id="full-test"`, `>Full test</button>`, `id="full-copy"`, `id="full-faults"`, `id="full-counts"`, `id="debug-log"`} {
+		if !strings.Contains(debug, needle) {
+			t.Fatalf("Debug missing %s", needle)
+		}
+	}
+	if strings.Contains(w[:strings.Index(w, `id="pane-debug"`)], `id="full-test"`) {
+		t.Fatal("Full test is outside Debug")
 	}
 }

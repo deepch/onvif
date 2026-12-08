@@ -50,6 +50,8 @@
           <span class="chip" id="chip-device" data-tone="idle"><span class="chip-label">Device</span> <b>Disconnected</b></span>
           <span class="chip" id="chip-play" data-tone="idle"><span class="chip-label">Playback</span> <b>Idle</b></span>
         </div>
+        <div class="live-grid" id="live-grid">
+        <div class="live-main">
         <div id="stage" class="stage is-idle">
           <video id="video" playsinline muted></video>
           <span class="badge badge-play" id="play-badge" data-tone="idle">Idle</span>
@@ -78,6 +80,9 @@
           </select>
           <button class="primary" type="button" id="play" disabled>Play</button>
         </div>
+        </div>
+        <div class="events-slot" id="events-slot"></div>
+        </div>
         <p class="last-error" id="last-error" role="alert" hidden></p>
         <dl class="facts">
           <div><dt>Device</dt><dd id="device-state">Disconnected</dd></div>
@@ -88,82 +93,9 @@
           <div><dt>Stream</dt><dd id="stream-shown">—</dd></div>
         </dl>
       </section>
-      <section class="card tools" id="tools">
-        <div class="tools-head">
-          <h3>Utilities</h3>
-          <div class="tool-tabs" role="tablist" aria-label="Utilities">
-            <button type="button" class="tab" role="tab" aria-selected="false" aria-controls="pane-profiles" data-tab="profiles">Profiles</button>
-            <button type="button" class="tab" role="tab" aria-selected="false" aria-controls="pane-ptz" data-tab="ptz">PTZ</button>
-            <button type="button" class="tab" role="tab" aria-selected="false" aria-controls="pane-device" data-tab="device">Device</button>
-            <button type="button" class="tab" role="tab" aria-selected="false" aria-controls="pane-network" data-tab="network">Network</button>
-            <button type="button" class="tab" role="tab" aria-selected="false" aria-controls="pane-imaging" data-tab="imaging">Imaging</button>
-            <button type="button" class="tab" role="tab" aria-selected="false" aria-controls="pane-debug" data-tab="debug">Debug</button>
-          </div>
-          <button class="quiet full-test" type="button" id="full-test" disabled title="Call every read-only Get the camera offers and keep a report">Full test</button>
-        </div>
-        <div class="full-out" id="full-out" hidden>
-          <div class="tool-actions">
-            <span class="full-counts" id="full-counts"></span>
-            <button class="primary" type="button" id="full-copy">Copy</button>
-            <span class="tool-sub-note" id="full-note"></span>
-          </div>
-          <pre class="debug-log full-faults" id="full-faults" tabindex="0"></pre>
-        </div>
-        <p class="tool-note" id="tool-note" role="status" hidden>Connect a camera to use the utilities.</p>
-        <div class="tool-pane" id="pane-profiles" data-pane="profiles" role="tabpanel" hidden>
-          <div class="tool-actions"><button class="quiet" type="button" data-read="media">Read media for the selected profile</button></div>
-          <form class="encoder" id="encoder" hidden>
-            <span class="tool-sub">Video encoder <b id="encoder-token"></b></span>
-            <label>Encoding <select id="enc-encoding"></select></label>
-            <label>Resolution <select id="enc-resolution"></select></label>
-            <label>Frame rate <input id="enc-fps" type="number" min="0" step="any" inputmode="decimal"></label>
-            <label>Bitrate kbps <input id="enc-bitrate" type="number" min="0" step="1" inputmode="numeric"></label>
-            <label>GovLength <input id="enc-gov" type="number" min="0" step="1" inputmode="numeric"></label>
-            <button class="primary" type="submit" id="enc-apply">Apply encoder</button>
-          </form>
-          <form class="tool-actions" id="create-profile">
-            <input id="new-profile" type="text" placeholder="New profile name" aria-label="New profile name" spellcheck="false" autocomplete="off">
-            <button class="quiet" type="submit">Create profile</button>
-            <button class="quiet danger" type="button" id="delete-profile">Delete selected profile</button>
-          </form>
-          <div class="tool-out" id="out-profiles"></div>
-          <div class="tool-out" id="out-media"></div>
-        </div>
-        <div class="tool-pane" id="pane-ptz" data-pane="ptz" role="tabpanel" hidden>
-          <div class="tool-actions"><button class="quiet" type="button" data-read="ptz">Read status and presets</button></div>
-          <div class="ptz-pad" id="ptz-pad" aria-label="PTZ">
-            <button class="quiet" type="button" data-move="up">Up</button>
-            <button class="quiet" type="button" data-move="left">Left</button>
-            <button class="quiet" type="button" data-move="stop">Stop</button>
-            <button class="quiet" type="button" data-move="right">Right</button>
-            <button class="quiet" type="button" data-move="down">Down</button>
-            <button class="quiet" type="button" data-move="zoomin">Zoom in</button>
-            <button class="quiet" type="button" data-move="zoomout">Zoom out</button>
-          </div>
-          <div class="tool-out" id="out-ptz"></div>
-        </div>
-        <div class="tool-pane" id="pane-device" data-pane="device" role="tabpanel" hidden>
-          <div class="tool-actions"><button class="quiet" type="button" data-read="device">Read device</button></div>
-          <div class="tool-out" id="out-device"></div>
-        </div>
-        <div class="tool-pane" id="pane-network" data-pane="network" role="tabpanel" hidden>
-          <div class="tool-actions"><button class="quiet" type="button" data-read="network">Read network</button></div>
-          <div class="tool-out" id="out-network"></div>
-        </div>
-        <div class="tool-pane" id="pane-imaging" data-pane="imaging" role="tabpanel" hidden>
-          <div class="tool-actions"><button class="quiet" type="button" data-read="imaging">Read imaging</button></div>
-          <div class="tool-out" id="out-imaging"></div>
-        </div>
-        <div class="tool-pane" id="pane-debug" data-pane="debug" role="tabpanel" hidden>
-          <div class="tool-actions">
-            <button class="quiet" type="button" id="debug-refresh">Refresh</button>
-            <button class="primary" type="button" id="debug-copy">Copy</button>
-            <button class="quiet" type="button" id="debug-clear">Clear</button>
-            <span class="tool-sub-note" id="debug-count"></span>
-          </div>
-          <pre class="debug-log" id="debug-log" tabindex="0">No SOAP calls yet.</pre>
-        </div>
-      </section>
+      <div class="tools-slot" id="tools-slot">
+        <p class="tools-empty" id="tools-empty">Connect a camera to see what it offers.</p>
+      </div>
       <section class="card calls">
         <h3>Calls</h3>
         <table class="call-log">
@@ -279,6 +211,7 @@
     playing: ["ok", "Playing"],
     stopped: ["idle", "Stopped"],
     empty: ["bad", "No profiles"],
+    nomedia: ["idle", "No media"],
     error: ["bad", "Play failed"]
   };
 
@@ -599,7 +532,8 @@
     retryAction = function () { connectAddress(address, label); };
     lastConnect = { address: address, label: label };
     hideStageLogin();
-    resetTools();
+    plan = null;
+    toolsPlaceholder("Connecting…");
     connected = false;
     cameraName.textContent = label || address || "";
     clearFacts();
@@ -616,6 +550,8 @@
       });
       if (gen !== connectGen) return;
       connected = true;
+      plan = data.plan || null;
+      mountWorkspace();
       text("device-address", data.endpoint);
       text("model", data.model);
       text("firmware", data.firmware);
@@ -631,12 +567,12 @@
       }
       setDevice("connected");
       showLastError("");
-      resetTools();
       autoplay(data);
     } catch (err) {
       if (gen !== connectGen) return;
       var message = failure("Connect", err);
       text("device-address", "");
+      toolsPlaceholder("Connect a camera to see what it offers.");
       if (err.unauthorized) {
         setDevice("unauthorized", err.step || "Connect");
         message = (err.step || "Connect") + " refused the username or password.";
@@ -662,6 +598,13 @@
   function autoplay(data) {
     var auto = data.autoplay || {};
     retryAction = play;
+    if (plan && !plan.video) {
+      setLive(false);
+      setPlay("nomedia");
+      showLastError("");
+      stageNote("This camera offered no media service, so there is no picture.", false);
+      return;
+    }
     if (!profiles.length) {
       setLive(false);
       setPlay("empty");
@@ -839,52 +782,182 @@
     }
   });
 
-  // Utilities read and change the camera through the connected session.
-  var toolNote = document.getElementById("tool-note");
-  var toolTabs = document.querySelectorAll(".tool-tabs .tab");
-  var encoderForm = document.getElementById("encoder");
+  // Camera tools and the event pane come from /api/workspace. The server
+  // renders only the sections whose service the camera returned, so a
+  // camera without PTZ has no PTZ button at all.
+  var plan = null;
   var currentEncoder = null;
+  var toolsSlot = document.getElementById("tools-slot");
+  var eventsSlot = document.getElementById("events-slot");
+  var liveGrid = document.getElementById("live-grid");
+  var workspaceGen = 0;
+
+  function el(id) {
+    return document.getElementById(id);
+  }
 
   function setToolNote(message, tone) {
-    toolNote.hidden = false;
-    toolNote.textContent = message;
-    toolNote.dataset.tone = tone || "idle";
+    var note = el("tool-note");
+    if (!note) return;
+    note.hidden = !message;
+    note.textContent = message || "";
+    note.dataset.tone = tone || "idle";
+  }
+
+  // toolsPlaceholder removes the tools and the event pane.
+  function toolsPlaceholder(message) {
+    workspaceGen += 1;
+    eventsSlot.replaceChildren();
+    liveGrid.classList.remove("has-events");
+    var note = document.createElement("p");
+    note.className = "tools-empty";
+    note.id = "tools-empty";
+    note.textContent = message;
+    toolsSlot.replaceChildren(note);
+    currentEncoder = null;
+  }
+
+  async function mountWorkspace() {
+    var gen = ++workspaceGen;
+    var html = "";
+    try {
+      var res = await fetch("/api/workspace");
+      if (gen !== workspaceGen) return;
+      if (res.status === 204) {
+        toolsPlaceholder("Connect a camera to see what it offers.");
+        return;
+      }
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      html = await res.text();
+    } catch (err) {
+      if (gen !== workspaceGen) return;
+      toolsPlaceholder("Camera tools failed: " + err.message);
+      return;
+    }
+    if (gen !== workspaceGen) return;
+    var tpl = document.createElement("template");
+    tpl.innerHTML = html;
+    var events = tpl.content.querySelector('[data-slot="events"]');
+    var tools = tpl.content.querySelector('[data-slot="tools"]');
+    eventsSlot.replaceChildren();
+    if (events) eventsSlot.appendChild(events);
+    liveGrid.classList.toggle("has-events", !!events);
+    toolsSlot.replaceChildren();
+    if (tools) toolsSlot.appendChild(tools);
+    wireWorkspace();
+    renderEvents(lastEvents);
+  }
+
+  // Events arrive as server-sent snapshots. The server pulls the camera
+  // on its own goroutine, so the page never waits on the long poll.
+  var lastEvents = null;
+  var eventWords = {
+    off: ["idle", "Off"],
+    subscribing: ["busy", "Subscribing…"],
+    live: ["ok", "Live"],
+    retrying: ["bad", "Retrying"],
+    stopped: ["idle", "Stopped"]
+  };
+
+  function clock(iso) {
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return iso || "";
+    return d.toLocaleTimeString([], { hour12: false });
+  }
+
+  // shortTopic drops the namespace prefixes, so
+  // tns1:RuleEngine/CellMotionDetector/Motion reads RuleEngine/CellMotionDetector/Motion.
+  function shortTopic(topic) {
+    return String(topic || "").split("/").map(function (part) {
+      var i = part.indexOf(":");
+      return i >= 0 ? part.slice(i + 1) : part;
+    }).join("/");
+  }
+
+  function renderEvents(snap) {
+    lastEvents = snap;
+    var list = el("event-list");
+    if (!list || !snap) return;
+    var word = eventWords[snap.state] || eventWords.off;
+    var state = el("events-state");
+    state.dataset.tone = word[0];
+    state.textContent = word[1];
+    var note = el("events-error");
+    var message = snap.error || (snap.gap ? "Some events were missed while the subscription was replaced." : "");
+    note.textContent = message;
+    note.hidden = !message;
+    list.replaceChildren();
+    var items = snap.items || [];
+    if (!items.length) {
+      var none = document.createElement("li");
+      none.className = "event-none";
+      none.textContent = snap.state === "live" ? "No events yet." : "Waiting for the first event.";
+      list.appendChild(none);
+      return;
+    }
+    items.forEach(function (item) {
+      var row = document.createElement("li");
+      var when = document.createElement("time");
+      when.className = "event-time";
+      when.dateTime = item.time;
+      when.textContent = clock(item.time);
+      when.title = item.time + (item.device ? " (camera clock)" : " (received)");
+      var topic = document.createElement("span");
+      topic.className = "event-topic";
+      topic.textContent = shortTopic(item.topic);
+      topic.title = item.topic;
+      row.appendChild(when);
+      row.appendChild(topic);
+      list.appendChild(row);
+    });
+  }
+
+  if (window.EventSource) {
+    var eventSource = new EventSource("/api/events");
+    eventSource.onmessage = function (message) {
+      try { renderEvents(JSON.parse(message.data)); } catch (err) { /* next snapshot replaces it */ }
+    };
   }
 
   // resetTools clears the results. keepDevice keeps the device results
   // when only the profile changed.
   function resetTools(keepDevice) {
-    ["media", "imaging", "ptz", "profiles"].concat(keepDevice ? [] : ["device", "network"]).forEach(function (group) {
-      document.getElementById("out-" + group).replaceChildren();
+    ["media", "imaging", "ptz", "profiles", "deviceio"].concat(keepDevice ? [] : ["device", "network"]).forEach(function (group) {
+      var out = el("out-" + group);
+      if (out) out.replaceChildren();
     });
-    encoderForm.hidden = true;
+    var form = el("encoder");
+    if (form) form.hidden = true;
     currentEncoder = null;
-    setToolNote(connected ? "Pick a utility and read it. Media, imaging, and PTZ use the selected profile." : "Connect a camera to use the utilities.");
+    setToolNote(connected ? "Open a tool. Tools that need a profile use the one selected above." : "");
   }
 
   // Each button opens only its own section. Pressing the open one closes it.
-  Array.prototype.forEach.call(toolTabs, function (tab) {
-    tab.addEventListener("click", function () {
-      var open = tab.classList.contains("is-on") ? "" : tab.dataset.tab;
-      Array.prototype.forEach.call(toolTabs, function (other) {
-        var on = other.dataset.tab === open;
-        other.classList.toggle("is-on", on);
-        other.setAttribute("aria-selected", on ? "true" : "false");
+  function wireTabs() {
+    var tabs = document.querySelectorAll(".tool-tabs .tab");
+    Array.prototype.forEach.call(tabs, function (tab) {
+      tab.addEventListener("click", function () {
+        var open = tab.classList.contains("is-on") ? "" : tab.dataset.tab;
+        Array.prototype.forEach.call(tabs, function (other) {
+          var on = other.dataset.tab === open;
+          other.classList.toggle("is-on", on);
+          other.setAttribute("aria-selected", on ? "true" : "false");
+        });
+        Array.prototype.forEach.call(document.querySelectorAll(".tool-pane"), function (pane) {
+          pane.hidden = pane.dataset.pane !== open;
+        });
+        if (open === "debug") loadDebug();
       });
-      Array.prototype.forEach.call(document.querySelectorAll(".tool-pane"), function (pane) {
-        pane.hidden = pane.dataset.pane !== open;
-      });
-      if (open === "debug") loadDebug();
     });
-  });
+  }
 
   // Debug shows every SOAP request and response the camera saw, newest
   // first. The server removed passwords and RTSP userinfo before storing.
   var debugTimer = 0;
 
   function debugOpen() {
-    var pane = document.getElementById("pane-debug");
-    return pane && !pane.hidden;
+    var pane = el("pane-debug");
+    return !!pane && !pane.hidden;
   }
 
   function debugText(entries) {
@@ -904,14 +977,17 @@
   }
 
   async function loadDebug() {
+    var log = el("debug-log");
+    var count = el("debug-count");
+    if (!log || !count) return;
     try {
       var res = await fetch("/api/debug");
       var data = await res.json();
       var entries = (data && data.debug) || [];
-      document.getElementById("debug-log").textContent = debugText(entries);
-      document.getElementById("debug-count").textContent = entries.length === 1 ? "1 call" : entries.length + " calls";
+      log.textContent = debugText(entries);
+      count.textContent = entries.length === 1 ? "1 call" : entries.length + " calls";
     } catch (err) {
-      document.getElementById("debug-count").textContent = "Debug log failed: " + err.message;
+      count.textContent = "Debug log failed: " + err.message;
     }
   }
 
@@ -921,47 +997,46 @@
     debugTimer = setTimeout(loadDebug, 200);
   }
 
-  document.getElementById("debug-refresh").addEventListener("click", loadDebug);
-
-  document.getElementById("debug-clear").addEventListener("click", async function () {
-    try { await fetch("/api/debug/clear", { method: "POST" }); } catch (err) { /* shown on refresh */ }
-    loadDebug();
-  });
-
-  document.getElementById("debug-copy").addEventListener("click", async function () {
-    var pre = document.getElementById("debug-log");
-    var text = pre.textContent;
-    var count = document.getElementById("debug-count");
-    try {
-      await navigator.clipboard.writeText(text);
-      count.textContent = "Copied.";
-    } catch (err) {
-      var range = document.createRange();
-      range.selectNodeContents(pre);
-      var sel = window.getSelection();
-      sel.removeAllRanges();
-      sel.addRange(range);
-      var ok = false;
-      try { ok = document.execCommand("copy"); } catch (copyErr) { ok = false; }
-      count.textContent = ok ? "Copied." : "Selected. Press Ctrl+C or Cmd+C to copy.";
-    }
-  });
+  function wireDebug() {
+    el("debug-refresh").addEventListener("click", loadDebug);
+    el("debug-clear").addEventListener("click", async function () {
+      try { await fetch("/api/debug/clear", { method: "POST" }); } catch (err) { /* shown on refresh */ }
+      loadDebug();
+    });
+    el("debug-copy").addEventListener("click", async function () {
+      var pre = el("debug-log");
+      var count = el("debug-count");
+      try {
+        await navigator.clipboard.writeText(pre.textContent);
+        count.textContent = "Copied.";
+      } catch (err) {
+        var range = document.createRange();
+        range.selectNodeContents(pre);
+        var sel = window.getSelection();
+        sel.removeAllRanges();
+        sel.addRange(range);
+        var ok = false;
+        try { ok = document.execCommand("copy"); } catch (copyErr) { ok = false; }
+        count.textContent = ok ? "Copied." : "Selected. Press Ctrl+C or Cmd+C to copy.";
+      }
+    });
+  }
 
   // Full test: every read-only Get of every bound service. The report
   // stays on this machine at the path the answer names and at /api/report.
-  var fullButton = document.getElementById("full-test");
   var fullRunning = false;
   var fullReport = "";
   var fullTimer = 0;
 
   function updateFullButton() {
-    if (!fullButton || fullRunning) return;
-    fullButton.disabled = !(connected && deviceState === "connected");
+    var button = el("full-test");
+    if (!button || fullRunning) return;
+    button.disabled = !(connected && deviceState === "connected");
   }
-  updateFullButton();
 
   function fullLabel(done, planned) {
-    fullButton.textContent = "Testing… " + (done || 0) + "/" + (planned || 0);
+    var button = el("full-test");
+    if (button) button.textContent = "Testing… " + (done || 0) + "/" + (planned || 0);
   }
 
   async function pollFull() {
@@ -973,67 +1048,75 @@
   }
 
   function renderFull(data) {
-    document.getElementById("full-out").hidden = false;
+    if (!el("full-out")) return;
+    el("full-out").hidden = false;
     fullReport = data.report || "";
-    document.getElementById("full-counts").textContent =
+    el("full-counts").textContent =
       "Full test: " + (data.ok || 0) + " OK · " + (data.faults || 0) + " fault · " + (data.skipped || 0) + " skipped";
     var note = data.error ? data.error : (data.path ? "Report saved to " + data.path + " and at /api/report." : "");
-    document.getElementById("full-note").textContent = note;
+    el("full-note").textContent = note;
     var faults = data.faultLines || [];
-    document.getElementById("full-faults").textContent = faults.length ? faults.join("\n") : "No faults.";
+    el("full-faults").textContent = faults.length ? faults.join("\n") : "No faults.";
   }
 
-  fullButton.addEventListener("click", async function () {
-    if (fullRunning || fullButton.disabled) return;
-    fullRunning = true;
-    fullButton.disabled = true;
-    fullLabel(0, 0);
-    fullTimer = setInterval(pollFull, 500);
-    try {
-      var res = await fetch("/api/fulltest", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: "{}"
-      });
-      var data = {};
-      try { data = await res.json(); } catch (err) { data = {}; }
-      if (!res.ok) throw new Error((data && data.error) || ("HTTP " + res.status));
-      renderFull(data);
-    } catch (err) {
-      document.getElementById("full-out").hidden = false;
-      document.getElementById("full-note").textContent = "Full test failed: " + err.message;
-    } finally {
-      clearInterval(fullTimer);
-      fullRunning = false;
-      fullButton.textContent = "Full test";
-      updateFullButton();
-      debugSoon();
-    }
-  });
-
-  document.getElementById("full-copy").addEventListener("click", async function () {
-    var note = document.getElementById("full-note");
-    var text = fullReport;
-    if (!text) {
-      try { text = await (await fetch("/api/report")).text(); } catch (err) { text = ""; }
-    }
-    try {
-      await navigator.clipboard.writeText(text);
-      note.textContent = "Copied the whole report.";
-    } catch (err) {
-      var area = document.createElement("textarea");
-      area.value = text;
-      document.body.appendChild(area);
-      area.select();
-      var ok = false;
-      try { ok = document.execCommand("copy"); } catch (copyErr) { ok = false; }
-      area.remove();
-      note.textContent = ok ? "Copied the whole report." : "Copy failed. Open /api/report to read it.";
-    }
-  });
+  function wireFull() {
+    var button = el("full-test");
+    updateFullButton();
+    button.addEventListener("click", async function () {
+      if (fullRunning || button.disabled) return;
+      fullRunning = true;
+      button.disabled = true;
+      fullLabel(0, 0);
+      fullTimer = setInterval(pollFull, 500);
+      try {
+        var res = await fetch("/api/fulltest", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: "{}"
+        });
+        var data = {};
+        try { data = await res.json(); } catch (err) { data = {}; }
+        if (!res.ok) throw new Error((data && data.error) || ("HTTP " + res.status));
+        renderFull(data);
+      } catch (err) {
+        if (el("full-out")) {
+          el("full-out").hidden = false;
+          el("full-note").textContent = "Full test failed: " + err.message;
+        }
+      } finally {
+        clearInterval(fullTimer);
+        fullRunning = false;
+        var now = el("full-test");
+        if (now) now.textContent = "Full test";
+        updateFullButton();
+        debugSoon();
+      }
+    });
+    el("full-copy").addEventListener("click", async function () {
+      var note = el("full-note");
+      var text = fullReport;
+      if (!text) {
+        try { text = await (await fetch("/api/report")).text(); } catch (err) { text = ""; }
+      }
+      try {
+        await navigator.clipboard.writeText(text);
+        note.textContent = "Copied the whole report.";
+      } catch (err) {
+        var area = document.createElement("textarea");
+        area.value = text;
+        document.body.appendChild(area);
+        area.select();
+        var ok = false;
+        try { ok = document.execCommand("copy"); } catch (copyErr) { ok = false; }
+        area.remove();
+        note.textContent = ok ? "Copied the whole report." : "Copy failed. Open /api/report to read it.";
+      }
+    });
+  }
 
   function renderTool(group, tool) {
-    var out = document.getElementById("out-" + group);
+    var out = el("out-" + group);
+    if (!out) return;
     out.replaceChildren();
     if (!tool) return;
     if (tool.error) {
@@ -1075,13 +1158,15 @@
     });
   }
 
+  var profileFree = { device: true, network: true, deviceio: true };
+
   function toolProfile(group) {
     if (!connected) {
       setToolNote("Connect a camera first.", "bad");
       return null;
     }
     var profile = selectedProfile();
-    if (!profile && group !== "device" && group !== "network") {
+    if (!profile && !profileFree[group]) {
       setToolNote("Pick a profile first.", "bad");
       return null;
     }
@@ -1107,17 +1192,13 @@
       if (data.tool.error) setToolNote(data.tool.error, "bad");
       else setToolNote(faults ? "Read with " + faults + " unsupported or failed calls." : "Read.", faults ? "bad" : "ok");
       if (group === "media") fillEncoder(data.tool.encoder || null);
-      if (data.unauthorized) showStageLogin("A utility call was refused.");
+      if (data.unauthorized) showStageLogin("A tool call was refused.");
     } catch (err) {
       toolFailed(group, "Read " + group, err);
     } finally {
       button.disabled = false;
     }
   }
-
-  Array.prototype.forEach.call(document.querySelectorAll("[data-read]"), function (button) {
-    button.addEventListener("click", function () { readTool(button.dataset.read, button); });
-  });
 
   function fillOptions(select, values, current) {
     select.replaceChildren();
@@ -1137,24 +1218,26 @@
   }
 
   function fillEncoder(enc) {
+    var form = el("encoder");
     currentEncoder = enc;
+    if (!form) return;
     if (!enc) {
-      encoderForm.hidden = true;
+      form.hidden = true;
       return;
     }
-    document.getElementById("encoder-token").textContent = enc.token;
-    fillOptions(document.getElementById("enc-encoding"), enc.encodings, enc.encoding);
-    fillOptions(document.getElementById("enc-resolution"), enc.resolutions, enc.width && enc.height ? enc.width + "x" + enc.height : "");
-    var fps = document.getElementById("enc-fps");
-    var bitrate = document.getElementById("enc-bitrate");
-    var gov = document.getElementById("enc-gov");
+    el("encoder-token").textContent = enc.token;
+    fillOptions(el("enc-encoding"), enc.encodings, enc.encoding);
+    fillOptions(el("enc-resolution"), enc.resolutions, enc.width && enc.height ? enc.width + "x" + enc.height : "");
+    var fps = el("enc-fps");
+    var bitrate = el("enc-bitrate");
+    var gov = el("enc-gov");
     fps.value = enc.frameRate || "";
     bitrate.value = enc.bitrate || "";
     gov.value = enc.govLength || "";
     rangeHint(fps, enc.frameRateMin, enc.frameRateMax);
     rangeHint(bitrate, enc.bitrateMin, enc.bitrateMax);
     rangeHint(gov, enc.govLengthMin, enc.govLengthMax);
-    encoderForm.hidden = false;
+    form.hidden = false;
   }
 
   function indexOfProfile(token, service) {
@@ -1164,117 +1247,135 @@
     return -1;
   }
 
-  encoderForm.addEventListener("submit", async function (event) {
-    event.preventDefault();
-    var profile = toolProfile("media");
-    if (!profile || !currentEncoder) return;
-    var size = (document.getElementById("enc-resolution").value || "x").split("x");
-    var wasLive = live;
-    var apply = document.getElementById("enc-apply");
-    apply.disabled = true;
-    setToolNote("Sending the encoder change…", "busy");
-    try {
-      var data = await post("/api/encoder", {
-        token: profile.token,
-        service: profile.service,
-        encoding: document.getElementById("enc-encoding").value,
-        width: Number(size[0]) || 0,
-        height: Number(size[1]) || 0,
-        frameRate: Number(document.getElementById("enc-fps").value) || 0,
-        bitrate: Number(document.getElementById("enc-bitrate").value) || 0,
-        govLength: Number(document.getElementById("enc-gov").value) || 0
-      });
-      renderTool("media", data.tool);
-      renderProfiles(data.profiles || []);
-      var index = indexOfProfile(profile.token, profile.service);
-      if (index < 0) {
-        await stopPlayback();
-        setPlay("stopped");
-        stageNote("The profile is gone after the encoder change. Pick a profile.", false);
-        setToolNote("Encoder changed. The profile is no longer listed.", "bad");
-        return;
-      }
-      profileSelect.value = String(index);
-      showProfile();
-      setToolNote("Encoder changed. Profiles refreshed.", "ok");
-      if (wasLive) play();
-    } catch (err) {
-      toolFailed("media", "SetVideoEncoderConfiguration", err);
-    } finally {
-      apply.disabled = false;
-    }
-  });
-
-  Array.prototype.forEach.call(document.querySelectorAll("[data-move]"), function (button) {
-    button.addEventListener("click", async function () {
-      var profile = toolProfile("ptz");
-      if (!profile) return;
-      var command = button.dataset.move;
+  function wireProfiles() {
+    el("encoder").addEventListener("submit", async function (event) {
+      event.preventDefault();
+      var profile = toolProfile("media");
+      if (!profile || !currentEncoder) return;
+      var size = (el("enc-resolution").value || "x").split("x");
+      var wasLive = live;
+      var apply = el("enc-apply");
+      apply.disabled = true;
+      setToolNote("Sending the encoder change…", "busy");
       try {
-        var data = await post("/api/ptz", { token: profile.token, service: profile.service, command: command });
-        var item = (data.tool.items || [])[0] || {};
-        setToolNote(item.error ? item.operation + " " + command + " failed: " + item.error : button.textContent + ": OK", item.error ? "bad" : "ok");
-        if (data.unauthorized) showStageLogin("PTZ was refused.");
-      } catch (err) {
-        toolFailed("", "PTZ " + command, err);
-      }
-    });
-  });
-
-  document.getElementById("create-profile").addEventListener("submit", async function (event) {
-    event.preventDefault();
-    if (!toolProfile("network")) return;
-    var input = document.getElementById("new-profile");
-    var name = input.value.trim();
-    if (!name) {
-      setToolNote("Type a name for the new profile.", "bad");
-      input.focus();
-      return;
-    }
-    try {
-      var data = await post("/api/profile/create", { name: name, service: profiles.length ? profiles[0].service : "" });
-      renderTool("profiles", data.tool);
-      renderProfiles(data.profiles || []);
-      var index = indexOfProfile(data.created, "");
-      if (index >= 0) {
+        var data = await post("/api/encoder", {
+          token: profile.token,
+          service: profile.service,
+          encoding: el("enc-encoding").value,
+          width: Number(size[0]) || 0,
+          height: Number(size[1]) || 0,
+          frameRate: Number(el("enc-fps").value) || 0,
+          bitrate: Number(el("enc-bitrate").value) || 0,
+          govLength: Number(el("enc-gov").value) || 0
+        });
+        renderTool("media", data.tool);
+        renderProfiles(data.profiles || []);
+        var index = indexOfProfile(profile.token, profile.service);
+        if (index < 0) {
+          await stopPlayback();
+          setPlay("stopped");
+          stageNote("The profile is gone after the encoder change. Pick a profile.", false);
+          setToolNote("Encoder changed. The profile is no longer listed.", "bad");
+          return;
+        }
         profileSelect.value = String(index);
         showProfile();
+        setToolNote("Encoder changed. Profiles refreshed.", "ok");
+        if (wasLive) play();
+      } catch (err) {
+        toolFailed("media", "SetVideoEncoderConfiguration", err);
+      } finally {
+        apply.disabled = false;
       }
-      await stopPlayback();
-      setPlay("stopped");
-      stageNote("Profile " + name + " created and selected. It may need configurations before it plays. Press Play to try it.", false);
-      setToolNote("Created " + name + ".", "ok");
-      input.value = "";
-    } catch (err) {
-      toolFailed("profiles", "CreateProfile", err);
-    }
-  });
+    });
 
-  document.getElementById("delete-profile").addEventListener("click", async function () {
-    var profile = toolProfile("profiles");
-    if (!profile) return;
-    var label = profile.name || profile.token;
-    if (!window.confirm("Delete profile " + label + "? The camera removes it for every client.")) {
-      setToolNote("Delete cancelled.");
-      return;
-    }
-    try {
-      var data = await post("/api/profile/delete", { token: profile.token, service: profile.service, confirm: true });
-      await stopPlayback();
-      renderTool("profiles", data.tool);
-      renderProfiles(data.profiles || []);
-      if (!profiles.length) {
-        setPlay("empty");
-        stageNote("The camera has no profiles left. Nothing to play.", false);
-      } else {
-        setPlay("stopped");
-        stageNote("Deleted " + label + ". Pick a profile to play.", false);
+    el("create-profile").addEventListener("submit", async function (event) {
+      event.preventDefault();
+      if (!toolProfile("device")) return;
+      var input = el("new-profile");
+      var name = input.value.trim();
+      if (!name) {
+        setToolNote("Type a name for the new profile.", "bad");
+        input.focus();
+        return;
       }
-      setToolNote("Deleted " + label + ".", "ok");
-    } catch (err) {
-      toolFailed("profiles", "DeleteProfile", err);
-    }
-  });
+      try {
+        var data = await post("/api/profile/create", { name: name, service: profiles.length ? profiles[0].service : "" });
+        renderTool("profiles", data.tool);
+        renderProfiles(data.profiles || []);
+        var index = indexOfProfile(data.created, "");
+        if (index >= 0) {
+          profileSelect.value = String(index);
+          showProfile();
+        }
+        await stopPlayback();
+        setPlay("stopped");
+        stageNote("Profile " + name + " created and selected. It may need configurations before it plays. Press Play to try it.", false);
+        setToolNote("Created " + name + ".", "ok");
+        input.value = "";
+      } catch (err) {
+        toolFailed("profiles", "CreateProfile", err);
+      }
+    });
+
+    el("delete-profile").addEventListener("click", async function () {
+      var profile = toolProfile("profiles");
+      if (!profile) return;
+      var label = profile.name || profile.token;
+      if (!window.confirm("Delete profile " + label + "? The camera removes it for every client.")) {
+        setToolNote("Delete cancelled.");
+        return;
+      }
+      try {
+        var data = await post("/api/profile/delete", { token: profile.token, service: profile.service, confirm: true });
+        await stopPlayback();
+        renderTool("profiles", data.tool);
+        renderProfiles(data.profiles || []);
+        if (!profiles.length) {
+          setPlay("empty");
+          stageNote("The camera has no profiles left. Nothing to play.", false);
+        } else {
+          setPlay("stopped");
+          stageNote("Deleted " + label + ". Pick a profile to play.", false);
+        }
+        setToolNote("Deleted " + label + ".", "ok");
+      } catch (err) {
+        toolFailed("profiles", "DeleteProfile", err);
+      }
+    });
+  }
+
+  function wirePTZ() {
+    Array.prototype.forEach.call(document.querySelectorAll("[data-move]"), function (button) {
+      button.addEventListener("click", async function () {
+        var profile = toolProfile("ptz");
+        if (!profile) return;
+        var command = button.dataset.move;
+        try {
+          var data = await post("/api/ptz", { token: profile.token, service: profile.service, command: command });
+          var item = (data.tool.items || [])[0] || {};
+          setToolNote(item.error ? item.operation + " " + command + " failed: " + item.error : button.textContent + ": OK", item.error ? "bad" : "ok");
+          if (data.unauthorized) showStageLogin("PTZ was refused.");
+        } catch (err) {
+          toolFailed("", "PTZ " + command, err);
+        }
+      });
+    });
+  }
+
+  // wireWorkspace attaches the handlers of the sections the server
+  // rendered. A section that is absent has no element and no handler.
+  function wireWorkspace() {
+    wireTabs();
+    Array.prototype.forEach.call(document.querySelectorAll("[data-read]"), function (button) {
+      button.addEventListener("click", function () { readTool(button.dataset.read, button); });
+    });
+    if (el("pane-profiles")) wireProfiles();
+    if (el("pane-ptz")) wirePTZ();
+    wireDebug();
+    wireFull();
+    resetTools();
+  }
 
   var searchEmpty = document.getElementById("search-empty");
   if (searchEmpty) searchEmpty.addEventListener("click", startSearch);

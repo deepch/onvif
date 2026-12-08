@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/deepch/onvif"
 	"github.com/deepch/vdk/format/rtsp"
 )
 
@@ -52,6 +53,7 @@ type testResponse struct {
 	Error    string        `json:"error"`
 	Step     string        `json:"step"`
 	Created  string        `json:"created"`
+	Plan     *planView     `json:"plan"`
 }
 
 func decodeBody(t *testing.T, body []byte) testResponse {
@@ -400,12 +402,12 @@ func TestPageHasSectionsDebugAndStageLogin(t *testing.T) {
 		t.Fatal(err)
 	}
 	s := string(page)
-	for _, tab := range []string{"Profiles", "PTZ", "Device", "Network", "Imaging", "Debug"} {
-		if !strings.Contains(s, `data-tab="`+strings.ToLower(tab)+`">`+tab+`</button>`) {
-			t.Fatalf("section button %s is missing", tab)
-		}
+	// The page itself has no section buttons. The server renders them
+	// for the connected camera.
+	if strings.Contains(s, `data-tab="`) || strings.Contains(s, `id="pane-`) {
+		t.Fatal("page has a fixed row of sections")
 	}
-	for _, needle := range []string{`id="debug-log"`, `id="debug-copy"`, `id="stage-login"`, `id="stage-password"`, "/api/debug", "autoplay(data)", `window.confirm(`} {
+	for _, needle := range []string{`id="stage-login"`, `id="stage-password"`, "/api/debug", "/api/workspace", "/api/events", "autoplay(data)", `window.confirm(`, `id="tools-slot"`, `id="events-slot"`} {
 		if !strings.Contains(s, needle) {
 			t.Fatalf("page missing %s", needle)
 		}
@@ -414,7 +416,36 @@ func TestPageHasSectionsDebugAndStageLogin(t *testing.T) {
 	if !strings.Contains(stage, `id="stage-login"`) {
 		t.Fatal("login card is not over the stage")
 	}
-	if strings.Contains(s, `class="card tools"`) && strings.Index(s, `class="card tools"`) < strings.Index(s, `id="stage"`) {
-		t.Fatal("utilities sit above the stage")
+	if strings.Index(s, `id="tools-slot"`) < strings.Index(s, `id="stage"`) {
+		t.Fatal("tools sit above the stage")
+	}
+
+	all := buildPlan([]onvif.Service{
+		{Namespace: namespaceDevice, XAddr: "http://cam/device"},
+		{Namespace: onvif.NamespaceMedia2, XAddr: "http://cam/media2"},
+		{Namespace: namespacePTZ, XAddr: "http://cam/ptz"},
+		{Namespace: namespaceImaging, XAddr: "http://cam/imaging"},
+		{Namespace: namespaceDeviceIO, XAddr: "http://cam/io"},
+		{Namespace: namespaceEvents, XAddr: "http://cam/events"},
+	})
+	ws, err := renderWorkspace(all)
+	if err != nil {
+		t.Fatal(err)
+	}
+	w := string(ws)
+	for _, tab := range []struct{ id, label string }{{"profiles", "Profiles"}, {"ptz", "PTZ"}, {"imaging", "Imaging"}, {"deviceio", "Device I/O"}, {"device", "Device"}, {"debug", "Debug"}} {
+		if !strings.Contains(w, `data-tab="`+tab.id+`">`+tab.label+`</button>`) {
+			t.Fatalf("section button %s is missing", tab.label)
+		}
+	}
+	if strings.Contains(w, `data-tab="network"`) {
+		t.Fatal("Network is its own button; it belongs in Device")
+	}
+	device := w[strings.Index(w, `id="pane-device"`):strings.Index(w, `id="pane-debug"`)]
+	if !strings.Contains(device, `data-read="network"`) {
+		t.Fatal("network settings are not part of Device")
+	}
+	if strings.Index(w, `id="events"`) < 0 || strings.Index(w, `id="events"`) > strings.Index(w, `class="card tools"`) {
+		t.Fatal("event pane missing or below the tools")
 	}
 }
