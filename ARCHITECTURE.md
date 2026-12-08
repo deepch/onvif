@@ -79,6 +79,8 @@ When the device shortens a relative termination, the client switches that subscr
 
 The HTTP client timeout is longer than the pull timeout, so the long poll is not cancelled by the client while the device is still holding it.
 
+The SOAP body element is the WSDL input element. The Content-Type action stays the full action URI. `CreatePullPointSubscription` and `PullMessages` are elements in `http://www.onvif.org/ver10/events/wsdl`. `Renew` and `Unsubscribe` are elements in `http://docs.oasis-open.org/wsn/b-2`. An action that contains `EventPortType` or `PullPointSubscription` routes to the bound events address for that events namespace.
+
 ## Discovery
 
 Discovery is WS-Discovery April 2005, SOAP 1.2, and WS-Addressing 2004/08. `mustUnderstand` is set on Action and To.

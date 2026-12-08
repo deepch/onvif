@@ -108,7 +108,7 @@ func TestScriptedSessionFlow(t *testing.T) {
 	if err := sub.Unsubscribe(ctx); err != nil {
 		t.Fatal(err)
 	}
-	for _, op := range []string{"CreatePullPointSubscriptionRequest", "PullMessagesRequest", "UnsubscribeRequest"} {
+	for _, op := range []string{"CreatePullPointSubscription", "PullMessages", "Unsubscribe"} {
 		hit := cap.last(op)
 		if hit.op != op || !sameFlowServer(srv.URL, "http://"+hit.host+hit.path) {
 			t.Fatalf("%s = %+v", op, hit)

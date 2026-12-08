@@ -22,6 +22,10 @@ import (
 // namespace use the endpoint stored by Open.
 const deviceNamespace = "http://www.onvif.org/ver10/device/wsdl"
 
+// eventsNamespace is the ONVIF events service namespace bound from
+// GetServices. EventPortType and PullPointSubscription actions use it.
+const eventsNamespace = "http://www.onvif.org/ver10/events/wsdl"
+
 // TLSConfig controls transport security for one session.
 // Certificate verification stays on unless InsecureSkipVerify is set.
 // A zero TLSConfig verifies certificates.
@@ -301,10 +305,15 @@ func (s *Session) bind(services []device.Service) {
 
 // route maps a SOAP action to the bound service URL.
 // The device namespace falls back to the endpoint stored by Open.
+// An action that contains EventPortType or PullPointSubscription uses
+// the events namespace, which is the namespace GetServices binds.
 func (s *Session) route(action string) (string, error) {
 	ns, _, err := soap.SplitAction(action)
 	if err != nil {
 		return "", err
+	}
+	if strings.Contains(action, "EventPortType") || strings.Contains(action, "PullPointSubscription") {
+		ns = eventsNamespace
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()

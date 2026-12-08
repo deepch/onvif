@@ -18,6 +18,7 @@ import (
 	"github.com/deepch/onvif/internal/scripted"
 	"github.com/deepch/onvif/internal/soap"
 	"github.com/deepch/onvif/svc/device"
+	"github.com/deepch/onvif/svc/event"
 )
 
 func TestOpenRejectsBadEndpoint(t *testing.T) {
@@ -717,6 +718,32 @@ func TestCallUnboundNamespaceSendsNoHTTP(t *testing.T) {
 	urls := rec.urls()
 	if len(urls) != len(before) {
 		t.Fatalf("requests = %v, before = %v", urls, before)
+	}
+}
+
+func TestRouteEventPortTypeUsesEventsXAddr(t *testing.T) {
+	const xaddr = "http://192.0.2.9/onvif/event_service"
+	unbound := &Session{}
+	_, err := unbound.route(event.ActionCreatePullPointSubscription)
+	if err == nil || !strings.Contains(err.Error(), "no service URL for "+eventsNamespace) {
+		t.Fatalf("error = %v", err)
+	}
+	if strings.Contains(err.Error(), "EventPortType") {
+		t.Fatalf("error = %v", err)
+	}
+
+	s := &Session{addrs: map[string]string{eventsNamespace: xaddr}}
+	for _, action := range []string{
+		event.ActionCreatePullPointSubscription,
+		event.ActionPullMessages,
+	} {
+		got, err := s.route(action)
+		if err != nil {
+			t.Fatalf("%s: %v", action, err)
+		}
+		if got != xaddr {
+			t.Fatalf("%s routed to %q", action, got)
+		}
 	}
 }
 
