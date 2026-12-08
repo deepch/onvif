@@ -602,8 +602,6 @@ button.camera.is-selected:hover { background: #fff; }
   box-shadow: 0 0 0 1px #e2e8f0;
 }
 
-.tools-head .full-test { margin-left: auto; }
-
 .full-out { margin-top: 12px; }
 
 .full-out[hidden] { display: none; }
@@ -737,3 +735,106 @@ button.quiet.danger { color: #b91c1c; }
   overflow-wrap: anywhere;
   user-select: text;
 }
+
+/* The picture and the live events are the main view. On a wide screen
+   the event pane sits beside the stage and is as tall as it. */
+.live-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+.live-main { min-width: 0; }
+
+.events-slot:empty { display: none; }
+
+@media (min-width: 1100px) {
+  .live-grid.has-events { grid-template-columns: minmax(0, 1fr) 320px; }
+  .live-grid.has-events .events-slot { position: relative; min-height: 240px; }
+  .live-grid.has-events .events { position: absolute; inset: 0; }
+}
+
+.events {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  max-height: 100%;
+  padding: 12px;
+  border-radius: 12px;
+  background: #f8fafc;
+  box-shadow: 0 0 0 1px #e2e8f0;
+}
+
+@media (max-width: 1099px) {
+  .events { max-height: 320px; }
+}
+
+.events-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.events-head h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.events-error {
+  margin: 8px 0 0;
+  color: #b91c1c;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.events-error[hidden] { display: none; }
+
+.event-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 8px 0 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.event-list li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 10px;
+  padding: 6px 4px;
+  border-bottom: 1px solid #e2e8f0;
+  font-size: 13px;
+}
+
+.event-list li:last-child { border-bottom: 0; }
+
+.event-time {
+  color: #64748b;
+  font-variant-numeric: tabular-nums;
+}
+
+.event-topic {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.event-list li.event-none {
+  display: block;
+  color: #64748b;
+}
+
+.tools-empty {
+  margin: 16px 0 0;
+  color: #64748b;
+  font-size: 13px;
+  text-align: center;
+}
+
+.tool-pane .tool-actions + .tool-actions,
+.tool-pane .debug-log + .tool-actions,
+.tool-pane .full-out + .tool-actions { margin-top: 12px; }

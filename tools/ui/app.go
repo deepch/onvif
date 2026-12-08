@@ -16,7 +16,7 @@ import (
 	"github.com/deepch/vdk/format/rtsp"
 )
 
-//go:embed page.html app.css
+//go:embed page.html app.css workspace.html
 var pageFS embed.FS
 
 const (
@@ -60,6 +60,12 @@ type app struct {
 	full fullState
 	// reportPath overrides where the report is written. Tests set it.
 	reportPath string
+
+	// events is the live event subscription of the connected camera.
+	events *eventHub
+	// quit is closed when the program exits, so event streams end.
+	quit      chan struct{}
+	closeOnce sync.Once
 
 	open     opener
 	dial     dialFunc
@@ -123,7 +129,9 @@ type response struct {
 	Capabilities      json.RawMessage `json:"capabilities,omitempty"`
 	Stream            *streamView     `json:"stream,omitempty"`
 	Autoplay          *autoplayView   `json:"autoplay,omitempty"`
-	Tool              *toolView       `json:"tool,omitempty"`
+	// Plan lists what the page shows for this camera, from Services().
+	Plan *planView `json:"plan,omitempty"`
+	Tool *toolView `json:"tool,omitempty"`
 	// Debug is the raw SOAP log, newest first. Only /api/debug fills it.
 	Debug []wireEntry `json:"debug,omitempty"`
 	// Created is the token CreateProfile returned.
@@ -166,8 +174,10 @@ type streamRequest struct {
 func newApp() *app {
 	wire.install()
 	return &app{
-		open: onvif.Open,
-		dial: rtsp.DialTimeout,
+		events: newEventHub(),
+		quit:   make(chan struct{}),
+		open:   onvif.Open,
+		dial:   rtsp.DialTimeout,
 	}
 }
 
@@ -182,6 +192,8 @@ func (a *app) handler() http.Handler {
 	mux.HandleFunc("GET /api/mse", a.handleMSE)
 	mux.HandleFunc("POST /api/stop", a.handleStop)
 	mux.HandleFunc("GET /api/state", a.handleState)
+	mux.HandleFunc("GET /api/workspace", a.handleWorkspace)
+	mux.HandleFunc("GET /api/events", a.handleEvents)
 	mux.HandleFunc("POST /api/tool", a.handleTool)
 	mux.HandleFunc("POST /api/ptz", a.handlePTZ)
 	mux.HandleFunc("POST /api/encoder", a.handleEncoder)
@@ -229,9 +241,11 @@ func (a *app) handleConnect(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Stop playback before the new session is installed. The previous
-	// session stays in place until Connect succeeds.
+	// Stop playback and unsubscribe events before the new session is
+	// installed. The previous session stays in place until Connect
+	// succeeds, but its pull point belongs to the camera being left.
 	a.stopViewer()
+	a.stopEvents(false)
 
 	ctx, cancel := context.WithTimeout(r.Context(), callTimeout)
 	defer cancel()
@@ -285,29 +299,40 @@ func (a *app) handleConnect(w http.ResponseWriter, r *http.Request) {
 	}
 
 	body := &response{Endpoint: endpoint}
-	body.Services = serviceViews(session.Services())
-	if profiles, profilesErr := a.loadProfiles(ctx, session, "Profiles", req.Password); profilesErr == nil {
-		body.Profiles = profiles
-		n := len(profiles)
-		body.ProfileCount = &n
-		// Autoplay asks for the first profile's stream URI. The page
-		// starts the viewer when the response carries a stream.
-		body.Autoplay, body.Stream = a.autoplay(ctx, session, req.Password)
-	} else if errors.Is(profilesErr, onvif.ErrNotAuthorized) {
-		// Connect can pass anonymously and Profiles can still refuse.
-		body.Unauthorized = true
-		body.Step = "Profiles"
+	services := session.Services()
+	body.Services = serviceViews(services)
+	plan := buildPlan(services)
+	body.Plan = &plan
+	// The subscription is created on its own goroutine, so Connect does
+	// not wait for the camera's event service. Without the event
+	// namespace no event function is called.
+	a.startEvents(session, plan.eventsXAddr)
+	// Without media or media2 there is no profile to list or play.
+	if plan.Video {
+		if profiles, profilesErr := a.loadProfiles(ctx, session, "Profiles", req.Password); profilesErr == nil {
+			body.Profiles = profiles
+			n := len(profiles)
+			body.ProfileCount = &n
+			// Autoplay asks for the first profile's stream URI. The page
+			// starts the viewer when the response carries a stream.
+			body.Autoplay, body.Stream = a.autoplay(ctx, session, req.Password)
+		} else if errors.Is(profilesErr, onvif.ErrNotAuthorized) {
+			// Connect can pass anonymously and Profiles can still refuse.
+			body.Unauthorized = true
+			body.Step = "Profiles"
+		}
 	}
+	dev, _ := a.via(session, namespaceDevice)
 	body.SystemDateAndTime = a.deviceJSON(ctx, session, "GetSystemDateAndTime", req.Password, func() (any, error) {
-		return device.GetSystemDateAndTime(ctx, session, device.GetSystemDateAndTimeRequest{})
+		return device.GetSystemDateAndTime(ctx, dev, device.GetSystemDateAndTimeRequest{})
 	})
-	if info := a.deviceInformation(ctx, session, req.Password); info != nil {
+	if info := a.deviceInformation(ctx, dev, req.Password); info != nil {
 		body.Model = info.Model
 		body.Firmware = info.FirmwareVersion
 		body.DeviceInformation = rawJSON(info)
 	}
 	body.Capabilities = a.deviceJSON(ctx, session, "GetCapabilities", req.Password, func() (any, error) {
-		return device.GetCapabilities(ctx, session, device.GetCapabilitiesRequest{})
+		return device.GetCapabilities(ctx, dev, device.GetCapabilitiesRequest{})
 	})
 	a.write(w, http.StatusOK, body, req.Password)
 }
@@ -508,10 +533,10 @@ func (a *app) loadProfiles(ctx context.Context, session *onvif.Session, operatio
 	return profileList(list.Profiles), nil
 }
 
-func (a *app) deviceInformation(ctx context.Context, session *onvif.Session, password string) *device.GetDeviceInformationResponse {
+func (a *app) deviceInformation(ctx context.Context, dev soapCaller, password string) *device.GetDeviceInformationResponse {
 	var info *device.GetDeviceInformationResponse
 	err := a.call("GetDeviceInformation", password, func() error {
-		got, callErr := device.GetDeviceInformation(ctx, session, device.GetDeviceInformationRequest{})
+		got, callErr := device.GetDeviceInformation(ctx, dev, device.GetDeviceInformationRequest{})
 		if callErr != nil {
 			return callErr
 		}
@@ -636,6 +661,14 @@ func (a *app) currentPassword() string {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	return a.password
+}
+
+// close is called when the program exits. It stops the viewer, ends the
+// event streams, and unsubscribes the pull point.
+func (a *app) close() {
+	a.closeOnce.Do(func() { close(a.quit) })
+	a.stopViewer()
+	a.stopEvents(false)
 }
 
 func (a *app) stopViewer() {

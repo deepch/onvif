@@ -13,6 +13,7 @@ import (
 	"github.com/deepch/onvif"
 	"github.com/deepch/onvif/schema"
 	"github.com/deepch/onvif/svc/device"
+	"github.com/deepch/onvif/svc/deviceio"
 	"github.com/deepch/onvif/svc/imaging"
 	"github.com/deepch/onvif/svc/media"
 	"github.com/deepch/onvif/svc/media2"
@@ -193,6 +194,8 @@ func (a *app) handleTool(w http.ResponseWriter, r *http.Request) {
 		a.readImaging(ctx, session, run, req.Token, req.Service)
 	case "ptz":
 		a.readPTZ(ctx, session, run, req.Token, req.Service)
+	case "deviceio":
+		a.readDeviceIO(ctx, session, run)
 	default:
 		a.write(w, http.StatusBadRequest, &response{Error: errUnknownGroup.Error()}, "")
 		return
@@ -206,14 +209,18 @@ func (a *app) handleTool(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *app) readDevice(ctx context.Context, session *onvif.Session, run *toolRun) {
+	c, ok := a.runVia(session, run, namespaceDevice)
+	if !ok {
+		return
+	}
 	run.do("GetDeviceInformation", func() ([]string, error) {
-		return flat(device.GetDeviceInformation(ctx, session, device.GetDeviceInformationRequest{}))
+		return flat(device.GetDeviceInformation(ctx, c, device.GetDeviceInformationRequest{}))
 	})
 	run.do("GetSystemDateAndTime", func() ([]string, error) {
-		return flat(device.GetSystemDateAndTime(ctx, session, device.GetSystemDateAndTimeRequest{}))
+		return flat(device.GetSystemDateAndTime(ctx, c, device.GetSystemDateAndTimeRequest{}))
 	})
 	run.do("GetScopes", func() ([]string, error) {
-		resp, err := device.GetScopes(ctx, session, device.GetScopesRequest{})
+		resp, err := device.GetScopes(ctx, c, device.GetScopesRequest{})
 		if err != nil {
 			return nil, err
 		}
@@ -224,7 +231,7 @@ func (a *app) readDevice(ctx context.Context, session *onvif.Session, run *toolR
 		return orNone(lines, "no scopes"), nil
 	})
 	run.do("GetUsers", func() ([]string, error) {
-		resp, err := device.GetUsers(ctx, session, device.GetUsersRequest{})
+		resp, err := device.GetUsers(ctx, c, device.GetUsersRequest{})
 		if err != nil {
 			return nil, err
 		}
@@ -235,27 +242,68 @@ func (a *app) readDevice(ctx context.Context, session *onvif.Session, run *toolR
 // readNetwork only reads. This program sends no network, DNS, NTP,
 // gateway, or discovery Set, because those can take the camera off the LAN.
 func (a *app) readNetwork(ctx context.Context, session *onvif.Session, run *toolRun) {
+	c, ok := a.runVia(session, run, namespaceDevice)
+	if !ok {
+		return
+	}
 	run.do("GetNetworkInterfaces", func() ([]string, error) {
-		return flat(device.GetNetworkInterfaces(ctx, session, device.GetNetworkInterfacesRequest{}))
+		return flat(device.GetNetworkInterfaces(ctx, c, device.GetNetworkInterfacesRequest{}))
 	})
 	run.do("GetNetworkProtocols", func() ([]string, error) {
-		return flat(device.GetNetworkProtocols(ctx, session, device.GetNetworkProtocolsRequest{}))
+		return flat(device.GetNetworkProtocols(ctx, c, device.GetNetworkProtocolsRequest{}))
 	})
 	run.do("GetNetworkDefaultGateway", func() ([]string, error) {
-		return flat(device.GetNetworkDefaultGateway(ctx, session, device.GetNetworkDefaultGatewayRequest{}))
+		return flat(device.GetNetworkDefaultGateway(ctx, c, device.GetNetworkDefaultGatewayRequest{}))
 	})
 	run.do("GetDNS", func() ([]string, error) {
-		return flat(device.GetDNS(ctx, session, device.GetDNSRequest{}))
+		return flat(device.GetDNS(ctx, c, device.GetDNSRequest{}))
 	})
 	run.do("GetNTP", func() ([]string, error) {
-		return flat(device.GetNTP(ctx, session, device.GetNTPRequest{}))
+		return flat(device.GetNTP(ctx, c, device.GetNTPRequest{}))
 	})
 	run.do("GetHostname", func() ([]string, error) {
-		return flat(device.GetHostname(ctx, session, device.GetHostnameRequest{}))
+		return flat(device.GetHostname(ctx, c, device.GetHostnameRequest{}))
 	})
 	run.do("GetDiscoveryMode", func() ([]string, error) {
-		return flat(device.GetDiscoveryMode(ctx, session, device.GetDiscoveryModeRequest{}))
+		return flat(device.GetDiscoveryMode(ctx, c, device.GetDiscoveryModeRequest{}))
 	})
+}
+
+// readDeviceIO reads the inputs and outputs the device I/O service lists.
+// It sends no Set and no serial command.
+func (a *app) readDeviceIO(ctx context.Context, session *onvif.Session, run *toolRun) {
+	c, ok := a.runVia(session, run, namespaceDeviceIO)
+	if !ok {
+		return
+	}
+	run.do("GetVideoSources", func() ([]string, error) {
+		return flat(deviceio.GetVideoSources(ctx, c, deviceio.Get{}))
+	})
+	run.do("GetAudioSources", func() ([]string, error) {
+		return flat(deviceio.GetAudioSources(ctx, c, deviceio.Get{}))
+	})
+	run.do("GetAudioOutputs", func() ([]string, error) {
+		return flat(deviceio.GetAudioOutputs(ctx, c, deviceio.Get{}))
+	})
+	run.do("GetRelayOutputs", func() ([]string, error) {
+		return flat(deviceio.GetRelayOutputs(ctx, c, device.GetRelayOutputsRequest{}))
+	})
+	run.do("GetDigitalInputs", func() ([]string, error) {
+		return flat(deviceio.GetDigitalInputs(ctx, c, deviceio.GetDigitalInputsRequest{}))
+	})
+	run.do("GetSerialPorts", func() ([]string, error) {
+		return flat(deviceio.GetSerialPorts(ctx, c, deviceio.GetSerialPortsRequest{}))
+	})
+}
+
+// runVia is via for a utility run. An absent service is the run error.
+func (a *app) runVia(session *onvif.Session, run *toolRun, namespace string) (soapCaller, bool) {
+	c, err := a.via(session, namespace)
+	if err != nil {
+		run.view.Error = err.Error()
+		return nil, false
+	}
+	return c, true
 }
 
 // userLines lists names and levels only. A password in the response is
@@ -295,10 +343,14 @@ func (a *app) readMedia(ctx context.Context, session *onvif.Session, run *toolRu
 	if !ok {
 		return
 	}
+	c, ok := a.runVia(session, run, profile.Service)
+	if !ok {
+		return
+	}
 	var enc *encoderView
 	if profile.Service == onvif.NamespaceMedia2 {
 		run.do("GetVideoSourceConfigurations", func() ([]string, error) {
-			resp, err := media2.GetVideoSourceConfigurations(ctx, session, media2.GetConfiguration{})
+			resp, err := media2.GetVideoSourceConfigurations(ctx, c, media2.GetConfiguration{})
 			if err != nil {
 				return nil, err
 			}
@@ -308,19 +360,8 @@ func (a *app) readMedia(ctx context.Context, session *onvif.Session, run *toolRu
 			}
 			return orNone(lines, "no video sources"), nil
 		})
-		run.do("GetAudioSourceConfigurations", func() ([]string, error) {
-			resp, err := media2.GetAudioSourceConfigurations(ctx, session, media2.GetConfiguration{})
-			if err != nil {
-				return nil, err
-			}
-			lines := []string{}
-			for _, c := range resp.Configurations {
-				lines = append(lines, fmt.Sprintf("%s (%s): source %s", c.Name, c.Token, c.SourceToken))
-			}
-			return orNone(lines, "no audio sources"), nil
-		})
 		run.do("GetVideoEncoderConfigurations", func() ([]string, error) {
-			resp, err := media2.GetVideoEncoderConfigurations(ctx, session, media2.GetConfiguration{})
+			resp, err := media2.GetVideoEncoderConfigurations(ctx, c, media2.GetConfiguration{})
 			if err != nil {
 				return nil, err
 			}
@@ -334,7 +375,7 @@ func (a *app) readMedia(ctx context.Context, session *onvif.Session, run *toolRu
 			return orNone(lines, "no video encoder configurations"), nil
 		})
 		run.do("GetAudioEncoderConfigurations", func() ([]string, error) {
-			resp, err := media2.GetAudioEncoderConfigurations(ctx, session, media2.GetConfiguration{})
+			resp, err := media2.GetAudioEncoderConfigurations(ctx, c, media2.GetConfiguration{})
 			if err != nil {
 				return nil, err
 			}
@@ -345,7 +386,7 @@ func (a *app) readMedia(ctx context.Context, session *onvif.Session, run *toolRu
 			return orNone(lines, "no audio encoder configurations"), nil
 		})
 		run.do("GetVideoEncoderConfigurationOptions", func() ([]string, error) {
-			resp, err := media2.GetVideoEncoderConfigurationOptions(ctx, session, media2.GetConfiguration{
+			resp, err := media2.GetVideoEncoderConfigurationOptions(ctx, c, media2.GetConfiguration{
 				ConfigurationToken: schema.ReferenceToken(detail.VideoEncoder),
 				ProfileToken:       schema.ReferenceToken(profile.Token),
 			})
@@ -358,19 +399,8 @@ func (a *app) readMedia(ctx context.Context, session *onvif.Session, run *toolRu
 			return options2Lines(resp.Options, enc), nil
 		})
 	} else {
-		run.do("GetVideoSources", func() ([]string, error) {
-			resp, err := media.GetVideoSources(ctx, session, media.GetVideoSourcesRequest{})
-			if err != nil {
-				return nil, err
-			}
-			lines := []string{}
-			for _, s := range resp.VideoSources {
-				lines = append(lines, fmt.Sprintf("%s: %dx%d, %s fps", s.Token, s.Resolution.Width, s.Resolution.Height, number(s.Framerate)))
-			}
-			return orNone(lines, "no video sources"), nil
-		})
 		run.do("GetAudioSources", func() ([]string, error) {
-			resp, err := media.GetAudioSources(ctx, session, media.GetAudioSourcesRequest{})
+			resp, err := media.GetAudioSources(ctx, c, media.GetAudioSourcesRequest{})
 			if err != nil {
 				return nil, err
 			}
@@ -381,7 +411,7 @@ func (a *app) readMedia(ctx context.Context, session *onvif.Session, run *toolRu
 			return orNone(lines, "no audio sources"), nil
 		})
 		run.do("GetVideoEncoderConfigurations", func() ([]string, error) {
-			resp, err := media.GetVideoEncoderConfigurations(ctx, session, media.GetVideoEncoderConfigurationsRequest{})
+			resp, err := media.GetVideoEncoderConfigurations(ctx, c, media.GetVideoEncoderConfigurationsRequest{})
 			if err != nil {
 				return nil, err
 			}
@@ -395,7 +425,7 @@ func (a *app) readMedia(ctx context.Context, session *onvif.Session, run *toolRu
 			return orNone(lines, "no video encoder configurations"), nil
 		})
 		run.do("GetAudioEncoderConfigurations", func() ([]string, error) {
-			resp, err := media.GetAudioEncoderConfigurations(ctx, session, media.GetAudioEncoderConfigurationsRequest{})
+			resp, err := media.GetAudioEncoderConfigurations(ctx, c, media.GetAudioEncoderConfigurationsRequest{})
 			if err != nil {
 				return nil, err
 			}
@@ -406,7 +436,7 @@ func (a *app) readMedia(ctx context.Context, session *onvif.Session, run *toolRu
 			return orNone(lines, "no audio encoder configurations"), nil
 		})
 		run.do("GetVideoEncoderConfigurationOptions", func() ([]string, error) {
-			resp, err := media.GetVideoEncoderConfigurationOptions(ctx, session, media.GetVideoEncoderConfigurationOptionsRequest{
+			resp, err := media.GetVideoEncoderConfigurationOptions(ctx, c, media.GetVideoEncoderConfigurationOptionsRequest{
 				ConfigurationToken: schema.ReferenceToken(detail.VideoEncoder),
 				ProfileToken:       schema.ReferenceToken(profile.Token),
 			})
@@ -437,12 +467,16 @@ func (a *app) readImaging(ctx context.Context, session *onvif.Session, run *tool
 		run.view.Error = errNoVideoSource.Error()
 		return
 	}
+	c, ok := a.runVia(session, run, namespaceImaging)
+	if !ok {
+		return
+	}
 	source := schema.ReferenceToken(detail.VideoSource)
 	run.do("GetImagingSettings", func() ([]string, error) {
-		return flat(imaging.GetImagingSettings(ctx, session, imaging.GetImagingSettingsRequest{VideoSourceToken: source}))
+		return flat(imaging.GetImagingSettings(ctx, c, imaging.GetImagingSettingsRequest{VideoSourceToken: source}))
 	})
 	run.do("GetOptions", func() ([]string, error) {
-		return flat(imaging.GetOptions(ctx, session, imaging.GetOptionsRequest{VideoSourceToken: source}))
+		return flat(imaging.GetOptions(ctx, c, imaging.GetOptionsRequest{VideoSourceToken: source}))
 	})
 }
 
@@ -459,13 +493,17 @@ func (a *app) readPTZ(ctx context.Context, session *onvif.Session, run *toolRun,
 		run.view.Error = errNoPTZ.Error()
 		return
 	}
+	c, ok := a.runVia(session, run, namespacePTZ)
+	if !ok {
+		return
+	}
 	run.view.PTZ = true
 	pt := schema.ReferenceToken(profile.Token)
 	run.do("GetStatus", func() ([]string, error) {
-		return flat(ptz.GetStatus(ctx, session, ptz.GetStatusRequest{ProfileToken: pt}))
+		return flat(ptz.GetStatus(ctx, c, ptz.GetStatusRequest{ProfileToken: pt}))
 	})
 	run.do("GetPresets", func() ([]string, error) {
-		resp, err := ptz.GetPresets(ctx, session, ptz.GetPresetsRequest{ProfileToken: pt})
+		resp, err := ptz.GetPresets(ctx, c, ptz.GetPresetsRequest{ProfileToken: pt})
 		if err != nil {
 			return nil, err
 		}
@@ -518,6 +556,11 @@ func (a *app) handlePTZ(w http.ResponseWriter, r *http.Request) {
 		fail(errNoPTZ)
 		return
 	}
+	c, err := a.via(session, namespacePTZ)
+	if err != nil {
+		fail(err)
+		return
+	}
 	ctx, cancel := context.WithTimeout(r.Context(), callTimeout)
 	defer cancel()
 	token := schema.ReferenceToken(profile.Token)
@@ -525,12 +568,12 @@ func (a *app) handlePTZ(w http.ResponseWriter, r *http.Request) {
 	run.view.PTZ = true
 	if stop {
 		run.do("Stop", func() ([]string, error) {
-			_, err := ptz.Stop(ctx, session, ptz.StopRequest{ProfileToken: token, PanTilt: true, Zoom: true})
+			_, err := ptz.Stop(ctx, c, ptz.StopRequest{ProfileToken: token, PanTilt: true, Zoom: true})
 			return []string{"stopped"}, err
 		})
 	} else {
 		run.do("ContinuousMove", func() ([]string, error) {
-			_, err := ptz.ContinuousMove(ctx, session, ptz.ContinuousMoveRequest{ProfileToken: token, Velocity: speed})
+			_, err := ptz.ContinuousMove(ctx, c, ptz.ContinuousMoveRequest{ProfileToken: token, Velocity: speed})
 			return []string{req.Command}, err
 		})
 	}
@@ -589,13 +632,18 @@ func (a *app) handleEncoder(w http.ResponseWriter, r *http.Request) {
 		a.write(w, http.StatusConflict, &response{Tool: run.view, Error: errNoEncoder.Error(), Step: "SetVideoEncoderConfiguration"}, run.password)
 		return
 	}
+	c, err := a.via(session, profile.Service)
+	if err != nil {
+		a.write(w, http.StatusConflict, &response{Tool: run.view, Error: err.Error(), Step: "SetVideoEncoderConfiguration"}, run.password)
+		return
+	}
 	encToken := schema.ReferenceToken(detail.VideoEncoder)
 	set := false
 	if profile.Service == onvif.NamespaceMedia2 {
 		var current schema.VideoEncoder2Configuration
 		found := false
 		if run.do("GetVideoEncoderConfigurations", func() ([]string, error) {
-			resp, err := media2.GetVideoEncoderConfigurations(ctx, session, media2.GetConfiguration{ConfigurationToken: encToken})
+			resp, err := media2.GetVideoEncoderConfigurations(ctx, c, media2.GetConfiguration{ConfigurationToken: encToken})
 			if err != nil {
 				return nil, err
 			}
@@ -611,14 +659,14 @@ func (a *app) handleEncoder(w http.ResponseWriter, r *http.Request) {
 		}) {
 			applyEncoder2(&current, req)
 			set = run.do("SetVideoEncoderConfiguration", func() ([]string, error) {
-				_, err := media2.SetVideoEncoderConfiguration(ctx, session, media2.SetVideoEncoderConfigurationRequest{Configuration: current})
+				_, err := media2.SetVideoEncoderConfiguration(ctx, c, media2.SetVideoEncoderConfigurationRequest{Configuration: current})
 				return []string{encoder2Line(current)}, err
 			})
 		}
 	} else {
 		var current schema.VideoEncoderConfiguration
 		if run.do("GetVideoEncoderConfiguration", func() ([]string, error) {
-			resp, err := media.GetVideoEncoderConfiguration(ctx, session, media.GetVideoEncoderConfigurationRequest{ConfigurationToken: encToken})
+			resp, err := media.GetVideoEncoderConfiguration(ctx, c, media.GetVideoEncoderConfigurationRequest{ConfigurationToken: encToken})
 			if err != nil {
 				return nil, err
 			}
@@ -628,7 +676,7 @@ func (a *app) handleEncoder(w http.ResponseWriter, r *http.Request) {
 			current.Token = encToken
 			applyEncoder(&current, req)
 			set = run.do("SetVideoEncoderConfiguration", func() ([]string, error) {
-				_, err := media.SetVideoEncoderConfiguration(ctx, session, media.SetVideoEncoderConfigurationRequest{Configuration: current, ForcePersistence: true})
+				_, err := media.SetVideoEncoderConfiguration(ctx, c, media.SetVideoEncoderConfigurationRequest{Configuration: current, ForcePersistence: true})
 				return []string{encoderLine(current)}, err
 			})
 		}
@@ -708,9 +756,9 @@ func (a *app) handleCreateProfile(w http.ResponseWriter, r *http.Request) {
 	service := a.profileService(req.Service)
 	run := a.newRun("profiles")
 	run.view.Service = service
-	if !a.bound(service) {
-		err := "the " + serviceName(service) + " service is not bound on this camera"
-		a.write(w, http.StatusConflict, &response{Tool: run.view, Error: err, Step: "CreateProfile"}, run.password)
+	c, err := a.via(session, service)
+	if err != nil {
+		a.write(w, http.StatusConflict, &response{Tool: run.view, Error: err.Error(), Step: "CreateProfile"}, run.password)
 		return
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), callTimeout)
@@ -718,13 +766,13 @@ func (a *app) handleCreateProfile(w http.ResponseWriter, r *http.Request) {
 	var created string
 	ok := run.do("CreateProfile", func() ([]string, error) {
 		if service == onvif.NamespaceMedia2 {
-			resp, err := media2.CreateProfile(ctx, session, media2.CreateProfileRequest{Name: schema.Name(name)})
+			resp, err := media2.CreateProfile(ctx, c, media2.CreateProfileRequest{Name: schema.Name(name)})
 			if err != nil {
 				return nil, err
 			}
 			created = string(resp.Token)
 		} else {
-			resp, err := media.CreateProfile(ctx, session, media.CreateProfileRequest{Name: schema.Name(name)})
+			resp, err := media.CreateProfile(ctx, c, media.CreateProfileRequest{Name: schema.Name(name)})
 			if err != nil {
 				return nil, err
 			}
@@ -769,14 +817,19 @@ func (a *app) handleDeleteProfile(w http.ResponseWriter, r *http.Request) {
 	run := a.newRun("profiles")
 	run.view.Service = profile.Service
 	run.view.Profile = profile.Token
+	c, err := a.via(session, profile.Service)
+	if err != nil {
+		a.write(w, http.StatusConflict, &response{Tool: run.view, Error: err.Error(), Step: "DeleteProfile"}, run.password)
+		return
+	}
 	ctx, cancel := context.WithTimeout(r.Context(), callTimeout)
 	defer cancel()
 	ok := run.do("DeleteProfile", func() ([]string, error) {
 		var err error
 		if profile.Service == onvif.NamespaceMedia2 {
-			_, err = media2.DeleteProfile(ctx, session, media2.DeleteProfileRequest{Token: schema.ReferenceToken(profile.Token)})
+			_, err = media2.DeleteProfile(ctx, c, media2.DeleteProfileRequest{Token: schema.ReferenceToken(profile.Token)})
 		} else {
-			_, err = media.DeleteProfile(ctx, session, media.DeleteProfileRequest{ProfileToken: schema.ReferenceToken(profile.Token)})
+			_, err = media.DeleteProfile(ctx, c, media.DeleteProfileRequest{ProfileToken: schema.ReferenceToken(profile.Token)})
 		}
 		return []string{"deleted " + profile.Token}, err
 	})
@@ -852,10 +905,14 @@ func (a *app) profileDetail(ctx context.Context, session *onvif.Session, run *to
 	if d, ok := a.cachedDetail(p); ok {
 		return d, nil
 	}
+	c, err := a.via(session, p.Service)
+	if err != nil {
+		return profileDetail{}, err
+	}
 	found := map[string]profileDetail{}
 	ok := run.do("GetProfiles", func() ([]string, error) {
 		if p.Service == onvif.NamespaceMedia2 {
-			resp, err := media2.GetProfiles(ctx, session, media2.GetProfilesRequest{Type: []string{"All"}})
+			resp, err := media2.GetProfiles(ctx, c, media2.GetProfilesRequest{Type: []string{"All"}})
 			if err != nil {
 				return nil, err
 			}
@@ -869,7 +926,7 @@ func (a *app) profileDetail(ctx context.Context, session *onvif.Session, run *to
 				}
 			}
 		} else {
-			resp, err := media.GetProfiles(ctx, session, media.GetProfilesRequest{})
+			resp, err := media.GetProfiles(ctx, c, media.GetProfilesRequest{})
 			if err != nil {
 				return nil, err
 			}
@@ -915,6 +972,12 @@ func serviceName(namespace string) string {
 		return "imaging"
 	case namespacePTZ:
 		return "PTZ"
+	case namespaceDevice:
+		return "device"
+	case namespaceDeviceIO:
+		return "device I/O"
+	case namespaceEvents:
+		return "event"
 	}
 	return namespace
 }
