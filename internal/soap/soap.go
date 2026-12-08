@@ -23,6 +23,11 @@
 // accepted. Infinity is not a time. An empty or malformed value is a
 // field issue and leaves the field empty.
 //
+// xs:anySimpleType and xsd:anySimpleType are stored like xs:string. When
+// the Go field is a string, the raw lexical value is kept. It is not a
+// field issue, and the attribute is not skipped. A non-string field is an
+// error that names the schema type.
+//
 // A scalar field tagged Value is the character data of its parent element.
 // wsa:Address and wsnt:Topic are written that way. Attributes on the same
 // element still decode. A child element named Value is not required.
