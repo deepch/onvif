@@ -85,6 +85,48 @@ enum WindowSize {
     }
 }
 
+/// Theme maps the page's theme choice to the window appearance. System
+/// leaves the appearance to macOS; Light and Dark fix it. The last choice is
+/// kept in the app's defaults so the window opens in it before the page loads.
+enum Theme {
+    static let defaultsKey = "ONVIFTheme"
+    static let messageName = "onvifTheme"
+
+    static func appearance(for choice: String) -> NSAppearance? {
+        switch choice {
+        case "light": return NSAppearance(named: .aqua)
+        case "dark": return NSAppearance(named: .darkAqua)
+        default: return nil
+        }
+    }
+
+    static func apply(_ choice: String) {
+        let known = ["system", "light", "dark"].contains(choice) ? choice : "system"
+        NSApp.appearance = appearance(for: known)
+        UserDefaults.standard.set(known, forKey: defaultsKey)
+    }
+
+    static func restore() {
+        apply(UserDefaults.standard.string(forKey: defaultsKey) ?? "system")
+    }
+}
+
+/// ThemeMessages receives the page's theme choice. It holds the delegate
+/// weakly because the content controller keeps its handlers alive.
+final class ThemeMessages: NSObject, WKScriptMessageHandler {
+    weak var delegate: AppDelegate?
+
+    init(_ delegate: AppDelegate) { self.delegate = delegate }
+
+    func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard let d = delegate, let choice = message.body as? String else { return }
+        // Only the local page may change the window.
+        let origin = message.frameInfo.securityOrigin
+        guard origin.host == d.addr.host, origin.port == Int(d.addr.port) else { return }
+        Theme.apply(choice)
+    }
+}
+
 final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDelegate {
     let addr = Address.fromArguments(CommandLine.arguments)
     var window: NSWindow!
@@ -94,6 +136,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
 
     func applicationDidFinishLaunching(_ note: Notification) {
         buildMenu()
+        Theme.restore()
         buildWindow()
         handleSignals()
         NSApp.activate(ignoringOtherApps: true)
@@ -198,6 +241,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     func buildWindow() {
         let config = WKWebViewConfiguration()
         config.mediaTypesRequiringUserActionForPlayback = []
+        config.userContentController.add(ThemeMessages(self), name: Theme.messageName)
         web = WKWebView(frame: .zero, configuration: config)
         web.navigationDelegate = self
         web.uiDelegate = self
