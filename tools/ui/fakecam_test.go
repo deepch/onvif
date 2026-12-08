@@ -37,6 +37,8 @@ type fakeCam struct {
 	// paths records the URL path each operation was posted to.
 	paths map[string][]string
 	pulls int
+	// notification, when set, replaces the message of the first pull.
+	notification string
 	// hold, when set, keeps each PullMessages open until it is closed,
 	// like a camera that waits the whole long-poll timeout. held counts
 	// the pulls waiting on it.
@@ -346,7 +348,9 @@ func (c *fakeCam) answer(op string, body []byte) (string, bool) {
 	case "PullMessages":
 		c.pulls++
 		msg := ""
-		if c.pulls == 1 {
+		if c.pulls == 1 && c.notification != "" {
+			msg = c.notification
+		} else if c.pulls == 1 {
 			msg = `<wsnt:NotificationMessage><wsnt:Topic Dialect="http://www.onvif.org/ver10/tev/topicExpression/ConcreteSet">tns1:VideoSource/MotionAlarm</wsnt:Topic><wsnt:Message><tt:Message UtcTime="2026-01-02T01:02:04Z" PropertyOperation="Changed"><tt:Data><tt:SimpleItem Name="State" Value="true"/></tt:Data></tt:Message></wsnt:Message></wsnt:NotificationMessage>`
 		}
 		return `<tev:PullMessagesResponse><tev:CurrentTime>2026-01-02T01:02:04Z</tev:CurrentTime><tev:TerminationTime>2026-01-02T02:02:04Z</tev:TerminationTime>` + msg + `</tev:PullMessagesResponse>`, true

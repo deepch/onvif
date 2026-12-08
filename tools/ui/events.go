@@ -30,11 +30,28 @@ const (
 
 // eventItem is one notification as the pane shows it.
 type eventItem struct {
+	// ID tells the page which row stays open while the list updates.
+	ID    uint64 `json:"id"`
 	Topic string `json:"topic"`
 	Time  string `json:"time"`
-	// Device is true when Time is the camera clock from the pull answer.
-	// Otherwise it is the time this program received the message.
+	// Device is true when Time is a camera clock: the tt:Message UtcTime,
+	// or the pull answer time when the message has none. Otherwise it is
+	// the time this program received the message.
 	Device bool `json:"device,omitempty"`
+	// Operation is the PropertyOperation the camera sent, if any.
+	Operation string      `json:"operation,omitempty"`
+	Source    []eventPair `json:"source,omitempty"`
+	Key       []eventPair `json:"key,omitempty"`
+	Data      []eventPair `json:"data,omitempty"`
+	// Raw is the NotificationMessage XML with passwords and RTSP
+	// userinfo redacted.
+	Raw string `json:"raw,omitempty"`
+}
+
+// eventPair is one Source, Key, or Data item.
+type eventPair struct {
+	Name  string `json:"name"`
+	Value string `json:"value"`
 }
 
 // eventSnapshot is what the event stream sends to the page. State is
@@ -68,6 +85,8 @@ type eventHub struct {
 	session  *onvif.Session
 	endpoint string
 	paused   bool
+	// seq numbers the rows across feeds.
+	seq uint64
 
 	retry  time.Duration
 	minGap time.Duration
@@ -213,8 +232,12 @@ func (a *app) pullEvents(ctx context.Context, feed *eventFeed) {
 		}
 		failures = 0
 		if len(res.Messages) > 0 {
-			items := eventItems(res, time.Now())
+			items := eventItems(res, time.Now(), a.currentPassword())
 			h.update(feed, func(s *eventSnapshot) {
+				for i := len(items) - 1; i >= 0; i-- {
+					h.seq++
+					items[i].ID = h.seq
+				}
 				s.State = "live"
 				s.Error = ""
 				s.Gap = s.Gap || res.Gap
@@ -258,25 +281,61 @@ func wait(ctx context.Context, d time.Duration) {
 	}
 }
 
-// eventItems turns one pull into pane rows, newest first. The library
-// does not decode the tt:Message body, so the time is the camera clock
-// of the pull answer when it has one.
-func eventItems(res onvif.PullResult, received time.Time) []eventItem {
+// eventItems turns one pull into pane rows, newest first. A message
+// without its own UtcTime takes the camera clock of the pull answer when
+// there is one. Raw XML and item values are redacted with password.
+func eventItems(res onvif.PullResult, received time.Time, password string) []eventItem {
 	when := received.UTC()
 	device := false
 	if !res.CurrentTime.IsZero() {
 		when = res.CurrentTime.UTC()
 		device = true
 	}
-	items := make([]eventItem, 0, len(res.Messages))
-	for i := len(res.Messages) - 1; i >= 0; i-- {
-		topic := strings.Join(strings.Fields(res.Messages[i].Topic.Value), " ")
+	notes := res.Notifications
+	if len(notes) == 0 {
+		for _, m := range res.Messages {
+			notes = append(notes, onvif.Notification{Topic: m.Topic.Value})
+		}
+	}
+	var secrets []string
+	if password != "" {
+		secrets = []string{password}
+	}
+	items := make([]eventItem, 0, len(notes))
+	for i := len(notes) - 1; i >= 0; i-- {
+		n := notes[i]
+		topic := strings.Join(strings.Fields(n.Topic), " ")
 		if topic == "" {
 			topic = "(no topic)"
 		}
-		items = append(items, eventItem{Topic: topic, Time: when.Format(time.RFC3339), Device: device})
+		item := eventItem{
+			Topic:     redactXML(topic, secrets),
+			Time:      when.Format(time.RFC3339),
+			Device:    device,
+			Operation: n.PropertyOperation,
+			Source:    eventPairs(n.Source, secrets),
+			Key:       eventPairs(n.Key, secrets),
+			Data:      eventPairs(n.Data, secrets),
+			Raw:       redactXML(n.Raw, secrets),
+		}
+		if !n.Time.IsZero() {
+			item.Time = n.Time.UTC().Format(time.RFC3339Nano)
+			item.Device = true
+		}
+		items = append(items, item)
 	}
 	return items
+}
+
+func eventPairs(in []onvif.EventItem, secrets []string) []eventPair {
+	if len(in) == 0 {
+		return nil
+	}
+	out := make([]eventPair, len(in))
+	for i, it := range in {
+		out[i] = eventPair{Name: redactXML(it.Name, secrets), Value: redactXML(it.Value, secrets)}
+	}
+	return out
 }
 
 // stopEvents ends the pull goroutine and unsubscribes the pull point.

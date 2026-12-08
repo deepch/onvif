@@ -244,3 +244,22 @@ func TestSplitAction(t *testing.T) {
 		t.Fatal("bare name accepted")
 	}
 }
+
+func TestCallPassesResponseBody(t *testing.T) {
+	const reply = `<s:Envelope xmlns:s="http://www.w3.org/2003/05/soap-envelope">` +
+		`<s:Body><GetServicesResponse><Value>true</Value></GetServicesResponse></s:Body></s:Envelope>`
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/soap+xml")
+		_, _ = io.WriteString(w, reply)
+	}))
+	defer srv.Close()
+	var got string
+	ctx := soap.WithResponseBody(context.Background(), func(b []byte) { got = string(b) })
+	var resp sampleResponse
+	if err := (&soap.Transport{}).Call(ctx, srv.URL, sampleAction, &sampleRequest{}, &resp); err != nil {
+		t.Fatal(err)
+	}
+	if got != reply || !resp.Value {
+		t.Fatalf("body = %q, value = %v", got, resp.Value)
+	}
+}

@@ -1144,6 +1144,9 @@
   // Events arrive as server-sent snapshots. The server pulls the camera
   // on its own goroutine, so the page never waits on the long poll.
   var lastEvents = null;
+  // Rows stay open across snapshots by event id.
+  var eventOpen = {};
+  var eventRawOpen = {};
   var eventWords = {
     off: ["idle", "Off"],
     subscribing: ["busy", "Subscribing…"],
@@ -1188,22 +1191,145 @@
       list.appendChild(none);
       return;
     }
+    var kept = {};
     items.forEach(function (item, index) {
-      var row = document.createElement("li");
-      if (index === 0) row.className = "event-new";
-      var when = document.createElement("time");
-      when.className = "event-time";
-      when.dateTime = item.time;
-      when.textContent = clock(item.time);
-      when.title = item.time + (item.device ? " (camera clock)" : " (received)");
-      var topic = document.createElement("span");
-      topic.className = "event-topic";
-      topic.textContent = shortTopic(item.topic);
-      topic.title = item.topic;
-      row.appendChild(when);
-      row.appendChild(topic);
-      list.appendChild(row);
+      kept[item.id] = true;
+      list.appendChild(eventRow(item, index === 0));
     });
+    Object.keys(eventOpen).forEach(function (id) { if (!kept[id]) delete eventOpen[id]; });
+    Object.keys(eventRawOpen).forEach(function (id) { if (!kept[id]) delete eventRawOpen[id]; });
+  }
+
+  function eventGroups(item) {
+    return [["Source", item.source], ["Key", item.key], ["Data", item.data]];
+  }
+
+  // eventSummary is the collapsed line: Data first, then Source and Key,
+  // at most three values.
+  function eventSummary(item) {
+    var parts = [];
+    [item.data, item.source, item.key].forEach(function (group) {
+      (group || []).forEach(function (pair) { parts.push(pair.name + "=" + pair.value); });
+    });
+    var shown = parts.slice(0, 3).map(function (part) {
+      return part.length > 60 ? part.slice(0, 59) + "…" : part;
+    });
+    if (parts.length > 3) shown.push("+" + (parts.length - 3) + " more");
+    if (item.operation) shown.unshift(item.operation);
+    return shown.join(" · ");
+  }
+
+  function eventButton(label, pressed, onClick) {
+    var button = document.createElement("button");
+    button.type = "button";
+    button.className = "quiet sm";
+    button.textContent = label;
+    button.setAttribute("aria-expanded", pressed ? "true" : "false");
+    button.addEventListener("click", onClick);
+    return button;
+  }
+
+  function eventRow(item, newest) {
+    var row = document.createElement("li");
+    if (newest) row.className = "event-new";
+    var when = document.createElement("time");
+    when.className = "event-time";
+    when.dateTime = item.time;
+    when.textContent = clock(item.time);
+    when.title = item.time + (item.device ? " (camera clock)" : " (received)");
+    var topic = document.createElement("span");
+    topic.className = "event-topic";
+    topic.textContent = shortTopic(item.topic);
+    topic.title = item.topic;
+    row.appendChild(when);
+    row.appendChild(topic);
+    var summary = eventSummary(item);
+    if (summary) {
+      var line = document.createElement("span");
+      line.className = "sub event-summary";
+      line.style.overflowWrap = "anywhere";
+      line.textContent = summary;
+      row.appendChild(line);
+    }
+    var hasItems = eventGroups(item).some(function (g) { return g[1] && g[1].length; }) || !!item.operation;
+    var open = !!eventOpen[item.id];
+    var rawOpen = !!eventRawOpen[item.id];
+    var actions = document.createElement("div");
+    actions.className = "event-actions";
+    actions.style.cssText = "display:flex;gap:6px;margin-top:4px";
+    if (hasItems) {
+      actions.appendChild(eventButton(open ? "Less" : "More", open, function () {
+        eventOpen[item.id] = !open;
+        renderEvents(lastEvents);
+      }));
+    }
+    if (item.raw) {
+      var rawButton = eventButton("XML", rawOpen, function () {
+        eventRawOpen[item.id] = !rawOpen;
+        renderEvents(lastEvents);
+      });
+      rawButton.title = "Raw XML of this notification";
+      actions.appendChild(rawButton);
+    }
+    if (actions.childNodes.length) row.appendChild(actions);
+    if (open && hasItems) {
+      var detail = document.createElement("div");
+      detail.className = "detail-log event-items";
+      if (item.operation) {
+        var op = document.createElement("div");
+        op.textContent = "PropertyOperation: " + item.operation;
+        detail.appendChild(op);
+      }
+      detail.appendChild(eventTimeLine(item));
+      eventGroups(item).forEach(function (group) {
+        (group[1] || []).forEach(function (pair) {
+          var lineEl = document.createElement("div");
+          lineEl.textContent = group[0] + "  " + pair.name + " = " + pair.value;
+          detail.appendChild(lineEl);
+        });
+      });
+      row.appendChild(detail);
+    }
+    if (rawOpen && item.raw) {
+      var pre = document.createElement("pre");
+      pre.className = "debug-log event-raw";
+      pre.textContent = item.raw;
+      var note = document.createElement("span");
+      note.className = "sub";
+      var copy = eventButton("Copy XML", false, function () { copyText(pre, note); });
+      copy.removeAttribute("aria-expanded");
+      var bar = document.createElement("div");
+      bar.style.cssText = "display:flex;gap:6px;align-items:center;margin-top:4px";
+      bar.appendChild(copy);
+      bar.appendChild(note);
+      row.appendChild(pre);
+      row.appendChild(bar);
+    }
+    return row;
+  }
+
+  function eventTimeLine(item) {
+    var line = document.createElement("div");
+    line.textContent = "Time: " + item.time + (item.device ? " (camera clock)" : " (received)");
+    return line;
+  }
+
+  // copyText copies the text of pre and says so in note. Without the
+  // clipboard API it selects the text for the person to copy.
+  async function copyText(pre, note) {
+    try {
+      await navigator.clipboard.writeText(pre.textContent);
+      note.textContent = "Copied.";
+    } catch (err) {
+      var range = document.createRange();
+      range.selectNodeContents(pre);
+      var sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(range);
+      var ok = false;
+      try { ok = document.execCommand("copy"); } catch (copyErr) { ok = false; }
+      note.textContent = ok ? "Copied." : "Selected. Press Ctrl+C or Cmd+C to copy.";
+    }
   }
 
   if (window.EventSource) {
