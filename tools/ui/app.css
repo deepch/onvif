@@ -893,6 +893,12 @@ button.quiet.danger { color: var(--err); }
 
 .ptz-live .ptz-pad { margin-top: 0; }
 
+.ptz-pad button { touch-action: none; user-select: none; }
+
+.ptz-note { margin: 0; max-width: 260px; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+.ptz-note[data-tone="ok"] { color: var(--ok); }
+.ptz-note[data-tone="bad"] { color: var(--err); }
+
 .ptz-pad [data-move="up"] { grid-area: up; }
 .ptz-pad [data-move="left"] { grid-area: left; }
 .ptz-pad [data-move="stop"] { grid-area: stop; }

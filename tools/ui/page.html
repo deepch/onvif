@@ -736,11 +736,72 @@
     stageNote(message, true);
   }
 
+  // The picture is kept at the live edge. The first fMP4 fragment rarely
+  // starts at time 0, and a video element whose playhead sits before the
+  // buffered range shows one frame and never moves. The buffer behind the
+  // playhead is trimmed, so a long session does not fill the browser
+  // quota and close the stream.
+  var LIVE_LAG_MAX = 3;
+  var LIVE_LAG_SEEK = 0.5;
+  var BUFFER_KEEP = 20;
+  var BUFFER_TRIM_AT = 60;
+
+  // trimBuffer removes old media behind the playhead. It returns true when
+  // a remove started, and drain runs again when it ends.
+  function trimBuffer(keep) {
+    if (!sourceBuffer || sourceBuffer.updating) return false;
+    var video = document.getElementById("video");
+    var buffered = sourceBuffer.buffered;
+    if (!buffered.length) return false;
+    var start = buffered.start(0);
+    var cut = video.currentTime - keep;
+    if (cut - start < 1) return false;
+    try {
+      sourceBuffer.remove(start, cut);
+      return true;
+    } catch (err) {
+      return false;
+    }
+  }
+
+  // keepLive seeks to the live edge when the playhead is outside the
+  // buffered media or too far behind it.
+  function keepLive() {
+    if (!sourceBuffer || sourceBuffer.updating) return;
+    var video = document.getElementById("video");
+    var buffered = sourceBuffer.buffered;
+    if (!buffered.length) return;
+    var end = buffered.end(buffered.length - 1);
+    var start = buffered.start(buffered.length - 1);
+    var t = video.currentTime;
+    if (t < start || t > end || end - t > LIVE_LAG_MAX) {
+      try { video.currentTime = Math.max(start, end - LIVE_LAG_SEEK); } catch (err) { /* not seekable yet */ }
+    }
+    if (video.paused) {
+      var resumed = video.play();
+      if (resumed && resumed.catch) resumed.catch(function () { /* user can press play on the video */ });
+    }
+  }
+
+  function bufferUpdated() {
+    var buffered = sourceBuffer ? sourceBuffer.buffered : null;
+    var video = document.getElementById("video");
+    if (buffered && buffered.length && video.currentTime - buffered.start(0) > BUFFER_TRIM_AT && trimBuffer(BUFFER_KEEP)) return;
+    keepLive();
+    drain();
+  }
+
   function drain() {
     if (!sourceBuffer || sourceBuffer.updating || queue.length === 0) return;
+    var chunk = queue.shift();
     try {
-      sourceBuffer.appendBuffer(queue.shift());
+      sourceBuffer.appendBuffer(chunk);
     } catch (err) {
+      if (err && err.name === "QuotaExceededError") {
+        // Free old media and append this chunk again after the remove.
+        queue.unshift(chunk);
+        if (trimBuffer(2)) return;
+      }
       stopSocket();
       playFailed("Browser buffer failed: " + err.message);
     }
@@ -762,7 +823,7 @@
       try {
         sourceBuffer = mediaSource.addSourceBuffer('video/mp4; codecs="' + codec + '"');
         sourceBuffer.mode = "segments";
-        sourceBuffer.addEventListener("updateend", drain);
+        sourceBuffer.addEventListener("updateend", bufferUpdated);
         drain();
         setPlay("playing");
         var playPromise = video.play();
@@ -1076,6 +1137,12 @@
     label.textContent = "PTZ";
     box.appendChild(label);
     box.appendChild(pad);
+    var note = document.createElement("p");
+    note.className = "ptz-note";
+    note.id = "ptz-note";
+    note.setAttribute("role", "status");
+    note.hidden = true;
+    box.appendChild(note);
     slot.appendChild(box);
   }
 
@@ -1618,21 +1685,88 @@
     });
   }
 
+  // The pad is press and hold. Pressing a direction sends ContinuousMove
+  // and releasing it sends Stop. Requests are sent one after another, so a
+  // Stop never reaches the camera before the move it ends. The answer is
+  // shown under the pad, beside the picture.
+  var ptzChain = Promise.resolve();
+  var ptzHeld = "";
+
+  function ptzNote(message, tone) {
+    var note = el("ptz-note");
+    if (!note) return;
+    note.textContent = message || "";
+    note.dataset.tone = tone || "idle";
+    note.hidden = !message;
+  }
+
+  async function sendPTZ(command, label) {
+    var profile = selectedProfile();
+    if (!connected || !profile) {
+      ptzNote(connected ? "Pick a profile first." : "Connect a camera first.", "bad");
+      return;
+    }
+    try {
+      var data = await post("/api/ptz", { token: profile.token, service: profile.service, command: command });
+      var items = (data.tool && data.tool.items) || [];
+      var item = items[items.length - 1] || {};
+      if (item.error) ptzNote(item.operation + " failed: " + item.error, "bad");
+      else ptzNote(label + ": sent", "ok");
+      if (data.unauthorized) showStageLogin("PTZ was refused.");
+    } catch (err) {
+      ptzNote(failure("PTZ " + label, err), "bad");
+      if (err.unauthorized) showStageLogin("PTZ was refused.");
+    }
+  }
+
+  function queuePTZ(command, label) {
+    ptzChain = ptzChain.then(function () { return sendPTZ(command, label); });
+    return ptzChain;
+  }
+
+  function ptzPress(command, label) {
+    if (ptzHeld) return;
+    ptzHeld = command;
+    queuePTZ(command, label);
+  }
+
+  function ptzRelease() {
+    if (!ptzHeld) return;
+    ptzHeld = "";
+    queuePTZ("stop", "Stop");
+  }
+
   function wirePTZ() {
     Array.prototype.forEach.call(document.querySelectorAll("[data-move]"), function (button) {
-      button.addEventListener("click", async function () {
-        var profile = toolProfile("ptz");
-        if (!profile) return;
-        var command = button.dataset.move;
-        try {
-          var data = await post("/api/ptz", { token: profile.token, service: profile.service, command: command });
-          var item = (data.tool.items || [])[0] || {};
-          setToolNote(item.error ? item.operation + " " + command + " failed: " + item.error : button.textContent + ": OK", item.error ? "bad" : "ok");
-          if (data.unauthorized) showStageLogin("PTZ was refused.");
-        } catch (err) {
-          toolFailed("", "PTZ " + command, err);
-        }
+      var command = button.dataset.move;
+      var label = button.textContent;
+      if (command === "stop") {
+        button.addEventListener("click", function () {
+          ptzHeld = "";
+          queuePTZ("stop", "Stop");
+        });
+        return;
+      }
+      button.addEventListener("pointerdown", function (event) {
+        if (event.button !== 0) return;
+        event.preventDefault();
+        try { button.setPointerCapture(event.pointerId); } catch (err) { /* capture is optional */ }
+        ptzPress(command, label);
       });
+      button.addEventListener("pointerup", ptzRelease);
+      button.addEventListener("pointercancel", ptzRelease);
+      button.addEventListener("lostpointercapture", ptzRelease);
+      button.addEventListener("keydown", function (event) {
+        if (event.repeat || (event.key !== "Enter" && event.key !== " ")) return;
+        event.preventDefault();
+        ptzPress(command, label);
+      });
+      button.addEventListener("keyup", function (event) {
+        if (event.key !== "Enter" && event.key !== " ") return;
+        event.preventDefault();
+        ptzRelease();
+      });
+      button.addEventListener("blur", ptzRelease);
     });
   }
 

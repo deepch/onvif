@@ -59,8 +59,10 @@ var ErrNotAuthorized = errors.New("auth: not authorized")
 
 // Client authenticates requests to one device.
 //
-// A Client is safe for concurrent use. Do serializes attempts so the
-// remembered mode and the digest nonce counter stay consistent.
+// A Client is safe for concurrent use. The lock covers the remembered
+// mode, the digest challenge and its nonce counter, and the clock, but
+// never an HTTP exchange. A slow call, such as a PullMessages long poll,
+// does not hold up other calls to the same device.
 type Client struct {
 	username string
 	password string
@@ -181,10 +183,11 @@ func (c *Client) Do(ctx context.Context, client *http.Client, req *http.Request)
 	}
 
 	c.mu.Lock()
-	defer c.mu.Unlock()
+	modes := c.modes()
+	c.mu.Unlock()
 
 	var last *http.Response
-	for _, mode := range c.modes() {
+	for _, mode := range modes {
 		resp, dec, err := c.attempt(ctx, client, req, body, mode)
 		if err != nil {
 			if last != nil && last.Body != nil {
@@ -198,9 +201,11 @@ func (c *Client) Do(ctx context.Context, client *http.Client, req *http.Request)
 		last = resp
 		switch dec {
 		case decisionSuccess:
+			c.mu.Lock()
 			if c.mode == ModeAuto || c.mode == "" {
 				c.remembered = mode
 			}
+			c.mu.Unlock()
 			return resp, nil
 		case decisionStop:
 			return resp, nil
@@ -241,7 +246,9 @@ func (c *Client) attempt(ctx context.Context, client *http.Client, req *http.Req
 }
 
 func (c *Client) attemptSOAP(ctx context.Context, client *http.Client, req *http.Request, body []byte, digest bool) (*http.Response, decision, error) {
+	c.mu.Lock()
 	secured, err := c.secureBody(body, digest)
+	c.mu.Unlock()
 	if err != nil {
 		return nil, decisionStop, err
 	}
@@ -249,7 +256,9 @@ func (c *Client) attemptSOAP(ctx context.Context, client *http.Client, req *http
 	if err != nil {
 		return nil, decisionStop, err
 	}
+	c.mu.Lock()
 	c.noteChallenge(resp)
+	c.mu.Unlock()
 	return resp, decide(resp.StatusCode, respBody), nil
 }
 
@@ -262,7 +271,10 @@ func (c *Client) attemptBasic(ctx context.Context, client *http.Client, req *htt
 }
 
 func (c *Client) attemptDigest(ctx context.Context, client *http.Client, req *http.Request, body []byte) (*http.Response, decision, error) {
-	if c.digest == nil {
+	c.mu.Lock()
+	known := c.digest != nil
+	c.mu.Unlock()
+	if !known {
 		resp, respBody, err := c.send(ctx, client, req, body, "")
 		if err != nil {
 			return nil, decisionStop, err
@@ -274,14 +286,18 @@ func (c *Client) attemptDigest(ctx context.Context, client *http.Client, req *ht
 		if ch == nil {
 			return resp, decisionNext, nil
 		}
+		c.mu.Lock()
 		c.keepChallenge(ch)
+		c.mu.Unlock()
 		resp.Body.Close()
 	}
 	return c.sendDigest(ctx, client, req, body, false)
 }
 
 func (c *Client) sendDigest(ctx context.Context, client *http.Client, req *http.Request, body []byte, retried bool) (*http.Response, decision, error) {
+	c.mu.Lock()
 	header, err := c.digestHeader(req)
+	c.mu.Unlock()
 	if err != nil {
 		return nil, decisionStop, err
 	}
@@ -291,7 +307,9 @@ func (c *Client) sendDigest(ctx context.Context, client *http.Client, req *http.
 	}
 	if !retried && resp.StatusCode == http.StatusUnauthorized {
 		if next := chooseChallenge(resp.Header); next != nil && next.stale {
+			c.mu.Lock()
 			c.keepChallenge(next)
+			c.mu.Unlock()
 			resp.Body.Close()
 			return c.sendDigest(ctx, client, req, body, true)
 		}

@@ -9,6 +9,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/deepch/onvif"
 	"github.com/deepch/onvif/schema"
@@ -32,9 +33,12 @@ const toolLineLimit = 60
 // ptzSpeed is the velocity a move button sends, as a fraction of full speed.
 const ptzSpeed = 0.5
 
+// ptzTimeout bounds one move or stop. A pad press should answer quickly
+// or say why it did not.
+const ptzTimeout = 10 * time.Second
+
 var (
 	errNoProfile      = errors.New("pick a profile first")
-	errNoDetails      = errors.New("profile details are not loaded; press Read PTZ first")
 	errNoPTZ          = errors.New("this profile has no PTZ configuration")
 	errNoEncoder      = errors.New("this profile has no video encoder configuration")
 	errNoVideoSource  = errors.New("this profile has no video source configuration")
@@ -131,6 +135,9 @@ type toolRun struct {
 	a        *app
 	password string
 	view     *toolView
+	// direct skips opMu. PTZ moves use it, so a pad press is sent at
+	// once and never waits for a utility read that is still running.
+	direct bool
 }
 
 func (a *app) newRun(group string) *toolRun {
@@ -141,7 +148,11 @@ func (a *app) newRun(group string) *toolRun {
 // with the next call.
 func (r *toolRun) do(operation string, fn func() ([]string, error)) bool {
 	var lines []string
-	err := r.a.callResult(operation, r.password, func() (string, error) {
+	call := r.a.callResult
+	if r.direct {
+		call = r.a.directResult
+	}
+	err := call(operation, r.password, func() (string, error) {
 		got, err := fn()
 		if err != nil {
 			return "", err
@@ -515,8 +526,11 @@ func (a *app) readPTZ(ctx context.Context, session *onvif.Session, run *toolRun,
 	})
 }
 
-// handlePTZ sends ContinuousMove or Stop. It reads only the cached
-// profile list and details, so it never sends GetProfiles.
+// handlePTZ sends ContinuousMove or Stop for a pad press. The profile
+// comes from the cached list. When its configuration tokens are not
+// cached yet, one GetProfiles reads them first, so the first press moves
+// the camera without a separate PTZ read. A refused press is written to
+// the call log, so it is never silent.
 func (a *app) handlePTZ(w http.ResponseWriter, r *http.Request) {
 	var req ptzRequest
 	if err := decodeJSON(w, r, &req); err != nil {
@@ -533,10 +547,17 @@ func (a *app) handlePTZ(w http.ResponseWriter, r *http.Request) {
 		a.write(w, http.StatusBadRequest, &response{Error: errUnknownCommand.Error()}, "")
 		return
 	}
+	operation := "ContinuousMove"
+	if stop {
+		operation = "Stop"
+	}
 	run := a.newRun("ptz")
+	run.direct = true
+	start := time.Now()
 	fail := func(err error) {
-		run.view.Error = err.Error()
-		a.write(w, http.StatusConflict, &response{Tool: run.view, Error: err.Error(), Step: "PTZ"}, run.password)
+		a.record(operation, start, err, run.password)
+		run.view.Error = scrub(err.Error(), run.password, "")
+		a.write(w, http.StatusConflict, &response{Tool: run.view, Error: err.Error(), Step: operation, Unauthorized: unauthorized(err)}, run.password)
 	}
 	if !a.bound(namespacePTZ) {
 		fail(errors.New("the PTZ service is not bound on this camera"))
@@ -547,9 +568,11 @@ func (a *app) handlePTZ(w http.ResponseWriter, r *http.Request) {
 		fail(errNoProfile)
 		return
 	}
-	detail, cached := a.cachedDetail(profile)
-	if !cached {
-		fail(errNoDetails)
+	ctx, cancel := context.WithTimeout(r.Context(), ptzTimeout)
+	defer cancel()
+	detail, err := a.profileDetail(ctx, session, run, profile)
+	if err != nil {
+		fail(err)
 		return
 	}
 	if detail.PTZConfig == "" && detail.PTZNode == "" {
@@ -561,8 +584,6 @@ func (a *app) handlePTZ(w http.ResponseWriter, r *http.Request) {
 		fail(err)
 		return
 	}
-	ctx, cancel := context.WithTimeout(r.Context(), callTimeout)
-	defer cancel()
 	token := schema.ReferenceToken(profile.Token)
 	run.view.Profile = profile.Token
 	run.view.PTZ = true
@@ -580,6 +601,9 @@ func (a *app) handlePTZ(w http.ResponseWriter, r *http.Request) {
 	a.write(w, http.StatusOK, &response{Tool: run.view, Unauthorized: run.unauthorized()}, run.password)
 }
 
+// ptzVelocity is the speed of one pad button. The SOAP encoder omits a
+// zero number, so a pan-only move carries x and no y, and a zoom-only
+// move carries no PanTilt. Each button sets only the axis it moves.
 func ptzVelocity(command string) (schema.PTZSpeed, bool, bool) {
 	var v schema.PTZSpeed
 	switch command {

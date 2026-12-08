@@ -37,6 +37,26 @@ type fakeCam struct {
 	// paths records the URL path each operation was posted to.
 	paths map[string][]string
 	pulls int
+	// hold, when set, keeps each PullMessages open until it is closed,
+	// like a camera that waits the whole long-poll timeout. held counts
+	// the pulls waiting on it.
+	hold chan struct{}
+	held int
+}
+
+// holdPulls makes later PullMessages wait until the test ends.
+func (c *fakeCam) holdPulls(t *testing.T) {
+	release := make(chan struct{})
+	c.mu.Lock()
+	c.hold = release
+	c.mu.Unlock()
+	t.Cleanup(func() { close(release) })
+}
+
+func (c *fakeCam) heldPulls() int {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.held
 }
 
 type fakeProfile struct {
@@ -141,7 +161,18 @@ func (c *fakeCam) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	c.paths[op] = append(c.paths[op], r.URL.Path)
 	reason, faulted := c.faults[op]
 	textOnly := c.textOnly
+	hold := c.hold
+	if op == "PullMessages" && hold != nil {
+		c.held++
+	}
 	c.mu.Unlock()
+
+	if op == "PullMessages" && hold != nil {
+		select {
+		case <-hold:
+		case <-r.Context().Done():
+		}
+	}
 
 	if textOnly && op != "GetSystemDateAndTime" && !bytes.Contains(body, []byte("#PasswordText")) {
 		w.WriteHeader(http.StatusUnauthorized)
