@@ -74,11 +74,12 @@
         <p class="login-note" id="login-note" role="status">Used for every camera in the list and the address.</p>
         <button class="quiet login-anyway" type="button" id="login-anyway" hidden>Connect without login</button>
       </form>
-      <p class="lock-note">Password stays in this browser and this process. It is never shown in a URL or the debug log.</p>
+      <p class="lock-note">A login the camera accepts is kept on this computer only and filled in at the next launch. The password is never shown in a URL or the debug log.</p>
     </aside>
     <section class="card" id="card">
       <div class="stagebox">
         <div id="stage" class="stage is-idle">
+          <img class="stage-still" id="stage-still" alt="" hidden>
           <video id="video" playsinline muted></video>
           <span class="badge badge-play" id="play-badge" data-tone="idle">Idle</span>
           <span class="badge badge-audio" title="The RTSP reader skips audio tracks.">Audio off</span>
@@ -280,7 +281,8 @@
     badge.dataset.tone = word[0];
     badge.textContent = word[1];
     setChip("chip-play", word[0], word[1]);
-    stage.className = "stage is-" + (state === "playing" ? "playing" : state === "error" ? "error" : "idle");
+    stage.className = "stage is-" + (state === "playing" ? "playing" : state === "error" ? "error" : "idle") +
+      (stageStill && !stageStill.hidden ? " has-still" : "");
     if (state === "playing") loadPresets();
   }
 
@@ -642,6 +644,7 @@
   var posterURL = "";
   var posterImg = document.getElementById("poster-img");
   var posterRefresh = document.getElementById("poster-refresh");
+  var stageStill = document.getElementById("stage-still");
 
   function setPoster(state, message, label) {
     var box = document.getElementById("poster");
@@ -650,7 +653,13 @@
     empty.textContent = message || "";
     empty.hidden = state === "ok";
     posterImg.hidden = state !== "ok";
-    if (state !== "ok") {
+    // The same still fills the stage until the live picture plays.
+    stageStill.hidden = state !== "ok";
+    stage.classList.toggle("has-still", state === "ok");
+    if (state === "ok") {
+      stageStill.src = posterImg.src;
+    } else {
+      stageStill.removeAttribute("src");
       posterImg.removeAttribute("src");
       if (posterURL) {
         URL.revokeObjectURL(posterURL);
@@ -775,7 +784,7 @@
       }
       showLastError(message);
       setPlay("idle");
-      stage.className = "stage is-error";
+      stage.className = "stage is-error" + (stageStill && !stageStill.hidden ? " has-still" : "");
       stageNote(message, true);
       if (stageLoginWanted) {
         stageLoginWanted = false;
@@ -2121,6 +2130,128 @@
     if (!stageLogin.hidden) return;
     setDrawer(false);
   });
+
+  // On load the page opens a camera without a click when it can, so the
+  // main-profile still shows at once. That is when the login fields are
+  // filled in (the login saved by the server, autofill, or restored form
+  // values), or when this process still holds a session from before a
+  // reload. Empty fields and no session leave the empty state. The page
+  // itself stores nothing in the browser.
+  var AUTO_WAITS = [0, 300, 1000, 2500];
+
+  // restoreSaved fills the last search results and the last login a
+  // camera accepted, as saved by this program on this computer.
+  async function restoreSaved() {
+    var saved = null;
+    try {
+      var res = await fetch("/api/saved");
+      if (res.ok) saved = await res.json();
+    } catch (err) {
+      saved = null;
+    }
+    if (!saved) return null;
+    var cams = saved.cameras || [];
+    if (cams.length && !knownCameras.length) {
+      renderCameras(cams, true);
+      setSearch("ok", (cams.length === 1 ? "1 camera" : cams.length + " cameras") + " from the last search");
+    }
+    if (!username.value && saved.username) username.value = saved.username;
+    if (!password.value && saved.password && username.value === saved.username) {
+      password.value = saved.password;
+    }
+    refreshLoginHint();
+    return saved;
+  }
+  var userActed = false;
+
+  function markActed() { userActed = true; }
+  document.addEventListener("pointerdown", markActed, true);
+  document.addEventListener("keydown", markActed, true);
+
+  function autoTarget(endpoint) {
+    var cam = null;
+    if (endpoint) {
+      cam = knownCameras.filter(function (c) { return c.xaddr === endpoint; })[0] || null;
+      return { xaddr: endpoint, address: endpoint, label: (cam && (cam.name || cam.address)) || endpoint };
+    }
+    if (knownCameras.length) {
+      cam = knownCameras[0];
+      return { xaddr: cam.xaddr || "", address: cam.xaddr || cam.address, label: cam.name || cam.address };
+    }
+    var raw = document.getElementById("address").value.trim();
+    if (raw) return { xaddr: "", address: raw, label: raw };
+    return null;
+  }
+
+  function selectTarget(target) {
+    selectedXaddr = target.xaddr;
+    if (knownCameras.length) paintCameras();
+    setCameraName(target.label);
+  }
+
+  // resumeSession reuses the session this process already holds. It reads
+  // the profiles again, which checks the stored login with the camera, and
+  // takes the still. It does not start playback.
+  async function resumeSession(target) {
+    var gen = ++connectGen;
+    retryAction = function () { connectAddress(target.address, target.label); };
+    lastConnect = { address: target.address, label: target.label };
+    selectTarget(target);
+    setDevice("connecting");
+    setPoster("loading", "Reading profiles…", "Main profile still");
+    stageNote("Opening " + target.label + "…", false);
+    try {
+      var data = await post("/api/profiles", {});
+      if (gen !== connectGen) return;
+      connected = true;
+      text("device-address", data.endpoint || target.address);
+      renderProfiles(data.profiles || []);
+      if (profiles.length) profileSelect.value = "0";
+      showProfile();
+      setDevice("connected");
+      setLive(false);
+      setPlay(profiles.length ? "idle" : "empty");
+      retryAction = play;
+      stageNote(profiles.length ? "Press Play to start the live picture." : "Connected, but the camera has no profiles. Nothing to play.", false);
+      mountWorkspace();
+      loadPoster();
+    } catch (err) {
+      if (gen !== connectGen) return;
+      connected = false;
+      setDevice(err.unauthorized ? "unauthorized" : "disconnected", err.unauthorized ? (err.step || "Profiles") : undefined);
+      setPoster("idle", "Connect a camera to see a still of its main profile.", "Main profile still");
+      stageNote(err.unauthorized ? "The camera refused the stored login. Enter it on the left, then pick the camera." : "Pick a camera", false);
+    }
+  }
+
+  async function autoOpen() {
+    var saved = await restoreSaved();
+    var state = await refreshState();
+    var session = (state && state.endpoint) || "";
+    // The camera this process is connected to comes first, then the one
+    // the saved login was accepted by.
+    var endpoint = session || (saved && saved.endpoint) || "";
+    var step = 0;
+    function attempt() {
+      if (userActed || connectGen > 0) return;
+      if (!missingLogin().length) {
+        var target = autoTarget(endpoint);
+        if (!target) return;
+        selectTarget(target);
+        connectAddress(target.address, target.label);
+        return;
+      }
+      step += 1;
+      if (step < AUTO_WAITS.length) {
+        setTimeout(attempt, AUTO_WAITS[step] - AUTO_WAITS[step - 1]);
+        return;
+      }
+      if (session) resumeSession(autoTarget(session));
+    }
+    attempt();
+  }
+
+  autoOpen();
 })();
 </script>
 </body>

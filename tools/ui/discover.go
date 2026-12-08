@@ -101,6 +101,9 @@ func (a *app) handleDiscover(w http.ResponseWriter, r *http.Request) {
 		a.write(w, http.StatusBadGateway, &response{Error: err.Error(), Step: "Discover"}, a.currentPassword())
 		return
 	}
+	if err := a.updateSaved(func(s *savedFile) { s.Cameras = cameras }); err != nil {
+		a.record("Save search", time.Now(), err, a.currentPassword())
+	}
 	a.write(w, http.StatusOK, &response{Cameras: cameras}, a.currentPassword())
 }
 

@@ -60,6 +60,11 @@ type app struct {
 	full fullState
 	// reportPath overrides where the report is written. Tests set it.
 	reportPath string
+	// savedPath is the file that keeps the last search results and the
+	// last accepted login between launches. Empty saves nothing; main sets
+	// it, tests leave it empty or point it at a temp dir.
+	savedPath string
+	savedMu   sync.Mutex
 
 	// events is the live event subscription of the connected camera.
 	events *eventHub
@@ -192,6 +197,7 @@ func (a *app) handler() http.Handler {
 	mux.HandleFunc("GET /api/mse", a.handleMSE)
 	mux.HandleFunc("POST /api/stop", a.handleStop)
 	mux.HandleFunc("GET /api/state", a.handleState)
+	mux.HandleFunc("GET /api/saved", a.handleSaved)
 	mux.HandleFunc("GET /api/workspace", a.handleWorkspace)
 	mux.HandleFunc("GET /api/poster", a.handlePoster)
 	mux.HandleFunc("GET /api/events", a.handleEvents)
@@ -337,6 +343,17 @@ func (a *app) handleConnect(w http.ResponseWriter, r *http.Request) {
 	body.Capabilities = a.deviceJSON(ctx, session, "GetCapabilities", req.Password, func() (any, error) {
 		return device.GetCapabilities(ctx, dev, device.GetCapabilitiesRequest{})
 	})
+	if !body.Unauthorized && (body.ProfileCount != nil || !plan.Video) {
+		// The camera accepted this login past Connect, so it is kept for
+		// the next launch. A failed profile read saves nothing.
+		if err := a.updateSaved(func(s *savedFile) {
+			s.Username = req.Username
+			s.Password = req.Password
+			s.Endpoint = endpoint
+		}); err != nil {
+			a.record("Save login", time.Now(), err, req.Password)
+		}
+	}
 	a.write(w, http.StatusOK, body, req.Password)
 }
 

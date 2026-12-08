@@ -52,6 +52,39 @@ struct Address {
     }
 }
 
+/// WindowSize picks the launch frame: the screen's visible frame (menu bar
+/// and Dock excluded) inset by a margin. The window stays resizable and is
+/// never put in full-screen mode.
+enum WindowSize {
+    static let autosaveName = "ONVIFMainWindow"
+    static let margin: CGFloat = 24
+    /// A saved frame is kept when it covers at least this share of the
+    /// large frame in both directions.
+    static let keepShare: CGFloat = 0.75
+    /// The page grows a document scrollbar below this content height.
+    static let pageMinHeight: CGFloat = 700
+    /// The size every earlier version opened at. It is always replaced.
+    static let oldSize = NSSize(width: 1280, height: 820)
+
+    static func large(in visible: NSRect) -> NSRect {
+        let r = visible.insetBy(dx: margin, dy: margin)
+        if r.width < 640 || r.height < 420 {
+            return visible
+        }
+        return r.integral
+    }
+
+    static func keeps(_ frame: NSRect, contentHeight: CGFloat, in visible: NSRect) -> Bool {
+        let want = large(in: visible)
+        if frame.size == oldSize { return false }
+        if contentHeight < pageMinHeight && want.height - (frame.height - contentHeight) >= pageMinHeight {
+            return false
+        }
+        guard visible.contains(frame.insetBy(dx: 1, dy: 1)) else { return false }
+        return frame.width >= want.width * keepShare && frame.height >= want.height * keepShare
+    }
+}
+
 final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDelegate {
     let addr = Address.fromArguments(CommandLine.arguments)
     var window: NSWindow!
@@ -170,8 +203,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         web.uiDelegate = self
         web.allowsBackForwardNavigationGestures = false
 
+        let visible = (NSScreen.main ?? NSScreen.screens.first)?.visibleFrame
+            ?? NSRect(x: 0, y: 0, width: 1280, height: 820)
+        let large = WindowSize.large(in: visible)
         window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 1280, height: 820),
+            contentRect: large,
             styleMask: [.titled, .closable, .miniaturizable, .resizable],
             backing: .buffered,
             defer: false
@@ -179,9 +215,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         window.title = "ONVIF"
         window.minSize = NSSize(width: 640, height: 420)
         window.contentView = web
-        window.setFrameAutosaveName("ONVIFMainWindow")
-        if !window.setFrameUsingName("ONVIFMainWindow") {
-            window.center()
+        // A saved frame is kept only when it already fills most of the
+        // screen. The old 1280x820 default and other small frames leave the
+        // page too short, so they are replaced by the large frame.
+        // Setting the autosave name applies a saved frame, so the check runs
+        // after it, and setFrame then saves the replacement.
+        window.setFrameAutosaveName(WindowSize.autosaveName)
+        let saved = UserDefaults.standard.string(forKey: "NSWindow Frame \(WindowSize.autosaveName)") != nil
+        if !saved || !WindowSize.keeps(window.frame, contentHeight: web.frame.height, in: visible) {
+            window.setFrame(large, display: false)
         }
         window.makeKeyAndOrderFront(nil)
         showMessage("Starting ONVIF…")
