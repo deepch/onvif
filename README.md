@@ -51,11 +51,13 @@ http://127.0.0.1:8787
 
 Open the printed address. Enter the camera login, press **Search**, and pick a camera. To open a camera by address, type it, for example `10.0.0.20`, and press **Open**. The program listens on loopback only. `-addr` picks another loopback port. Ctrl+C stops it.
 
+The last search results and the last login a camera accepted are saved on this computer, in `onvif-ui/saved.json` under the user config directory (for example `~/Library/Application Support` on macOS), with mode 0600. The next start fills them in and opens that camera, so its still shows without a click. The page never receives the saved password. `-saved ""` turns saving off.
+
 On macOS, a downloaded binary may be quarantined. `xattr -d com.apple.quarantine onvif-ui` clears it.
 
 ### Mac app
 
-Releases after v0.2.0 also carry `ONVIF-<version>.dmg`. Open it and drag ONVIF to Applications. ONVIF opens the program in its own window: it starts `onvif-ui` on 127.0.0.1:8787 and stops it when you quit. If something already listens on that address, the window shows it and leaves it running. The app is signed ad hoc and not notarized, so the first launch can need a right-click and **Open**.
+Releases after v0.2.0 also carry `ONVIF-<version>.dmg`. Open it and drag ONVIF to Applications. ONVIF opens the program in a window sized to the screen: it starts `onvif-ui` on 127.0.0.1:8787 and stops it when you quit. If something already listens on that address, the window shows it and leaves it running. The app is signed ad hoc and not notarized, so the first launch can need a right-click and **Open**.
 
 To build it yourself, with Xcode command line tools and a darwin `onvif-ui` binary:
 

@@ -16,6 +16,7 @@ import (
 
 func main() {
 	addr := flag.String("addr", "127.0.0.1:8787", "loopback listen address")
+	saved := flag.String("saved", defaultSavedPath(), "file that keeps the last search results and login (mode 0600); empty saves nothing")
 	flag.Parse()
 
 	listen, err := parseLoopback(*addr)
@@ -31,6 +32,7 @@ func main() {
 	fmt.Printf("http://%s\n", ln.Addr().String())
 
 	a := newApp()
+	a.savedPath = *saved
 	server := &http.Server{
 		Handler:           a.handler(),
 		ReadHeaderTimeout: 5 * time.Second,
