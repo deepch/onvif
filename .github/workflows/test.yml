@@ -50,3 +50,27 @@ jobs:
           for target in darwin/amd64 darwin/arm64 linux/amd64 linux/arm64 linux/arm windows/amd64 windows/arm64; do
             CGO_ENABLED=0 GOOS="${target%/*}" GOARCH="${target#*/}" GOARM=7 go build -o /dev/null .
           done
+
+  app:
+    runs-on: macos-latest
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version: "1.26.0"
+          cache: false
+
+      - name: Build ONVIF.app and the DMG
+        run: |
+          set -euo pipefail
+          cd tools/ui
+          for arch in amd64 arm64; do
+            CGO_ENABLED=0 GOOS=darwin GOARCH="$arch" go build -trimpath -o "$RUNNER_TEMP/onvif-ui-$arch" .
+          done
+          lipo -create -output "$RUNNER_TEMP/onvif-ui" "$RUNNER_TEMP/onvif-ui-amd64" "$RUNNER_TEMP/onvif-ui-arm64"
+          cd ../..
+          tools/app/build.sh -v 0.0.0-ci -ui "$RUNNER_TEMP/onvif-ui" -o "$RUNNER_TEMP/app" -dmg
+          lipo -info "$RUNNER_TEMP/app/ONVIF.app/Contents/MacOS/ONVIF"

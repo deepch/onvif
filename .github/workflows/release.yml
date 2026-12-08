@@ -72,3 +72,42 @@ jobs:
             gh release create "$TAG" --draft --verify-tag --title "$TAG" --notes "onvif-ui $TAG"
           fi
           gh release upload "$TAG" dist/* --clobber
+
+  # ONVIF.app: a native window (AppKit + WKWebView, tools/app) around a
+  # universal, cgo-free onvif-ui. Signed ad hoc and shipped as a DMG.
+  macos:
+    needs: ui
+    runs-on: macos-latest
+    env:
+      TAG: ${{ github.ref_name }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version: "1.26.0"
+          cache: false
+
+      - name: Build universal onvif-ui
+        working-directory: tools/ui
+        env:
+          CGO_ENABLED: "0"
+        run: |
+          set -euo pipefail
+          for arch in amd64 arm64; do
+            GOOS=darwin GOARCH="$arch" go build -trimpath -ldflags "-s -w" -o "$RUNNER_TEMP/onvif-ui-$arch" .
+          done
+          lipo -create -output "$RUNNER_TEMP/onvif-ui" "$RUNNER_TEMP/onvif-ui-amd64" "$RUNNER_TEMP/onvif-ui-arm64"
+          lipo -info "$RUNNER_TEMP/onvif-ui"
+
+      - name: Build ONVIF.app and the DMG
+        run: tools/app/build.sh -v "$TAG" -ui "$RUNNER_TEMP/onvif-ui" -o dist -dmg
+
+      - name: Upload to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release upload "$TAG" "dist/ONVIF-${TAG#v}.dmg" --clobber
