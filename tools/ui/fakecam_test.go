@@ -42,6 +42,9 @@ type fakeCam struct {
 	// the pulls waiting on it.
 	hold chan struct{}
 	held int
+	// snapshot is what GET /snapshot.jpg answers: "jpeg" or "html".
+	// It asks for HTTP Basic with the test password first.
+	snapshot string
 }
 
 // holdPulls makes later PullMessages wait until the test ends.
@@ -84,6 +87,9 @@ const (
 	nsImg    = "http://www.onvif.org/ver20/imaging/wsdl"
 	nsEvents = "http://www.onvif.org/ver10/events/wsdl"
 	nsIO     = "http://www.onvif.org/ver10/deviceIO/wsdl"
+	nsAn     = "http://www.onvif.org/ver20/analytics/wsdl"
+	nsMedia  = "http://www.onvif.org/ver10/media/wsdl"
+	nsRec    = "http://www.onvif.org/ver10/recording/wsdl"
 	nsTev    = "http://www.onvif.org/ver10/events/wsdl"
 	nsWsnt   = "http://docs.oasis-open.org/wsn/b-2"
 	nsWsa    = "http://www.w3.org/2005/08/addressing"
@@ -100,6 +106,8 @@ var servicePath = map[string]string{
 	nsImg:    "/onvif/imaging",
 	nsEvents: "/onvif/events",
 	nsIO:     "/onvif/deviceio",
+	nsAn:     "/onvif/analytics",
+	nsMedia:  "/onvif/media",
 }
 
 func newFakeCam(t *testing.T, profiles ...fakeProfile) *fakeCam {
@@ -147,7 +155,34 @@ func (c *fakeCam) fault(op, reason string) {
 	c.mu.Unlock()
 }
 
+// fakeJPEG is the start of a JPEG file, enough for content sniffing.
+var fakeJPEG = []byte{0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 'J', 'F', 'I', 'F', 0x00, 0x01, 0x01, 0x00, 0x00, 0x01, 0x00, 0x01, 0x00, 0x00, 0xff, 0xd9}
+
+func (c *fakeCam) serveSnapshot(w http.ResponseWriter, r *http.Request) {
+	c.mu.Lock()
+	c.calls["SnapshotGET"]++
+	mode := c.snapshot
+	c.mu.Unlock()
+	user, pass, ok := r.BasicAuth()
+	if !ok || user != "admin" || pass != testPassword {
+		w.Header().Set("WWW-Authenticate", `Basic realm="cam"`)
+		w.WriteHeader(http.StatusUnauthorized)
+		return
+	}
+	if mode == "html" {
+		w.Header().Set("Content-Type", "text/html")
+		_, _ = io.WriteString(w, "<html>not an image</html>")
+		return
+	}
+	w.Header().Set("Content-Type", "image/jpeg")
+	_, _ = w.Write(fakeJPEG)
+}
+
 func (c *fakeCam) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	if r.Method == http.MethodGet && r.URL.Path == "/snapshot.jpg" {
+		c.serveSnapshot(w, r)
+		return
+	}
 	body, _ := io.ReadAll(r.Body)
 	op := opName(body)
 	// The event package names the body element after the last action
@@ -185,6 +220,9 @@ func (c *fakeCam) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	payload, ok := c.answer(op, body)
+	if r.URL.Path == "/onvif/analytics" {
+		payload, ok = analyticsAnswer(op)
+	}
 	if !ok {
 		w.Header().Set("Content-Type", "application/soap+xml; charset=utf-8")
 		w.WriteHeader(http.StatusBadRequest)
@@ -314,6 +352,10 @@ func (c *fakeCam) answer(op string, body []byte) (string, bool) {
 		return `<tev:PullMessagesResponse><tev:CurrentTime>2026-01-02T01:02:04Z</tev:CurrentTime><tev:TerminationTime>2026-01-02T02:02:04Z</tev:TerminationTime>` + msg + `</tev:PullMessagesResponse>`, true
 	case "Unsubscribe":
 		return `<wsnt:UnsubscribeResponse/>`, true
+	case "GetSnapshotUri":
+		return `<tr2:GetSnapshotUriResponse><tr2:Uri>` + base + `/snapshot.jpg</tr2:Uri></tr2:GetSnapshotUriResponse>`, true
+	case "GetAnalyticsConfigurations":
+		return `<tr2:GetAnalyticsConfigurationsResponse><tr2:Configurations token="va1"><tt:Name>Analytics</tt:Name><tt:UseCount>2</tt:UseCount><tt:AnalyticsEngineConfiguration><tt:AnalyticsModule Name="Motion1" Type="tt:CellMotionEngine"><tt:Parameters><tt:SimpleItem Name="Sensitivity" Value="60"/></tt:Parameters></tt:AnalyticsModule></tt:AnalyticsEngineConfiguration><tt:RuleEngineConfiguration/></tr2:Configurations></tr2:GetAnalyticsConfigurationsResponse>`, true
 	case "GetPresets":
 		return `<tptz:GetPresetsResponse><tptz:Preset token="1"><tt:Name>Door</tt:Name></tptz:Preset><tptz:Preset token="7"><tt:Name>Gate</tt:Name></tptz:Preset></tptz:GetPresetsResponse>`, true
 	}
@@ -390,4 +432,23 @@ func attrOf(body []byte, local, attr string) string {
 			}
 		}
 	}
+}
+
+// analyticsAnswer answers the analytics service. Its operation names
+// overlap other services, so it is chosen by path.
+func analyticsAnswer(op string) (string, bool) {
+	const head = `xmlns:tan="` + nsAn + `"`
+	switch op {
+	case "GetServiceCapabilities":
+		return `<tan:GetServiceCapabilitiesResponse ` + head + `><tan:Capabilities RuleSupport="true" AnalyticsModuleSupport="true"/></tan:GetServiceCapabilitiesResponse>`, true
+	case "GetAnalyticsModules":
+		return `<tan:GetAnalyticsModulesResponse ` + head + `><tan:AnalyticsModule Name="Motion1" Type="tt:CellMotionEngine"><tt:Parameters><tt:SimpleItem Name="Sensitivity" Value="60"/><tt:ElementItem Name="Layout"/></tt:Parameters></tan:AnalyticsModule></tan:GetAnalyticsModulesResponse>`, true
+	case "GetSupportedAnalyticsModules":
+		return `<tan:GetSupportedAnalyticsModulesResponse ` + head + `><tan:SupportedAnalyticsModules><tt:AnalyticsModuleDescription Name="tt:CellMotionEngine" fixed="true"><tt:Parameters><tt:SimpleItemDescription Name="Sensitivity" Type="xs:integer"/></tt:Parameters></tt:AnalyticsModuleDescription></tan:SupportedAnalyticsModules></tan:GetSupportedAnalyticsModulesResponse>`, true
+	case "GetRules":
+		return `<tan:GetRulesResponse ` + head + `><tan:Rule Name="Rule1" Type="tt:CellMotionDetector"><tt:Parameters><tt:SimpleItem Name="MinCount" Value="5"/></tt:Parameters></tan:Rule></tan:GetRulesResponse>`, true
+	case "GetSupportedRules":
+		return `<tan:GetSupportedRulesResponse ` + head + `><tan:SupportedRules/></tan:GetSupportedRulesResponse>`, true
+	}
+	return "", false
 }

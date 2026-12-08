@@ -193,6 +193,7 @@ func (a *app) handler() http.Handler {
 	mux.HandleFunc("POST /api/stop", a.handleStop)
 	mux.HandleFunc("GET /api/state", a.handleState)
 	mux.HandleFunc("GET /api/workspace", a.handleWorkspace)
+	mux.HandleFunc("GET /api/poster", a.handlePoster)
 	mux.HandleFunc("GET /api/events", a.handleEvents)
 	mux.HandleFunc("POST /api/tool", a.handleTool)
 	mux.HandleFunc("POST /api/ptz", a.handlePTZ)

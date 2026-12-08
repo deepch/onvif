@@ -83,17 +83,17 @@ func TestMediaAndEventsWithoutPTZ(t *testing.T) {
 	if !p.Video || !p.Events || !p.Profiles || p.PTZ {
 		t.Fatalf("plan %+v", p)
 	}
-	if ids := strings.Join(sectionIDs(p), ","); ids != "profiles,device,debug" {
+	if ids := strings.Join(sectionIDs(p), ","); ids != "device,media2,events" {
 		t.Fatalf("sections %s", ids)
 	}
 
 	page := getWorkspace(t, srv.URL)
-	for _, needle := range []string{`data-video="on"`, `id="events"`, `id="event-list"`, `data-tab="profiles"`, `data-tab="device"`, `data-tab="debug"`, `id="full-test"`, `id="debug-log"`, `data-read="network"`} {
+	for _, needle := range []string{`data-video="on"`, `id="events"`, `id="event-list"`, `data-section="media2"`, `data-section="device"`, `data-section="events"`, `id="pane-debug"`, `id="full-test"`, `id="debug-log"`, `data-read="network"`, `id="encoder"`} {
 		if !strings.Contains(page, needle) {
 			t.Fatalf("workspace missing %s", needle)
 		}
 	}
-	for _, needle := range []string{"ptz", "PTZ", `data-tab="network"`, `data-tab="imaging"`, `data-tab="deviceio"`} {
+	for _, needle := range []string{"ptz", "PTZ", `data-section="network"`, `data-section="imaging"`, `data-section="deviceio"`, `data-section="debug"`, `data-section="media"`} {
 		if strings.Contains(page, needle) {
 			t.Fatalf("workspace renders %s for a camera without it", needle)
 		}
@@ -176,7 +176,7 @@ func TestNoEventsNoSubscription(t *testing.T) {
 	if strings.Contains(page, `id="events"`) || strings.Contains(page, "event-list") || !strings.Contains(page, `data-events="off"`) {
 		t.Fatal("event pane rendered without the event service")
 	}
-	if !strings.Contains(page, `data-tab="ptz"`) || !strings.Contains(page, `id="pane-ptz"`) {
+	if !strings.Contains(page, `data-section="ptz"`) || !strings.Contains(page, `id="pane-ptz"`) || !strings.Contains(page, `id="ptz-pad"`) {
 		t.Fatal("PTZ missing although the camera offered it")
 	}
 	snap := readEvent(t, srv.URL, func(eventSnapshot) bool { return true })
@@ -213,7 +213,7 @@ func TestNoMediaNoVideo(t *testing.T) {
 		t.Fatal("media was called without a media service")
 	}
 	page := getWorkspace(t, srv.URL)
-	if strings.Contains(page, `data-tab="profiles"`) || !strings.Contains(page, `data-video="off"`) || !strings.Contains(page, `data-tab="imaging"`) {
+	if strings.Contains(page, `data-section="media`) || strings.Contains(page, `id="encoder"`) || !strings.Contains(page, `data-video="off"`) || !strings.Contains(page, `data-section="imaging"`) {
 		t.Fatal("workspace does not follow the services")
 	}
 }
@@ -225,11 +225,11 @@ func TestPlanMatchesNamespaceExactly(t *testing.T) {
 		t.Fatal("a lowercase deviceio namespace enabled Device I/O")
 	}
 	upper := buildPlan([]onvif.Service{{Namespace: namespaceDeviceIO, XAddr: "http://cam/io"}})
-	if !upper.DeviceIO || strings.Join(sectionIDs(upper), ",") != "deviceio,device,debug" {
+	if !upper.DeviceIO || strings.Join(sectionIDs(upper), ",") != "device,deviceio" {
 		t.Fatalf("plan %+v", upper)
 	}
 	empty := buildPlan(nil)
-	if empty.Video || empty.Events || strings.Join(sectionIDs(empty), ",") != "device,debug" {
+	if empty.Video || empty.Events || strings.Join(sectionIDs(empty), ",") != "device" {
 		t.Fatalf("empty plan %+v", empty)
 	}
 	if empty.eventsXAddr != "" {
