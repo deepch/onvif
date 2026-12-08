@@ -73,8 +73,12 @@ type profileView struct {
 	Service string `json:"service"`
 }
 
+// streamView never carries userinfo. URI, Host, and Path come from
+// displayStream. The raw device URI stays in app.stream for the dialer.
 type streamView struct {
 	URI                 string `json:"uri"`
+	Host                string `json:"host,omitempty"`
+	Path                string `json:"path,omitempty"`
 	Service             string `json:"service,omitempty"`
 	InvalidAfterConnect bool   `json:"invalidAfterConnect"`
 	InvalidAfterReboot  bool   `json:"invalidAfterReboot"`
@@ -103,6 +107,10 @@ type response struct {
 	Stream            *streamView     `json:"stream,omitempty"`
 	Log               []logEntry      `json:"log"`
 	Error             string          `json:"error,omitempty"`
+	// Step names the call that failed, so the page can say which step broke.
+	Step string `json:"step,omitempty"`
+	// Unauthorized is true when the camera refused the credentials.
+	Unauthorized bool `json:"unauthorized,omitempty"`
 }
 
 type connectRequest struct {
@@ -168,7 +176,7 @@ func (a *app) handleConnect(w http.ResponseWriter, r *http.Request) {
 	}
 	endpoint, err := deviceEndpoint(req.Address)
 	if err != nil {
-		a.write(w, http.StatusBadRequest, &response{Error: err.Error()}, req.Password)
+		a.write(w, http.StatusBadRequest, &response{Error: err.Error(), Step: "Address"}, req.Password)
 		return
 	}
 
@@ -191,7 +199,7 @@ func (a *app) handleConnect(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		a.opMu.Unlock()
 		a.record("Open", openStart, err, req.Password)
-		a.write(w, http.StatusBadRequest, &response{Error: err.Error()}, req.Password)
+		a.write(w, http.StatusBadRequest, &response{Error: err.Error(), Step: "Open"}, req.Password)
 		return
 	}
 	connectStart := time.Now()
@@ -199,7 +207,11 @@ func (a *app) handleConnect(w http.ResponseWriter, r *http.Request) {
 	a.record("Connect", connectStart, err, req.Password)
 	a.opMu.Unlock()
 	if err != nil {
-		a.write(w, http.StatusBadGateway, &response{Error: err.Error()}, req.Password)
+		a.write(w, http.StatusBadGateway, &response{
+			Error:        err.Error(),
+			Step:         "Connect",
+			Unauthorized: errors.Is(err, onvif.ErrNotAuthorized),
+		}, req.Password)
 		return
 	}
 
@@ -223,6 +235,10 @@ func (a *app) handleConnect(w http.ResponseWriter, r *http.Request) {
 		body.Profiles = profiles
 		n := len(profiles)
 		body.ProfileCount = &n
+	} else if errors.Is(profilesErr, onvif.ErrNotAuthorized) {
+		// Connect can pass anonymously and Profiles can still refuse.
+		body.Unauthorized = true
+		body.Step = "Profiles"
 	}
 	body.SystemDateAndTime = a.deviceJSON(ctx, session, "GetSystemDateAndTime", req.Password, func() (any, error) {
 		return device.GetSystemDateAndTime(ctx, session, device.GetSystemDateAndTimeRequest{})
@@ -249,7 +265,11 @@ func (a *app) handleProfiles(w http.ResponseWriter, r *http.Request) {
 	password := a.currentPassword()
 	profiles, err := a.loadProfiles(ctx, session, "RefreshProfiles", password)
 	if err != nil {
-		a.write(w, http.StatusBadGateway, &response{Error: err.Error()}, password)
+		a.write(w, http.StatusBadGateway, &response{
+			Error:        err.Error(),
+			Step:         "RefreshProfiles",
+			Unauthorized: errors.Is(err, onvif.ErrNotAuthorized),
+		}, password)
 		return
 	}
 	a.write(w, http.StatusOK, &response{
@@ -283,11 +303,15 @@ func (a *app) handleStream(w http.ResponseWriter, r *http.Request) {
 		return nil
 	})
 	if err != nil {
-		a.write(w, http.StatusBadGateway, &response{Error: err.Error()}, a.currentPassword())
+		a.write(w, http.StatusBadGateway, &response{
+			Error:        err.Error(),
+			Step:         "Profiles",
+			Unauthorized: errors.Is(err, onvif.ErrNotAuthorized),
+		}, a.currentPassword())
 		return
 	}
 	if !found {
-		a.write(w, http.StatusBadRequest, &response{Error: "profile was not found"}, "")
+		a.write(w, http.StatusBadRequest, &response{Error: "profile was not found", Step: "Profiles"}, "")
 		return
 	}
 
@@ -301,7 +325,11 @@ func (a *app) handleStream(w http.ResponseWriter, r *http.Request) {
 		return nil
 	})
 	if err != nil {
-		a.write(w, http.StatusBadGateway, &response{Error: err.Error()}, a.currentPassword())
+		a.write(w, http.StatusBadGateway, &response{
+			Error:        err.Error(),
+			Step:         "Stream",
+			Unauthorized: errors.Is(err, onvif.ErrNotAuthorized),
+		}, a.currentPassword())
 		return
 	}
 
@@ -313,10 +341,13 @@ func (a *app) handleStream(w http.ResponseWriter, r *http.Request) {
 	}
 	a.mu.Unlock()
 
+	uri, host, path := displayStream(shown)
 	a.write(w, http.StatusOK, &response{
 		Endpoint: a.currentEndpoint(),
 		Stream: &streamView{
-			URI:                 shown,
+			URI:                 uri,
+			Host:                host,
+			Path:                path,
 			Service:             stream.Service,
 			InvalidAfterConnect: stream.InvalidAfterConnect,
 			InvalidAfterReboot:  stream.InvalidAfterReboot,
@@ -334,7 +365,8 @@ func (a *app) handleState(w http.ResponseWriter, r *http.Request) {
 	a.mu.Lock()
 	body := &response{Endpoint: a.endpoint}
 	if a.stream != "" {
-		body.Stream = &streamView{URI: a.stream}
+		uri, host, path := displayStream(a.stream)
+		body.Stream = &streamView{URI: uri, Host: host, Path: path}
 	}
 	a.mu.Unlock()
 	a.write(w, http.StatusOK, body, a.currentPassword())
@@ -402,7 +434,7 @@ func (a *app) record(operation string, start time.Time, err error, password stri
 	entry := logEntry{
 		Time:      start.UTC().Format(time.RFC3339Nano),
 		Operation: operation,
-		Duration:  time.Since(start).String(),
+		Duration:  shortDuration(time.Since(start)),
 		Error:     scrub(errText(err), password, a.currentPassword()),
 	}
 	a.mu.Lock()
@@ -554,6 +586,14 @@ func rawJSON(v any) json.RawMessage {
 		b, _ = json.Marshal(map[string]string{"error": err.Error()})
 	}
 	return b
+}
+
+// shortDuration keeps the call log readable: 1.234s, 87ms, 640µs.
+func shortDuration(d time.Duration) string {
+	if d >= time.Millisecond {
+		return d.Round(time.Millisecond).String()
+	}
+	return d.Round(time.Microsecond).String()
 }
 
 func errText(err error) string {

@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -339,5 +340,112 @@ func refuseDial(t *testing.T) dialFunc {
 	return func(string, time.Duration) (*rtsp.Client, error) {
 		t.Fatal("RTSP was dialed")
 		return nil, nil
+	}
+}
+
+func TestIndexShowsStatusAndLoginNextToCameras(t *testing.T) {
+	srv := testServer(t, newApp())
+	res, err := http.Get(srv.URL + "/")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { res.Body.Close() })
+	body, err := io.ReadAll(res.Body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	page := string(body)
+	for _, needle := range []string{
+		`id="chip-search"`,
+		`id="chip-device"`,
+		`id="chip-play"`,
+		`id="search-status"`,
+		`id="play-badge"`,
+		"Audio off",
+		`id="last-error"`,
+		`id="call-log"`,
+		`id="stream-shown"`,
+		"Camera login",
+		"<summary>Details</summary>",
+	} {
+		if !strings.Contains(page, needle) {
+			t.Fatalf("page missing %s", needle)
+		}
+	}
+	header := page[strings.Index(page, `<header`):strings.Index(page, `</header>`)]
+	if strings.Contains(header, `type="password"`) {
+		t.Fatal("password field is still in the header")
+	}
+	side := page[strings.Index(page, `<aside`):strings.Index(page, `</aside>`)]
+	if !strings.Contains(side, `type="password"`) || !strings.Contains(side, `name="username"`) {
+		t.Fatal("login is not next to the cameras")
+	}
+}
+
+func TestConnectUnauthorizedNamesStep(t *testing.T) {
+	app := newApp()
+	app.open = func(onvif.Config) (*onvif.Session, error) {
+		return nil, fmt.Errorf("%w: camera said no", onvif.ErrNotAuthorized)
+	}
+	srv := testServer(t, app)
+	_, body := postJSON(t, srv.URL+"/api/connect", `{"address":"10.1.2.3","username":"ada","password":"pw-9f3c2a"}`)
+	var got response
+	if err := json.Unmarshal(body, &got); err != nil {
+		t.Fatal(err)
+	}
+	if got.Step != "Open" {
+		t.Fatalf("step %q", got.Step)
+	}
+	if strings.Contains(string(body), "pw-9f3c2a") {
+		t.Fatalf("password leaked: %s", body)
+	}
+}
+
+func TestDisplayStreamDropsUserinfoAndQuery(t *testing.T) {
+	uri, host, path := displayStream("rtsp://admin:pw-9f3c2a@10.0.0.8:554/live/ch1?user=admin&password=pw-9f3c2a")
+	for _, s := range []string{uri, host, path} {
+		if strings.Contains(s, "pw-9f3c2a") || strings.Contains(s, "admin") {
+			t.Fatalf("display leaked credentials: %q %q %q", uri, host, path)
+		}
+	}
+	if host != "10.0.0.8:554" || path != "/live/ch1?…" {
+		t.Fatalf("host %q path %q", host, path)
+	}
+	if uri, _, _ := displayStream("::not a url"); uri != "" {
+		t.Fatalf("unparsable URI shown: %q", uri)
+	}
+}
+
+func TestStateHidesStreamUserinfo(t *testing.T) {
+	app := newApp()
+	app.stream = "rtsp://admin:pw-9f3c2a@10.0.0.8/live"
+	srv := testServer(t, app)
+	res, err := http.Get(srv.URL + "/api/state")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { res.Body.Close() })
+	body, err := io.ReadAll(res.Body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(body), "pw-9f3c2a") {
+		t.Fatalf("state leaked the password: %s", body)
+	}
+	if !strings.Contains(string(body), `"host":"10.0.0.8"`) || !strings.Contains(string(body), `"path":"/live"`) {
+		t.Fatalf("state hid host or path: %s", body)
+	}
+}
+
+func TestShortDuration(t *testing.T) {
+	cases := map[time.Duration]string{
+		1234567 * time.Microsecond: "1.235s",
+		87400 * time.Microsecond:   "87ms",
+		640123 * time.Nanosecond:   "640µs",
+	}
+	for d, want := range cases {
+		if got := shortDuration(d); got != want {
+			t.Fatalf("shortDuration(%s) = %q, want %q", d, got, want)
+		}
 	}
 }

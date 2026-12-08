@@ -80,16 +80,16 @@ func (a *app) handleDiscover(w http.ResponseWriter, r *http.Request) {
 	start := time.Now()
 	conn, err := a.openPacket()
 	if err != nil {
-		a.record("Discover", start, err, a.currentPassword())
-		a.write(w, http.StatusBadGateway, &response{Error: err.Error()}, a.currentPassword())
+		a.record("Listen", start, err, a.currentPassword())
+		a.write(w, http.StatusBadGateway, &response{Error: err.Error(), Step: "Listen"}, a.currentPassword())
 		return
 	}
 	defer closePacket(conn)
 
 	prefixes, err := a.localPrefixes()
 	if err != nil {
-		a.record("Discover", start, err, a.currentPassword())
-		a.write(w, http.StatusBadGateway, &response{Error: err.Error()}, a.currentPassword())
+		a.record("Interfaces", start, err, a.currentPassword())
+		a.write(w, http.StatusBadGateway, &response{Error: err.Error(), Step: "Interfaces"}, a.currentPassword())
 		return
 	}
 
@@ -98,7 +98,7 @@ func (a *app) handleDiscover(w http.ResponseWriter, r *http.Request) {
 	cameras, err := discoverCameras(ctx, conn, prefixes, time.Now)
 	a.record("Discover", start, err, a.currentPassword())
 	if err != nil {
-		a.write(w, http.StatusBadGateway, &response{Error: err.Error()}, a.currentPassword())
+		a.write(w, http.StatusBadGateway, &response{Error: err.Error(), Step: "Discover"}, a.currentPassword())
 		return
 	}
 	a.write(w, http.StatusOK, &response{Cameras: cameras}, a.currentPassword())

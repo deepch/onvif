@@ -57,6 +57,29 @@ func dialerURL(streamURI, username, password string) (string, error) {
 	return u.String(), nil
 }
 
+// displayStream is the stream URI the page may show. Userinfo is removed
+// and a query is shown as "?…", because some cameras put a password there.
+// A URI that does not parse is not shown at all.
+func displayStream(raw string) (uri, host, path string) {
+	u, err := url.Parse(strings.TrimSpace(raw))
+	if err != nil || u.Host == "" {
+		return "", "", ""
+	}
+	hasQuery := u.RawQuery != "" || u.ForceQuery
+	u.User = nil
+	u.RawQuery = ""
+	u.ForceQuery = false
+	u.Fragment = ""
+	u.RawFragment = ""
+	uri = u.String()
+	path = u.EscapedPath()
+	if hasQuery {
+		uri += "?…"
+		path += "?…"
+	}
+	return uri, u.Host, path
+}
+
 // parseLoopback requires a loopback IP and a port. Names and wildcard
 // addresses are rejected so the program cannot listen on another interface.
 func parseLoopback(addr string) (string, error) {
