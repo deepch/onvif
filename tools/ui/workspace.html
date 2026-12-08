@@ -12,6 +12,31 @@
   </ol>
 </section>
 {{- end}}
+{{- if .PTZ}}
+<div class="ptz-overlay" id="ptz-overlay" data-slot="ptz">
+  <div class="ptz-pad" id="ptz-pad" role="group" aria-label="Pan and tilt">
+    <button type="button" data-move="up" aria-label="Up" title="Up"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 4.5 3.5 10h9z"/></svg></button>
+    <button type="button" data-move="left" aria-label="Left" title="Left"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 4.5 3.5 10h9z"/></svg></button>
+    <button type="button" data-move="stop" aria-label="Stop" title="Stop"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="5" y="5" width="6" height="6" rx="1"/></svg></button>
+    <button type="button" data-move="right" aria-label="Right" title="Right"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 4.5 3.5 10h9z"/></svg></button>
+    <button type="button" data-move="down" aria-label="Down" title="Down"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 4.5 3.5 10h9z"/></svg></button>
+  </div>
+  <div class="ptz-zoom" role="group" aria-label="Zoom">
+    <button type="button" data-move="zoomin" aria-label="Zoom in" title="Zoom in"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M7 3h2v4h4v2H9v4H7V9H3V7h4z"/></svg></button>
+    <button type="button" data-move="zoomout" aria-label="Zoom out" title="Zoom out"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 7h10v2H3z"/></svg></button>
+  </div>
+  <section class="ptz-presets" id="ptz-presets" aria-labelledby="ptz-presets-title">
+    <div class="ptz-presets-head">
+      <span id="ptz-presets-title">Presets</span>
+      <button type="button" class="ptz-presets-toggle" id="ptz-presets-toggle" aria-expanded="true" aria-controls="preset-list">Hide</button>
+    </div>
+    <ol class="preset-list" id="preset-list" aria-live="polite">
+      <li class="preset-none">Loading presets…</li>
+    </ol>
+  </section>
+  <p class="ptz-note" id="ptz-note" role="status" hidden></p>
+</div>
+{{- end}}
 <section class="card tools" id="tools" data-slot="tools">
   <div class="tools-head">
     <h3>Camera tools</h3>
@@ -46,15 +71,6 @@
   {{- if .PTZ}}
   <div class="tool-pane" id="pane-ptz" data-pane="ptz" role="tabpanel" hidden>
     <div class="tool-actions"><button class="quiet" type="button" data-read="ptz">Read status and presets</button></div>
-    <div class="ptz-pad" id="ptz-pad" aria-label="PTZ">
-      <button class="quiet" type="button" data-move="up">Up</button>
-      <button class="quiet" type="button" data-move="left">Left</button>
-      <button class="quiet" type="button" data-move="stop">Stop</button>
-      <button class="quiet" type="button" data-move="right">Right</button>
-      <button class="quiet" type="button" data-move="down">Down</button>
-      <button class="quiet" type="button" data-move="zoomin">Zoom in</button>
-      <button class="quiet" type="button" data-move="zoomout">Zoom out</button>
-    </div>
     <div class="tool-out" id="out-ptz"></div>
   </div>
   {{- end}}

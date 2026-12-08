@@ -299,6 +299,8 @@ func (c *fakeCam) answer(op string, body []byte) (string, bool) {
 		return `<tptz:ContinuousMoveResponse/>`, true
 	case "Stop":
 		return `<tptz:StopResponse/>`, true
+	case "GotoPreset":
+		return `<tptz:GotoPresetResponse/>`, true
 	case "GetStatus":
 		return `<tptz:GetStatusResponse><tptz:PTZStatus><tt:UtcTime>2026-01-02T01:02:03Z</tt:UtcTime></tptz:PTZStatus></tptz:GetStatusResponse>`, true
 	case "CreatePullPointSubscription":
@@ -313,7 +315,7 @@ func (c *fakeCam) answer(op string, body []byte) (string, bool) {
 	case "Unsubscribe":
 		return `<wsnt:UnsubscribeResponse/>`, true
 	case "GetPresets":
-		return `<tptz:GetPresetsResponse><tptz:Preset token="1"><tt:Name>Door</tt:Name></tptz:Preset></tptz:GetPresetsResponse>`, true
+		return `<tptz:GetPresetsResponse><tptz:Preset token="1"><tt:Name>Door</tt:Name></tptz:Preset><tptz:Preset token="7"><tt:Name>Gate</tt:Name></tptz:Preset></tptz:GetPresetsResponse>`, true
 	}
 	return "", false
 }

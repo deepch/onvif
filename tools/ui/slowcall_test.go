@@ -142,7 +142,7 @@ func TestPTZRefusalIsLogged(t *testing.T) {
 // The page keeps the playhead inside the buffered media. The first
 // fragment from the camera starts after time 0, and a playhead left at 0
 // showed one frame and froze. The pad sends a move on press and Stop on
-// release, and shows the answer beside the picture.
+// release, and shows the answer on the picture.
 func TestPageKeepsLiveEdgeAndPadMoves(t *testing.T) {
 	raw, err := os.ReadFile("page.html")
 	if err != nil {
@@ -159,7 +159,7 @@ func TestPageKeepsLiveEdgeAndPadMoves(t *testing.T) {
 		`button.addEventListener("pointerup", ptzRelease)`,
 		`queuePTZ("stop", "Stop")`,
 		`post("/api/ptz", { token: profile.token, service: profile.service, command: command })`,
-		`note.id = "ptz-note"`,
+		`var note = el("ptz-note")`,
 	} {
 		if !strings.Contains(page, needle) {
 			t.Errorf("page is missing %q", needle)

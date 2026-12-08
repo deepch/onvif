@@ -73,6 +73,7 @@
           <video id="video" playsinline muted></video>
           <span class="badge badge-play" id="play-badge" data-tone="idle">Idle</span>
           <span class="badge badge-audio" title="The RTSP reader skips audio tracks.">Audio off</span>
+          <div class="ptz-slot" id="ptz-slot"></div>
           <div class="stage-note">
             <p id="stage-text" role="status">Pick a camera</p>
             <button class="primary" type="button" id="retry" hidden>Retry</button>
@@ -100,7 +101,6 @@
         <span class="chip" id="chip-play" data-tone="idle"><span class="chip-label">Playback</span> <b>Idle</b></span>
         <button class="quiet" type="button" id="play" disabled>Play</button>
       </div>
-      <div id="ptz-slot"></div>
       <p class="last-error" id="last-error" role="alert" hidden></p>
       <dl class="facts" aria-hidden="true">
         <div><dt>Device</dt><dd id="device-state">Disconnected</dd></div>
@@ -272,6 +272,7 @@
     setChip("chip-play", word[0], word[1]);
     stage.className = "stage is-" + (state === "playing" ? "playing" : state === "error" ? "error" : "idle");
     renderEndpoints();
+    if (state === "playing") loadPresets();
   }
 
   function stageNote(message, canRetry) {
@@ -573,6 +574,7 @@
       var failed = new Error((data && data.error) || ("HTTP " + res.status));
       failed.step = data && data.step;
       failed.unauthorized = !!(data && data.unauthorized);
+      failed.noPTZ = !!(data && data.tool && data.tool.noPTZ);
       throw failed;
     }
     return data;
@@ -1036,7 +1038,7 @@
     if (ns === nsPTZ) {
       var shown = document.getElementById("ptz-slot");
       var ready = shown && shown.childElementCount > 0;
-      return { state: endpointState("ok", "Present"), line: ready ? "Controls under the picture" : "Returned by the camera" };
+      return { state: endpointState("ok", "Present"), line: ready ? "Controls on the picture" : "Returned by the camera" };
     }
     if (ns === nsImaging) {
       return { state: endpointState("ok", "Present"), line: "Settings are in Camera tools" };
@@ -1118,32 +1120,20 @@
     note.id = "tools-empty";
     note.textContent = message;
     toolsSlot.replaceChildren(note);
-    placePTZ();
+    placePTZ(null);
     currentEncoder = null;
   }
 
-  // placePTZ moves the pad under the picture. The read button stays in
-  // the tools drawer. A camera without PTZ has no pad to move.
-  function placePTZ() {
+  // placePTZ puts the PTZ overlay on the picture. The server renders it
+  // only when the camera returned the PTZ service, so a camera without
+  // PTZ has nothing to place and the slot stays empty.
+  function placePTZ(overlay) {
     var slot = document.getElementById("ptz-slot");
     if (!slot) return;
     slot.replaceChildren();
-    var pad = document.getElementById("ptz-pad");
-    if (!pad) return;
-    var box = document.createElement("div");
-    box.className = "ptz-live";
-    var label = document.createElement("div");
-    label.className = "cap";
-    label.textContent = "PTZ";
-    box.appendChild(label);
-    box.appendChild(pad);
-    var note = document.createElement("p");
-    note.className = "ptz-note";
-    note.id = "ptz-note";
-    note.setAttribute("role", "status");
-    note.hidden = true;
-    box.appendChild(note);
-    slot.appendChild(box);
+    presetKey = "";
+    if (overlay) slot.appendChild(overlay);
+    loadPresets();
   }
 
   async function mountWorkspace() {
@@ -1168,12 +1158,13 @@
     tpl.innerHTML = html;
     var events = tpl.content.querySelector('[data-slot="events"]');
     var tools = tpl.content.querySelector('[data-slot="tools"]');
+    var overlay = tpl.content.querySelector('[data-slot="ptz"]');
     eventsSlot.replaceChildren();
     if (events) eventsSlot.appendChild(events);
     liveGrid.classList.toggle("has-events", !!events);
     toolsSlot.replaceChildren();
     if (tools) toolsSlot.appendChild(tools);
-    placePTZ();
+    placePTZ(overlay);
     wireWorkspace();
     renderEvents(lastEvents);
     renderEndpoints();
@@ -1739,7 +1730,7 @@
   function wirePTZ() {
     Array.prototype.forEach.call(document.querySelectorAll("[data-move]"), function (button) {
       var command = button.dataset.move;
-      var label = button.textContent;
+      var label = button.getAttribute("aria-label") || button.textContent;
       if (command === "stop") {
         button.addEventListener("click", function () {
           ptzHeld = "";
@@ -1770,6 +1761,127 @@
     });
   }
 
+  // Presets of the playing profile are listed on the picture. Choosing
+  // one sends GotoPreset. The list is read again when another profile
+  // starts playing. There is no control that changes or removes one.
+  var presetKey = "";
+  var presetGen = 0;
+
+  function presetMessage(message) {
+    var list = el("preset-list");
+    if (!list) return;
+    var row = document.createElement("li");
+    row.className = "preset-none";
+    row.textContent = message;
+    list.replaceChildren(row);
+  }
+
+  // showPTZ hides the overlay for a profile without a PTZ configuration.
+  function showPTZ(on) {
+    var overlay = el("ptz-overlay");
+    if (overlay) overlay.hidden = !on;
+  }
+
+  async function loadPresets() {
+    var list = el("preset-list");
+    if (!list) return;
+    var profile = selectedProfile();
+    if (!connected || !profile) {
+      presetKey = "";
+      presetMessage("No profile is playing.");
+      return;
+    }
+    var key = profile.service + "\u0000" + profile.token;
+    if (key === presetKey) return;
+    presetKey = key;
+    var gen = ++presetGen;
+    showPTZ(true);
+    presetMessage("Loading presets…");
+    try {
+      var data = await post("/api/ptz/presets", { token: profile.token, service: profile.service });
+      if (gen !== presetGen) return;
+      var tool = data.tool || {};
+      var item = (tool.items || []).filter(function (i) { return i.operation === "GetPresets"; })[0] || {};
+      if (item.error) {
+        presetMessage("GetPresets failed: " + item.error);
+        if (data.unauthorized) showStageLogin("PTZ was refused.");
+        return;
+      }
+      renderPresets(tool.presets || []);
+    } catch (err) {
+      if (gen !== presetGen) return;
+      if (err.noPTZ) {
+        showPTZ(false);
+        return;
+      }
+      presetMessage(failure("GetPresets", err));
+      if (err.unauthorized) showStageLogin("PTZ was refused.");
+    }
+  }
+
+  function renderPresets(presets) {
+    var list = el("preset-list");
+    if (!list) return;
+    list.replaceChildren();
+    if (!presets.length) {
+      presetMessage("No presets on this profile.");
+      return;
+    }
+    presets.forEach(function (preset) {
+      var row = document.createElement("li");
+      var button = document.createElement("button");
+      button.type = "button";
+      button.className = "preset";
+      button.title = "Go to " + (preset.name || preset.token);
+      var name = document.createElement("span");
+      name.className = "preset-name";
+      name.textContent = preset.name || "Unnamed";
+      var token = document.createElement("span");
+      token.className = "preset-token";
+      token.textContent = preset.token;
+      button.appendChild(name);
+      button.appendChild(token);
+      button.addEventListener("click", function () { gotoPreset(preset); });
+      row.appendChild(button);
+      list.appendChild(row);
+    });
+  }
+
+  function gotoPreset(preset) {
+    var label = "Go to " + (preset.name || preset.token);
+    ptzChain = ptzChain.then(async function () {
+      var profile = selectedProfile();
+      if (!connected || !profile) {
+        ptzNote(connected ? "Pick a profile first." : "Connect a camera first.", "bad");
+        return;
+      }
+      try {
+        var data = await post("/api/ptz/goto", { token: profile.token, service: profile.service, preset: preset.token });
+        var items = (data.tool && data.tool.items) || [];
+        var item = items[items.length - 1] || {};
+        if (item.error) ptzNote(item.operation + " failed: " + item.error, "bad");
+        else ptzNote(label + ": sent", "ok");
+        if (data.unauthorized) showStageLogin("PTZ was refused.");
+      } catch (err) {
+        ptzNote(failure("GotoPreset", err), "bad");
+        if (err.unauthorized) showStageLogin("PTZ was refused.");
+      }
+    });
+    return ptzChain;
+  }
+
+  function wirePresets() {
+    var toggle = el("ptz-presets-toggle");
+    var list = el("preset-list");
+    if (!toggle || !list) return;
+    toggle.addEventListener("click", function () {
+      var open = toggle.getAttribute("aria-expanded") !== "true";
+      toggle.setAttribute("aria-expanded", open ? "true" : "false");
+      toggle.textContent = open ? "Hide" : "Show";
+      list.hidden = !open;
+    });
+  }
+
   // wireWorkspace attaches the handlers of the sections the server
   // rendered. A section that is absent has no element and no handler.
   function wireWorkspace() {
@@ -1778,7 +1890,10 @@
       button.addEventListener("click", function () { readTool(button.dataset.read, button); });
     });
     if (el("pane-profiles")) wireProfiles();
-    if (el("pane-ptz")) wirePTZ();
+    if (el("ptz-overlay")) {
+      wirePTZ();
+      wirePresets();
+    }
     wireDebug();
     wireFull();
     resetTools();
