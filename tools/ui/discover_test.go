@@ -260,12 +260,32 @@ func TestPageIsSearchScreen(t *testing.T) {
 		t.Fatal("page has no header")
 	}
 	header := page[:headerEnd]
-	if !strings.Contains(header, ">Search<") {
-		t.Fatal("header has no Search button")
+	if !strings.Contains(header, ">onvif<") {
+		t.Fatal("header has no program name")
 	}
-	body := strings.TrimSpace(page[strings.Index(page, "<body>")+len("<body>"):])
+	if !strings.Contains(header, "Debug log") || !strings.Contains(header, "Full test") {
+		t.Fatal("debug and full test are not in the top bar")
+	}
+	if strings.Contains(header, `type="password"`) {
+		t.Fatal("password field is in the header")
+	}
+	bodyStart := strings.Index(page, "<body")
+	if bodyStart < 0 {
+		t.Fatal("page has no body")
+	}
+	bodyClose := strings.Index(page[bodyStart:], ">")
+	body := strings.TrimSpace(page[bodyStart+bodyClose+1:])
 	if !strings.HasPrefix(body, "<header") {
 		t.Fatal("page does not start with the header")
+	}
+	asideStart := strings.Index(page, "<aside")
+	asideEnd := strings.Index(page, "</aside>")
+	if asideStart < 0 || asideEnd < asideStart {
+		t.Fatal("devices column is missing")
+	}
+	aside := page[asideStart:asideEnd]
+	if !strings.Contains(aside, ">Search<") || !strings.Contains(aside, `type="password"`) {
+		t.Fatal("search and login are not beside the cameras")
 	}
 	if strings.Contains(page, "<h2>Services</h2>") || strings.Contains(page, "GetSystemDateAndTime") || strings.Contains(page, "GetCapabilities") {
 		t.Fatal("page dumps services")
@@ -320,7 +340,7 @@ func TestStylesheet(t *testing.T) {
 		t.Fatal(err)
 	}
 	css := string(buf)
-	for _, needle := range []string{"#f6f7f9", "#0f172a", "#2563eb", "64px"} {
+	for _, needle := range []string{"#f4f6f9", "#1d2733", "#2563eb", "56px", "16 / 9", "1380px"} {
 		if !strings.Contains(css, needle) {
 			t.Fatalf("css missing %s", needle)
 		}

@@ -6,31 +6,46 @@
   <title>onvif</title>
   <link rel="stylesheet" href="/app.css">
 </head>
-<body>
+<body class="fit">
   <header class="top">
     <a class="brand" href="/">
-      <svg class="mark" viewBox="0 0 28 28" width="28" height="28" aria-hidden="true">
-        <rect width="28" height="28" rx="8" fill="#0f172a"/>
+      <svg class="mark" viewBox="0 0 28 28" width="24" height="24" aria-hidden="true">
+        <rect width="28" height="28" rx="8" fill="#1d2733"/>
         <path d="M11.2 8.8v10.4L20 14z" fill="#ffffff"/>
       </svg>
       <span>onvif</span>
     </a>
-    <form class="cred" id="search-form" method="post" action="/api/discover">
-      <button class="primary" type="submit" id="search">Search</button>
-    </form>
+    <span class="crumb" id="crumb" hidden>
+      <b id="camera-name"></b>
+      <span class="mono" id="device-address"></span>
+    </span>
+    <span class="chip" id="chip-device" data-tone="idle"><span class="chip-label">Device</span> <b>Disconnected</b></span>
+    <div class="spacer"></div>
+    <div class="top-tools">
+      <button class="quiet sm" type="button" id="top-debug" aria-pressed="false">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="7" y="7" width="10" height="13" rx="5"/><path d="M12 7V4M4 12h3M17 12h3M5 19l3-2M19 19l-3-2M5 5l3 2M19 5l-3 2"/></svg>
+        Debug log
+      </button>
+      <button class="quiet sm" type="button" id="top-full" disabled>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+        <span id="top-full-label">Full test</span>
+      </button>
+    </div>
   </header>
-  <div class="layout">
-    <aside class="side">
+  <main class="fitmain" id="live-grid">
+    <div class="eps" id="endpoints" hidden></div>
+    <aside class="panel col side">
       <div class="side-head">
-        <span class="side-title">Cameras</span>
+        <span class="side-title">Devices</span>
         <span class="status" id="search-status" data-tone="idle" role="status">Not searched</span>
+        <span class="chip clip" id="chip-search" data-tone="idle" aria-hidden="true"><span class="chip-label">Search</span> <b>Not searched</b></span>
       </div>
-      <form class="login" id="login" data-tone="idle" autocomplete="on" onsubmit="return false">
-        <span class="login-title">Camera login</span>
-        <input id="username" name="username" type="text" autocomplete="username" placeholder="Username" aria-label="Username" spellcheck="false">
-        <input id="password" name="password" type="password" autocomplete="current-password" placeholder="Password" aria-label="Password">
-        <p class="login-note" id="login-note" role="status">Used for every camera below and the address.</p>
-        <button class="quiet login-anyway" type="button" id="login-anyway" hidden>Connect without login</button>
+      <form class="searchbar" id="search-form" method="post" action="/api/discover">
+        <label class="search">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+          <input id="camera-filter" type="text" autocomplete="off" spellcheck="false" placeholder="Name or address" aria-label="Search cameras">
+        </label>
+        <button class="primary" type="submit" id="search">Search</button>
       </form>
       <nav id="cameras" class="cameras" aria-label="Cameras">
         <button class="empty" type="button" id="search-empty">Search the local network.</button>
@@ -38,20 +53,22 @@
       <form class="manual" id="manual" method="post" action="/api/connect">
         <label for="address">Address</label>
         <div class="manual-row">
-          <input id="address" name="address" type="text" autocomplete="off" spellcheck="false" placeholder="Host or device_service URL">
+          <input id="address" name="address" type="text" autocomplete="off" spellcheck="false" placeholder="Host or URL" title="Host or device service URL">
           <button class="quiet" type="submit" id="open">Open</button>
         </div>
       </form>
+      <div class="cap" id="login-cap">Login</div>
+      <form class="login" id="login" data-tone="idle" autocomplete="on" onsubmit="return false">
+        <span class="login-title">Camera login</span>
+        <label class="field"><span>Login</span><input id="username" name="username" type="text" autocomplete="username" placeholder="Username" aria-label="Username" spellcheck="false"></label>
+        <label class="field"><span>Password</span><input id="password" name="password" type="password" autocomplete="current-password" placeholder="Password" aria-label="Password"></label>
+        <p class="login-note" id="login-note" role="status">Used for every camera in the list and the address.</p>
+        <button class="quiet login-anyway" type="button" id="login-anyway" hidden>Connect without login</button>
+      </form>
+      <p class="lock-note">Password stays in this browser and this process. It is never shown in a URL or the debug log.</p>
     </aside>
-    <main>
-      <section class="card" id="card">
-        <div class="statusbar" aria-label="Status">
-          <span class="chip" id="chip-search" data-tone="idle"><span class="chip-label">Search</span> <b>Not searched</b></span>
-          <span class="chip" id="chip-device" data-tone="idle"><span class="chip-label">Device</span> <b>Disconnected</b></span>
-          <span class="chip" id="chip-play" data-tone="idle"><span class="chip-label">Playback</span> <b>Idle</b></span>
-        </div>
-        <div class="live-grid" id="live-grid">
-        <div class="live-main">
+    <section class="card" id="card">
+      <div class="stagebox">
         <div id="stage" class="stage is-idle">
           <video id="video" playsinline muted></video>
           <span class="badge badge-play" id="play-badge" data-tone="idle">Idle</span>
@@ -73,42 +90,55 @@
             </div>
           </form>
         </div>
-        <div class="controls">
-          <h2 id="camera-name"></h2>
-          <select id="profile" aria-label="Profile" disabled>
-            <option value="">Profile</option>
-          </select>
-          <button class="primary" type="button" id="play" disabled>Play</button>
-        </div>
-        </div>
-        <div class="events-slot" id="events-slot"></div>
-        </div>
-        <p class="last-error" id="last-error" role="alert" hidden></p>
-        <dl class="facts">
-          <div><dt>Device</dt><dd id="device-state">Disconnected</dd></div>
-          <div><dt>Address</dt><dd id="device-address">—</dd></div>
-          <div><dt>Model</dt><dd id="model">—</dd></div>
-          <div><dt>Firmware</dt><dd id="firmware">—</dd></div>
-          <div><dt>Profile</dt><dd id="profile-shown">—</dd></div>
-          <div><dt>Stream</dt><dd id="stream-shown">—</dd></div>
-        </dl>
-      </section>
-      <div class="tools-slot" id="tools-slot">
-        <p class="tools-empty" id="tools-empty">Connect a camera to see what it offers.</p>
       </div>
-      <section class="card calls">
-        <h3>Calls</h3>
-        <table class="call-log">
-          <thead><tr><th>Call</th><th>Result</th><th>Time</th></tr></thead>
-          <tbody id="call-log"><tr class="call-none"><td colspan="3">No calls yet.</td></tr></tbody>
-        </table>
-        <details class="details">
-          <summary>Details</summary>
-          <div class="detail-log" id="detail-log"></div>
-          <pre id="detail-raw"></pre>
-        </details>
-      </section>
-    </main>
+      <div class="controls">
+        <div class="seg" id="profile-seg" role="group" aria-label="Profile"></div>
+        <select id="profile" aria-label="Profile" disabled hidden>
+          <option value="">Profile</option>
+        </select>
+        <div class="spacer"></div>
+        <span class="chip" id="chip-play" data-tone="idle"><span class="chip-label">Playback</span> <b>Idle</b></span>
+        <button class="quiet" type="button" id="play" disabled>Play</button>
+      </div>
+      <div id="ptz-slot"></div>
+      <p class="last-error" id="last-error" role="alert" hidden></p>
+      <dl class="facts" aria-hidden="true">
+        <div><dt>Device</dt><dd id="device-state">Disconnected</dd></div>
+        <div><dt>Model</dt><dd id="model">—</dd></div>
+        <div><dt>Firmware</dt><dd id="firmware">—</dd></div>
+        <div><dt>Profile</dt><dd id="profile-shown">—</dd></div>
+        <div><dt>Stream</dt><dd id="stream-shown">—</dd></div>
+      </dl>
+      <div class="grow"></div>
+    </section>
+    <div class="panel col events-col">
+      <div class="events-slot grow" id="events-slot"></div>
+      <div class="events-wait" id="events-wait">
+        <div class="panel-h">Events <span class="sub">newest first</span></div>
+        <p class="ph">Events appear here when the camera offers an event service.</p>
+      </div>
+    </div>
+  </main>
+  <div class="drawer" id="drawer" hidden>
+    <div class="drawer-head">
+      <h2>Camera tools</h2>
+      <button class="quiet sm" type="button" id="drawer-close">Close</button>
+    </div>
+    <div class="tools-slot" id="tools-slot">
+      <p class="tools-empty" id="tools-empty">Connect a camera to see what it offers.</p>
+    </div>
+    <section class="card calls">
+      <h3>Calls</h3>
+      <table class="call-log">
+        <thead><tr><th>Call</th><th>Result</th><th>Time</th></tr></thead>
+        <tbody id="call-log"><tr class="call-none"><td colspan="3">No calls yet.</td></tr></tbody>
+      </table>
+      <details class="details">
+        <summary>Details</summary>
+        <div class="detail-log" id="detail-log"></div>
+        <pre id="detail-raw"></pre>
+      </details>
+    </section>
   </div>
 <script>
 (function () {
@@ -128,6 +158,9 @@
   var retryAction = null;
   var deviceState = "disconnected";
   var playState = "idle";
+  var services = [];
+  var knownCameras = [];
+  var camerasSearched = false;
 
   var username = document.getElementById("username");
   var password = document.getElementById("password");
@@ -141,7 +174,21 @@
   var lastError = document.getElementById("last-error");
 
   function text(id, value) {
-    document.getElementById(id).textContent = dash(value);
+    var node = document.getElementById(id);
+    if (!node) return;
+    if (node.classList.contains("mono")) {
+      node.textContent = value ? String(value) : "";
+      return;
+    }
+    node.textContent = dash(value);
+  }
+
+  function setCameraName(value) {
+    cameraName.textContent = value || "";
+    var crumb = document.getElementById("crumb");
+    crumb.hidden = !cameraName.textContent;
+    var cap = document.getElementById("login-cap");
+    cap.textContent = cameraName.textContent ? "Login for " + cameraName.textContent : "Login";
   }
 
   function dash(value) {
@@ -202,6 +249,7 @@
     }
     playButton.disabled = !(connected && profiles.length) && !live;
     updateFullButton();
+    renderEndpoints();
   }
 
   // Playback status on the stage: idle, dialing, playing, stopped, or the error.
@@ -223,6 +271,7 @@
     badge.textContent = word[1];
     setChip("chip-play", word[0], word[1]);
     stage.className = "stage is-" + (state === "playing" ? "playing" : state === "error" ? "error" : "idle");
+    renderEndpoints();
   }
 
   function stageNote(message, canRetry) {
@@ -318,6 +367,31 @@
     showProfile();
   }
 
+  function renderProfileButtons() {
+    var seg = document.getElementById("profile-seg");
+    if (!seg) return;
+    seg.replaceChildren();
+    profiles.forEach(function (profile, index) {
+      var button = document.createElement("button");
+      button.type = "button";
+      button.className = profileSelect.value === String(index) ? "on" : "";
+      var name = document.createElement("span");
+      name.textContent = profile.name || profile.token || "Profile";
+      button.appendChild(name);
+      if (profile.name && profile.token && profile.name !== profile.token) {
+        var small = document.createElement("small");
+        small.textContent = profile.token;
+        button.appendChild(small);
+      }
+      button.addEventListener("click", function () {
+        if (profileSelect.disabled || profileSelect.value === String(index)) return;
+        profileSelect.value = String(index);
+        profileSelect.dispatchEvent(new Event("change"));
+      });
+      seg.appendChild(button);
+    });
+  }
+
   function selectedProfile() {
     if (profileSelect.disabled || profileSelect.value === "") return null;
     return profiles[Number(profileSelect.value)] || null;
@@ -332,6 +406,8 @@
     var label = profile.name || profile.token;
     if (profile.name && profile.token && profile.name !== profile.token) label += " (" + profile.token + ")";
     text("profile-shown", label);
+    renderProfileButtons();
+    renderEndpoints();
   }
 
   function showStream(stream) {
@@ -374,7 +450,7 @@
   function refreshLoginHint() {
     var missing = missingLogin();
     if (!missing.length) {
-      loginHint("ok", "Used for every camera below and the address.", false);
+      loginHint("ok", "Used for every camera in the list and the address.", false);
       pendingConnect = null;
       return;
     }
@@ -383,7 +459,7 @@
       loginHint("bad", missing.join(" and ") + (missing.length > 1 ? " are" : " is") + " empty. Fill it in, then pick the camera again.", !!pendingConnect);
       return;
     }
-    loginHint("idle", "Used for every camera below and the address.", false);
+    loginHint("idle", "Used for every camera in the list and the address.", false);
   }
 
   // requireLogin stops a connect when a credential field is empty and says
@@ -419,11 +495,32 @@
   }
 
   function renderCameras(list, searched) {
+    knownCameras = list || [];
+    camerasSearched = !!searched;
+    paintCameras();
+  }
+
+  function paintCameras() {
     var root = document.getElementById("cameras");
     root.replaceChildren();
     selectedButton = null;
-    if (!list || !list.length) {
-      showCameraPrompt(searched ? "No cameras found. Search again." : "Search the local network.");
+    if (!knownCameras.length) {
+      showCameraPrompt(camerasSearched ? "No cameras found. Search again." : "Search the local network.");
+      return;
+    }
+    var q = "";
+    var filter = document.getElementById("camera-filter");
+    if (filter) q = filter.value.trim().toLowerCase();
+    var list = knownCameras.filter(function (cam) {
+      if (!q) return true;
+      var blob = ((cam.name || "") + " " + (cam.address || "") + " " + (cam.xaddr || "")).toLowerCase();
+      return blob.indexOf(q) !== -1;
+    });
+    if (!list.length) {
+      var none = document.createElement("p");
+      none.className = "empty";
+      none.textContent = "No cameras match.";
+      root.appendChild(none);
       return;
     }
     list.forEach(function (cam) {
@@ -453,7 +550,7 @@
       button.addEventListener("click", function () {
         selectedXaddr = cam.xaddr || "";
         markSelected(button);
-        cameraName.textContent = cam.name || cam.address || "";
+        setCameraName(cam.name || cam.address || "");
         requireLogin(function () {
           connectAddress(cam.xaddr || cam.address, cam.name || cam.address);
         });
@@ -533,9 +630,11 @@
     lastConnect = { address: address, label: label };
     hideStageLogin();
     plan = null;
+    services = [];
+    renderEndpoints();
     toolsPlaceholder("Connecting…");
     connected = false;
-    cameraName.textContent = label || address || "";
+    setCameraName(label || address || "");
     clearFacts();
     renderProfiles([]);
     setDevice("connecting");
@@ -555,7 +654,9 @@
       text("device-address", data.endpoint);
       text("model", data.model);
       text("firmware", data.firmware);
+      services = data.services || [];
       renderProfiles(data.profiles || []);
+      renderEndpoints();
       if (data.unauthorized) {
         var refused = (data.step || "Profiles") + " refused the username or password.";
         setDevice("unauthorized", data.step || "Profiles");
@@ -572,6 +673,8 @@
       if (gen !== connectGen) return;
       var message = failure("Connect", err);
       text("device-address", "");
+      services = [];
+      renderEndpoints();
       toolsPlaceholder("Connect a camera to see what it offers.");
       if (err.unauthorized) {
         setDevice("unauthorized", err.step || "Connect");
@@ -782,6 +885,146 @@
     }
   });
 
+  // Endpoint tiles are one per service the camera returned. A service
+  // that was not in GetServices has no tile, and PTZ controls appear
+  // only when that pad was rendered.
+  var nsDevice = "http://www.onvif.org/ver10/device/wsdl";
+  var nsMedia = "http://www.onvif.org/ver10/media/wsdl";
+  var nsMedia2 = "http://www.onvif.org/ver20/media/wsdl";
+  var nsEvents = "http://www.onvif.org/ver10/events/wsdl";
+  var nsPTZ = "http://www.onvif.org/ver20/ptz/wsdl";
+  var nsImaging = "http://www.onvif.org/ver20/imaging/wsdl";
+  var nsDeviceIO = "http://www.onvif.org/ver10/deviceIO/wsdl";
+  var serviceOrder = [nsDevice, nsMedia2, nsMedia, nsEvents, nsImaging, nsPTZ, nsDeviceIO];
+  var serviceNames = {};
+  serviceNames[nsDevice] = "Device";
+  serviceNames[nsMedia] = "Media";
+  serviceNames[nsMedia2] = "Media2";
+  serviceNames[nsEvents] = "Events";
+  serviceNames[nsPTZ] = "PTZ";
+  serviceNames[nsImaging] = "Imaging";
+  serviceNames[nsDeviceIO] = "Device I/O";
+
+  function serviceTitle(ns) {
+    if (serviceNames[ns]) return serviceNames[ns];
+    var match = String(ns || "").match(/\/([^/]+)\/wsdl\/?$/i);
+    if (!match) return "Service";
+    var word = match[1];
+    return word.charAt(0).toUpperCase() + word.slice(1);
+  }
+
+  function orderedServices(list) {
+    var rest = (list || []).slice();
+    var out = [];
+    serviceOrder.forEach(function (ns) {
+      for (var i = 0; i < rest.length; i++) {
+        if (rest[i].namespace === ns) {
+          out.push(rest[i]);
+          rest.splice(i, 1);
+          i -= 1;
+        }
+      }
+    });
+    return out.concat(rest);
+  }
+
+  function factText(id) {
+    var node = document.getElementById(id);
+    var value = node ? node.textContent : "";
+    if (!value || value === "—") return "";
+    return value;
+  }
+
+  function endpointState(tone, label) {
+    return { tone: tone, label: label };
+  }
+
+  function describeService(svc) {
+    var ns = svc.namespace;
+    if (ns === nsDevice) {
+      var word = deviceWords[deviceState] || deviceWords.disconnected;
+      var model = factText("model");
+      var firmware = factText("firmware");
+      var line = [model, firmware].filter(Boolean).join(" · ");
+      return { state: endpointState(word[0], word[1]), line: line || "No device information yet" };
+    }
+    if (ns === nsMedia || ns === nsMedia2) {
+      var mine = profiles.filter(function (profile) { return profile.service === ns; });
+      var selected = selectedProfile();
+      var playing = selected && selected.service === ns && (playState === "playing" || playState === "dialing");
+      var count = mine.length === 1 ? "1 profile" : mine.length + " profiles";
+      var line = count;
+      if (playing) line += " · " + (selected.name || selected.token || "Profile") + " playing";
+      else if (!mine.length) line = "No profiles";
+      var state = endpointState("idle", mine.length ? "OK" : "No profiles");
+      if (playing && playState === "playing") state = endpointState("ok", "Playing");
+      else if (playing) state = endpointState("busy", "Dialing…");
+      else if (mine.length) state = endpointState("ok", "OK");
+      return { state: state, line: line };
+    }
+    if (ns === nsEvents) {
+      var snap = lastEvents;
+      var ev = eventWords[(snap && snap.state) || "off"] || eventWords.off;
+      var n = snap && snap.items ? snap.items.length : 0;
+      var detail = n === 1 ? "Pull point · 1 event" : "Pull point · " + n + " events";
+      if (!snap || snap.state === "off") detail = "Not subscribed";
+      else if (snap.state === "subscribing") detail = "Pull point";
+      else if (snap.error) detail = snap.error;
+      return { state: endpointState(ev[0], ev[1]), line: detail };
+    }
+    if (ns === nsPTZ) {
+      var shown = document.getElementById("ptz-slot");
+      var ready = shown && shown.childElementCount > 0;
+      return { state: endpointState("ok", "Present"), line: ready ? "Controls under the picture" : "Returned by the camera" };
+    }
+    if (ns === nsImaging) {
+      return { state: endpointState("ok", "Present"), line: "Settings are in Camera tools" };
+    }
+    if (ns === nsDeviceIO) {
+      return { state: endpointState("ok", "Present"), line: "Inputs and outputs are in Camera tools" };
+    }
+    return { state: endpointState("ok", "Present"), line: "Returned by the camera" };
+  }
+
+  function renderEndpoints() {
+    var root = document.getElementById("endpoints");
+    if (!root) return;
+    var list = orderedServices(services);
+    root.replaceChildren();
+    if (!list.length) {
+      root.hidden = true;
+      root.style.removeProperty("--n");
+      return;
+    }
+    root.hidden = false;
+    root.style.setProperty("--n", String(list.length));
+    list.forEach(function (svc) {
+      var described = describeService(svc);
+      var tile = document.createElement("div");
+      tile.className = "ep";
+      var head = document.createElement("div");
+      head.className = "eh";
+      var name = document.createElement("span");
+      name.textContent = serviceTitle(svc.namespace);
+      var state = document.createElement("span");
+      state.dataset.tone = described.state.tone;
+      state.textContent = described.state.label;
+      head.appendChild(name);
+      head.appendChild(state);
+      var url = document.createElement("div");
+      url.className = "eu";
+      url.textContent = svc.xaddr || "";
+      url.title = svc.xaddr || "";
+      var line = document.createElement("div");
+      line.className = "ed";
+      line.textContent = described.line;
+      tile.appendChild(head);
+      tile.appendChild(url);
+      tile.appendChild(line);
+      root.appendChild(tile);
+    });
+  }
+
   // Camera tools and the event pane come from /api/workspace. The server
   // renders only the sections whose service the camera returned, so a
   // camera without PTZ has no PTZ button at all.
@@ -814,7 +1057,26 @@
     note.id = "tools-empty";
     note.textContent = message;
     toolsSlot.replaceChildren(note);
+    placePTZ();
     currentEncoder = null;
+  }
+
+  // placePTZ moves the pad under the picture. The read button stays in
+  // the tools drawer. A camera without PTZ has no pad to move.
+  function placePTZ() {
+    var slot = document.getElementById("ptz-slot");
+    if (!slot) return;
+    slot.replaceChildren();
+    var pad = document.getElementById("ptz-pad");
+    if (!pad) return;
+    var box = document.createElement("div");
+    box.className = "ptz-live";
+    var label = document.createElement("div");
+    label.className = "cap";
+    label.textContent = "PTZ";
+    box.appendChild(label);
+    box.appendChild(pad);
+    slot.appendChild(box);
   }
 
   async function mountWorkspace() {
@@ -844,8 +1106,10 @@
     liveGrid.classList.toggle("has-events", !!events);
     toolsSlot.replaceChildren();
     if (tools) toolsSlot.appendChild(tools);
+    placePTZ();
     wireWorkspace();
     renderEvents(lastEvents);
+    renderEndpoints();
   }
 
   // Events arrive as server-sent snapshots. The server pulls the camera
@@ -895,8 +1159,9 @@
       list.appendChild(none);
       return;
     }
-    items.forEach(function (item) {
+    items.forEach(function (item, index) {
       var row = document.createElement("li");
+      if (index === 0) row.className = "event-new";
       var when = document.createElement("time");
       when.className = "event-time";
       when.dateTime = item.time;
@@ -910,6 +1175,7 @@
       row.appendChild(topic);
       list.appendChild(row);
     });
+    renderEndpoints();
   }
 
   if (window.EventSource) {
@@ -1029,14 +1295,19 @@
   var fullTimer = 0;
 
   function updateFullButton() {
+    var on = !!(connected && deviceState === "connected");
     var button = el("full-test");
-    if (!button || fullRunning) return;
-    button.disabled = !(connected && deviceState === "connected");
+    if (button && !fullRunning) button.disabled = !on;
+    var top = el("top-full");
+    if (top && !fullRunning) top.disabled = !on;
   }
 
   function fullLabel(done, planned) {
+    var label = "Testing… " + (done || 0) + "/" + (planned || 0);
     var button = el("full-test");
-    if (button) button.textContent = "Testing… " + (done || 0) + "/" + (planned || 0);
+    if (button) button.textContent = label;
+    var top = el("top-full-label");
+    if (top) top.textContent = label;
   }
 
   async function pollFull() {
@@ -1088,6 +1359,8 @@
         fullRunning = false;
         var now = el("full-test");
         if (now) now.textContent = "Full test";
+        var top = el("top-full-label");
+        if (top) top.textContent = "Full test";
         updateFullButton();
         debugSoon();
       }
@@ -1404,6 +1677,8 @@
       var message = failure("Discover", err);
       setSearch("bad", message);
       showLastError("Search: " + message);
+      knownCameras = [];
+      camerasSearched = true;
       showCameraPrompt(message + " Search again.");
     } finally {
       searchButton.disabled = false;
@@ -1417,7 +1692,7 @@
     if (!raw) return;
     selectedXaddr = "";
     markSelected(null);
-    cameraName.textContent = raw;
+    setCameraName(raw);
     requireLogin(function () { connectAddress(raw, raw); });
   });
 
@@ -1447,12 +1722,54 @@
   loginAnyway.addEventListener("click", function () {
     var go = pendingConnect;
     pendingConnect = null;
-    loginHint("idle", "Used for every camera below and the address.", false);
+    loginHint("idle", "Used for every camera in the list and the address.", false);
     if (go) go();
   });
 
   retry.addEventListener("click", function () {
     if (retryAction) retryAction();
+  });
+
+  document.getElementById("camera-filter").addEventListener("input", paintCameras);
+
+  var drawer = document.getElementById("drawer");
+
+  function setDrawer(open) {
+    drawer.hidden = !open;
+    var button = document.getElementById("top-debug");
+    button.classList.toggle("is-on", open);
+    button.setAttribute("aria-pressed", open ? "true" : "false");
+  }
+
+  function openDebug() {
+    setDrawer(true);
+    var tabs = document.querySelectorAll(".tool-tabs .tab");
+    Array.prototype.forEach.call(tabs, function (tab) {
+      if (tab.getAttribute("data-tab") === "debug" && !tab.classList.contains("is-on")) tab.click();
+    });
+  }
+
+  document.getElementById("top-debug").addEventListener("click", function () {
+    if (!drawer.hidden) setDrawer(false);
+    else openDebug();
+  });
+
+  document.getElementById("top-full").addEventListener("click", function () {
+    var top = document.getElementById("top-full");
+    if (top.disabled) return;
+    openDebug();
+    var button = document.getElementById("full-test");
+    if (button && !button.disabled) button.click();
+  });
+
+  document.getElementById("drawer-close").addEventListener("click", function () {
+    setDrawer(false);
+  });
+
+  document.addEventListener("keydown", function (event) {
+    if (event.key !== "Escape" || drawer.hidden) return;
+    if (!stageLogin.hidden) return;
+    setDrawer(false);
   });
 })();
 </script>
