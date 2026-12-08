@@ -1,17 +1,23 @@
 package onvif
 
-import "errors"
+import (
+	"errors"
+
+	"github.com/deepch/onvif/internal/soap"
+)
 
 var (
 	// ErrNotImplemented is returned by stubs in this revision.
 	ErrNotImplemented = errors.New("onvif: not implemented")
 
-	// ErrNotAuthorized is returned when the camera rejects every mode on
-	// the authentication ladder. The ladder advances on HTTP 401 and on
-	// the NotAuthorized fault.
-	ErrNotAuthorized = errors.New("onvif: not authorized")
+	// ErrNotAuthorized matches a call the camera rejected for its
+	// credentials: HTTP 401, or a NotAuthorized fault, after every mode
+	// of the authentication ladder was tried. Use errors.Is.
+	ErrNotAuthorized = soap.ErrNotAuthorized
 
-	// ErrActionNotSupported is the fault that lets a media call fall
-	// through to the next service. Any other fault stops the ladder.
-	ErrActionNotSupported = errors.New("onvif: action not supported")
+	// ErrActionNotSupported matches a fault whose code or subcode is
+	// ActionNotSupported, as the camera sent it. It lets a media call
+	// fall through to the next service. Any other fault stops the
+	// ladder. Use errors.Is.
+	ErrActionNotSupported = soap.ErrActionNotSupported
 )

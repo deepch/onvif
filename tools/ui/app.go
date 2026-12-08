@@ -35,6 +35,9 @@ var (
 
 type opener func(onvif.Config) (*onvif.Session, error)
 
+// openSession opens a library session with its default options.
+func openSession(cfg onvif.Config) (*onvif.Session, error) { return onvif.Open(cfg) }
+
 type dialFunc func(url string, timeout time.Duration) (*rtsp.Client, error)
 
 // app is one local developer session. A new connect replaces it and stops
@@ -181,7 +184,7 @@ func newApp() *app {
 	return &app{
 		events: newEventHub(),
 		quit:   make(chan struct{}),
-		open:   onvif.Open,
+		open:   openSession,
 		dial:   rtsp.DialTimeout,
 	}
 }
@@ -660,7 +663,7 @@ func (a *app) opener() opener {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	if a.open == nil {
-		return onvif.Open
+		return openSession
 	}
 	return a.open
 }

@@ -10,6 +10,7 @@ package appmgmt
 
 import (
 	"context"
+	"encoding/xml"
 	"github.com/deepch/onvif/internal/soap"
 	"github.com/deepch/onvif/schema"
 )
@@ -17,11 +18,13 @@ import (
 // The schema allows extra elements.
 type LicenseInfo struct {
 	// Local element form: unqualified.
-	Name string `soap:"Name,xs:string"`
+	Name string `soap:"Name,xs:string,ns="`
 	// Local element form: unqualified. Optional.
-	ValidFrom string `soap:"ValidFrom,xs:dateTime"`
+	ValidFrom *string `soap:"ValidFrom,xs:dateTime,ns="`
 	// Local element form: unqualified. Optional.
-	ValidUntil string `soap:"ValidUntil,xs:dateTime"`
+	ValidUntil *string `soap:"ValidUntil,xs:dateTime,ns="`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // Restricts xs:string. Values: Active, Inactive, Installing, Uninstalling, Removed, InstallationFailed.
@@ -30,46 +33,50 @@ type AppState string
 // The schema allows extra elements.
 type AppInfo struct {
 	// Local element form: unqualified.
-	AppID string `soap:"AppID,xs:string"`
+	AppID string `soap:"AppID,xs:string,ns="`
 	// Local element form: unqualified.
-	Name string `soap:"Name,xs:string"`
+	Name string `soap:"Name,xs:string,ns="`
 	// Local element form: unqualified.
-	Version string `soap:"Version,xs:string"`
+	Version string `soap:"Version,xs:string,ns="`
 	// Local element form: unqualified. Optional.
-	Licenses []LicenseInfo `soap:"Licenses"`
+	Licenses []LicenseInfo `soap:"Licenses,ns="`
 	// Local element form: unqualified. Optional.
-	Privileges []string `soap:"Privileges,xs:string"`
+	Privileges []string `soap:"Privileges,xs:string,ns="`
 	// Local element form: unqualified.
-	InstallationDate string `soap:"InstallationDate,xs:dateTime"`
+	InstallationDate string `soap:"InstallationDate,xs:dateTime,ns="`
 	// Local element form: unqualified.
-	LastUpdate string `soap:"LastUpdate,xs:dateTime"`
+	LastUpdate string `soap:"LastUpdate,xs:dateTime,ns="`
 	// Local element form: unqualified.
-	State AppState `soap:"State,xs:string"`
+	State AppState `soap:"State,xs:string,ns="`
 	// Local element form: unqualified.
-	Status string `soap:"Status,xs:string"`
+	Status string `soap:"Status,xs:string,ns="`
 	// Local element form: unqualified.
-	Autostart bool `soap:"Autostart,xs:boolean"`
+	Autostart bool `soap:"Autostart,xs:boolean,ns="`
 	// Local element form: unqualified.
-	Website string `soap:"Website,xs:anyURI"`
+	Website string `soap:"Website,xs:anyURI,ns="`
 	// Local element form: unqualified. Optional.
-	OpenSource string `soap:"OpenSource,xs:anyURI"`
+	OpenSource *string `soap:"OpenSource,xs:anyURI,ns="`
 	// Local element form: unqualified. Optional.
-	Configuration string `soap:"Configuration,xs:anyURI"`
+	Configuration *string `soap:"Configuration,xs:anyURI,ns="`
 	// Local element form: unqualified. Optional.
-	InterfaceDescription []string `soap:"InterfaceDescription,xs:anyURI"`
+	InterfaceDescription []string `soap:"InterfaceDescription,xs:anyURI,ns="`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The schema allows extra elements.
 type Capabilities struct {
-	FormatsSupported schema.StringAttrList `soap:"FormatsSupported,attr,xs:string"`
-	Licensing        bool                  `soap:"Licensing,attr,xs:boolean"`
-	UploadPath       string                `soap:"UploadPath,attr,xs:anyURI"`
-	EventTopicPrefix string                `soap:"EventTopicPrefix,attr,xs:string"`
+	FormatsSupported *schema.StringAttrList `soap:"FormatsSupported,attr,xs:string"`
+	Licensing        *bool                  `soap:"Licensing,attr,xs:boolean"`
+	UploadPath       *string                `soap:"UploadPath,attr,xs:anyURI"`
+	EventTopicPrefix *string                `soap:"EventTopicPrefix,attr,xs:string"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 type ActivateRequest struct {
 	// Local element form: unqualified.
-	AppID string `soap:"AppID,xs:string"`
+	AppID string `soap:"AppID,xs:string,ns="`
 }
 
 // Response value.
@@ -79,7 +86,7 @@ type ActivateResponse struct {
 
 type DeactivateRequest struct {
 	// Local element form: unqualified.
-	AppID string `soap:"AppID,xs:string"`
+	AppID string `soap:"AppID,xs:string,ns="`
 }
 
 // Response value.
@@ -89,14 +96,14 @@ type DeactivateResponse struct {
 
 type GetAppsInfoRequest struct {
 	// Local element form: unqualified. Optional.
-	AppID string `soap:"AppID,xs:string"`
+	AppID *string `soap:"AppID,xs:string,ns="`
 }
 
 // Response value.
 type GetAppsInfoResponse struct {
 	soap.Issues
 	// Local element form: unqualified. Optional.
-	Info []AppInfo `soap:"Info"`
+	Info []AppInfo `soap:"Info,ns="`
 }
 
 type GetDeviceIdRequest struct {
@@ -106,7 +113,7 @@ type GetDeviceIdRequest struct {
 type GetDeviceIdResponse struct {
 	soap.Issues
 	// Local element form: unqualified.
-	DeviceId string `soap:"DeviceId,xs:string"`
+	DeviceId string `soap:"DeviceId,xs:string,ns="`
 }
 
 type GetInstalledAppsRequest struct {
@@ -115,16 +122,18 @@ type GetInstalledAppsRequest struct {
 // The schema allows extra elements.
 type GetInstalledAppsResponseApp struct {
 	// Local element form: unqualified.
-	Name string `soap:"Name,xs:string"`
+	Name string `soap:"Name,xs:string,ns="`
 	// Local element form: unqualified.
-	AppID string `soap:"AppID,xs:string"`
+	AppID string `soap:"AppID,xs:string,ns="`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // Response value.
 type GetInstalledAppsResponse struct {
 	soap.Issues
 	// Local element form: unqualified. Optional.
-	App []GetInstalledAppsResponseApp `soap:"App"`
+	App []GetInstalledAppsResponseApp `soap:"App,ns="`
 }
 
 type GetServiceCapabilitiesRequest struct {
@@ -134,14 +143,14 @@ type GetServiceCapabilitiesRequest struct {
 type GetServiceCapabilitiesResponse struct {
 	soap.Issues
 	// Local element form: unqualified.
-	Capabilities Capabilities `soap:"Capabilities"`
+	Capabilities Capabilities `soap:"Capabilities,ns="`
 }
 
 type InstallLicenseRequest struct {
 	// Local element form: unqualified. Optional.
-	AppID string `soap:"AppID,xs:string"`
+	AppID *string `soap:"AppID,xs:string,ns="`
 	// Local element form: unqualified.
-	License string `soap:"License,xs:string"`
+	License string `soap:"License,xs:string,ns="`
 }
 
 // Response value.
@@ -151,7 +160,7 @@ type InstallLicenseResponse struct {
 
 type UninstallRequest struct {
 	// Local element form: unqualified.
-	AppID string `soap:"AppID,xs:string"`
+	AppID string `soap:"AppID,xs:string,ns="`
 }
 
 // Response value.
@@ -159,104 +168,168 @@ type UninstallResponse struct {
 	soap.Issues
 }
 
-// ActionUninstall is the SOAP action for Uninstall.
+// ActionUninstall is the SOAP action for Uninstall, as the WSDL binding writes it.
 const ActionUninstall = "http://www.onvif.org/ver10/appmgmt/wsdl/Uninstall"
+
+// OpUninstall describes Uninstall. The body element is the WSDL input element.
+var OpUninstall = soap.Operation{
+	Service: "http://www.onvif.org/ver10/appmgmt/wsdl",
+	Name:    "Uninstall",
+	Action:  ActionUninstall,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/appmgmt/wsdl", Local: "Uninstall"},
+}
 
 // Uninstall is a service portType operation.
 func Uninstall(ctx context.Context, caller soap.Caller, req UninstallRequest) (*UninstallResponse, error) {
 	resp := new(UninstallResponse)
-	err := caller.Call(ctx, "", ActionUninstall, req, resp)
+	err := caller.Call(ctx, OpUninstall, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetInstalledApps is the SOAP action for GetInstalledApps.
+// ActionGetInstalledApps is the SOAP action for GetInstalledApps, as the WSDL binding writes it.
 const ActionGetInstalledApps = "http://www.onvif.org/ver10/appmgmt/wsdl/GetInstalledApps"
+
+// OpGetInstalledApps describes GetInstalledApps. The body element is the WSDL input element.
+var OpGetInstalledApps = soap.Operation{
+	Service: "http://www.onvif.org/ver10/appmgmt/wsdl",
+	Name:    "GetInstalledApps",
+	Action:  ActionGetInstalledApps,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/appmgmt/wsdl", Local: "GetInstalledApps"},
+}
 
 // GetInstalledApps is a service portType operation.
 func GetInstalledApps(ctx context.Context, caller soap.Caller, req GetInstalledAppsRequest) (*GetInstalledAppsResponse, error) {
 	resp := new(GetInstalledAppsResponse)
-	err := caller.Call(ctx, "", ActionGetInstalledApps, req, resp)
+	err := caller.Call(ctx, OpGetInstalledApps, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetAppsInfo is the SOAP action for GetAppsInfo.
+// ActionGetAppsInfo is the SOAP action for GetAppsInfo, as the WSDL binding writes it.
 const ActionGetAppsInfo = "http://www.onvif.org/ver10/appmgmt/wsdl/GetAppsInfo"
+
+// OpGetAppsInfo describes GetAppsInfo. The body element is the WSDL input element.
+var OpGetAppsInfo = soap.Operation{
+	Service: "http://www.onvif.org/ver10/appmgmt/wsdl",
+	Name:    "GetAppsInfo",
+	Action:  ActionGetAppsInfo,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/appmgmt/wsdl", Local: "GetAppsInfo"},
+}
 
 // GetAppsInfo is a service portType operation.
 func GetAppsInfo(ctx context.Context, caller soap.Caller, req GetAppsInfoRequest) (*GetAppsInfoResponse, error) {
 	resp := new(GetAppsInfoResponse)
-	err := caller.Call(ctx, "", ActionGetAppsInfo, req, resp)
+	err := caller.Call(ctx, OpGetAppsInfo, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionActivate is the SOAP action for Activate.
+// ActionActivate is the SOAP action for Activate, as the WSDL binding writes it.
 const ActionActivate = "http://www.onvif.org/ver10/appmgmt/wsdl/Activate"
+
+// OpActivate describes Activate. The body element is the WSDL input element.
+var OpActivate = soap.Operation{
+	Service: "http://www.onvif.org/ver10/appmgmt/wsdl",
+	Name:    "Activate",
+	Action:  ActionActivate,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/appmgmt/wsdl", Local: "Activate"},
+}
 
 // Activate is a service portType operation.
 func Activate(ctx context.Context, caller soap.Caller, req ActivateRequest) (*ActivateResponse, error) {
 	resp := new(ActivateResponse)
-	err := caller.Call(ctx, "", ActionActivate, req, resp)
+	err := caller.Call(ctx, OpActivate, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionDeactivate is the SOAP action for Deactivate.
+// ActionDeactivate is the SOAP action for Deactivate, as the WSDL binding writes it.
 const ActionDeactivate = "http://www.onvif.org/ver10/appmgmt/wsdl/Deactivate"
+
+// OpDeactivate describes Deactivate. The body element is the WSDL input element.
+var OpDeactivate = soap.Operation{
+	Service: "http://www.onvif.org/ver10/appmgmt/wsdl",
+	Name:    "Deactivate",
+	Action:  ActionDeactivate,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/appmgmt/wsdl", Local: "Deactivate"},
+}
 
 // Deactivate is a service portType operation.
 func Deactivate(ctx context.Context, caller soap.Caller, req DeactivateRequest) (*DeactivateResponse, error) {
 	resp := new(DeactivateResponse)
-	err := caller.Call(ctx, "", ActionDeactivate, req, resp)
+	err := caller.Call(ctx, OpDeactivate, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetServiceCapabilities is the SOAP action for GetServiceCapabilities.
+// ActionGetServiceCapabilities is the SOAP action for GetServiceCapabilities, as the WSDL binding writes it.
 const ActionGetServiceCapabilities = "http://www.onvif.org/ver10/appmgmt/wsdl/GetServiceCapabilities"
+
+// OpGetServiceCapabilities describes GetServiceCapabilities. The body element is the WSDL input element.
+var OpGetServiceCapabilities = soap.Operation{
+	Service: "http://www.onvif.org/ver10/appmgmt/wsdl",
+	Name:    "GetServiceCapabilities",
+	Action:  ActionGetServiceCapabilities,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/appmgmt/wsdl", Local: "GetServiceCapabilities"},
+}
 
 // GetServiceCapabilities is a service portType operation.
 func GetServiceCapabilities(ctx context.Context, caller soap.Caller, req GetServiceCapabilitiesRequest) (*GetServiceCapabilitiesResponse, error) {
 	resp := new(GetServiceCapabilitiesResponse)
-	err := caller.Call(ctx, "", ActionGetServiceCapabilities, req, resp)
+	err := caller.Call(ctx, OpGetServiceCapabilities, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionInstallLicense is the SOAP action for InstallLicense.
+// ActionInstallLicense is the SOAP action for InstallLicense, as the WSDL binding writes it.
 const ActionInstallLicense = "http://www.onvif.org/ver10/appmgmt/wsdl/InstallLicense"
+
+// OpInstallLicense describes InstallLicense. The body element is the WSDL input element.
+var OpInstallLicense = soap.Operation{
+	Service: "http://www.onvif.org/ver10/appmgmt/wsdl",
+	Name:    "InstallLicense",
+	Action:  ActionInstallLicense,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/appmgmt/wsdl", Local: "InstallLicense"},
+}
 
 // InstallLicense is a service portType operation.
 func InstallLicense(ctx context.Context, caller soap.Caller, req InstallLicenseRequest) (*InstallLicenseResponse, error) {
 	resp := new(InstallLicenseResponse)
-	err := caller.Call(ctx, "", ActionInstallLicense, req, resp)
+	err := caller.Call(ctx, OpInstallLicense, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetDeviceId is the SOAP action for GetDeviceId.
+// ActionGetDeviceId is the SOAP action for GetDeviceId, as the WSDL binding writes it.
 const ActionGetDeviceId = "http://www.onvif.org/ver10/appmgmt/wsdl/GetDeviceId"
+
+// OpGetDeviceId describes GetDeviceId. The body element is the WSDL input element.
+var OpGetDeviceId = soap.Operation{
+	Service: "http://www.onvif.org/ver10/appmgmt/wsdl",
+	Name:    "GetDeviceId",
+	Action:  ActionGetDeviceId,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/appmgmt/wsdl", Local: "GetDeviceId"},
+}
 
 // GetDeviceId is a service portType operation.
 func GetDeviceId(ctx context.Context, caller soap.Caller, req GetDeviceIdRequest) (*GetDeviceIdResponse, error) {
 	resp := new(GetDeviceIdResponse)
-	err := caller.Call(ctx, "", ActionGetDeviceId, req, resp)
+	err := caller.Call(ctx, OpGetDeviceId, req, resp)
 	if err != nil {
 		return nil, err
 	}

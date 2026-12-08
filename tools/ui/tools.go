@@ -421,8 +421,8 @@ func (a *app) readMedia(ctx context.Context, session *onvif.Session, run *toolRu
 		})
 		run.do("GetVideoEncoderConfigurationOptions", func() ([]string, error) {
 			resp, err := media2.GetVideoEncoderConfigurationOptions(ctx, c, media2.GetConfiguration{
-				ConfigurationToken: schema.ReferenceToken(detail.VideoEncoder),
-				ProfileToken:       schema.ReferenceToken(profile.Token),
+				ConfigurationToken: ptr(schema.ReferenceToken(detail.VideoEncoder)),
+				ProfileToken:       ptr(schema.ReferenceToken(profile.Token)),
 			})
 			if err != nil {
 				return nil, err
@@ -471,8 +471,8 @@ func (a *app) readMedia(ctx context.Context, session *onvif.Session, run *toolRu
 		})
 		run.do("GetVideoEncoderConfigurationOptions", func() ([]string, error) {
 			resp, err := media.GetVideoEncoderConfigurationOptions(ctx, c, media.GetVideoEncoderConfigurationOptionsRequest{
-				ConfigurationToken: schema.ReferenceToken(detail.VideoEncoder),
-				ProfileToken:       schema.ReferenceToken(profile.Token),
+				ConfigurationToken: ptr(schema.ReferenceToken(detail.VideoEncoder)),
+				ProfileToken:       ptr(schema.ReferenceToken(profile.Token)),
 			})
 			if err != nil {
 				return nil, err
@@ -543,7 +543,7 @@ func (a *app) readPTZ(ctx context.Context, session *onvif.Session, run *toolRun,
 		}
 		lines := []string{}
 		for _, p := range resp.Preset {
-			lines = append(lines, string(p.Name)+" ("+string(p.Token)+")")
+			lines = append(lines, string(val(p.Name))+" ("+string(val(p.Token))+")")
 		}
 		return orNone(lines, "no presets"), nil
 	})
@@ -645,7 +645,7 @@ func (a *app) handlePTZ(w http.ResponseWriter, r *http.Request) {
 	defer cancel()
 	if stop {
 		t.run.do("Stop", func() ([]string, error) {
-			_, err := ptz.Stop(t.ctx, t.caller, ptz.StopRequest{ProfileToken: t.profile, PanTilt: true, Zoom: true})
+			_, err := ptz.Stop(t.ctx, t.caller, ptz.StopRequest{ProfileToken: t.profile, PanTilt: ptr(true), Zoom: ptr(true)})
 			return []string{"stopped"}, err
 		})
 	} else {
@@ -679,8 +679,8 @@ func (a *app) handlePresets(w http.ResponseWriter, r *http.Request) {
 		}
 		lines := []string{}
 		for _, p := range resp.Preset {
-			t.run.view.Presets = append(t.run.view.Presets, presetView{Token: string(p.Token), Name: string(p.Name)})
-			lines = append(lines, string(p.Name)+" ("+string(p.Token)+")")
+			t.run.view.Presets = append(t.run.view.Presets, presetView{Token: string(val(p.Token)), Name: string(val(p.Name))})
+			lines = append(lines, string(val(p.Name))+" ("+string(val(p.Token))+")")
 		}
 		return orNone(lines, "no presets"), nil
 	})
@@ -710,24 +710,25 @@ func (a *app) handleGotoPreset(w http.ResponseWriter, r *http.Request) {
 	a.write(w, http.StatusOK, &response{Tool: t.run.view, Unauthorized: t.run.unauthorized()}, t.run.password)
 }
 
-// ptzVelocity is the speed of one pad button. The SOAP encoder omits a
-// zero number, so a pan-only move carries x and no y, and a zoom-only
-// move carries no PanTilt. Each button sets only the axis it moves.
+// ptzVelocity is the speed of one pad button. Unset fields are not
+// sent, so a pan-only move carries x and no y, and a zoom-only move
+// carries no PanTilt. Each button sets only the axis it moves.
 func ptzVelocity(command string) (schema.PTZSpeed, bool, bool) {
 	var v schema.PTZSpeed
+	pan := func(x, y *float64) { v.PanTilt = &schema.Vector2D{X: x, Y: y} }
 	switch command {
 	case "left":
-		v.PanTilt.X = -ptzSpeed
+		pan(ptr(-ptzSpeed), nil)
 	case "right":
-		v.PanTilt.X = ptzSpeed
+		pan(ptr(float64(ptzSpeed)), nil)
 	case "up":
-		v.PanTilt.Y = ptzSpeed
+		pan(nil, ptr(float64(ptzSpeed)))
 	case "down":
-		v.PanTilt.Y = -ptzSpeed
+		pan(nil, ptr(-ptzSpeed))
 	case "zoomin":
-		v.Zoom.X = ptzSpeed
+		v.Zoom = &schema.Vector1D{X: ptzSpeed}
 	case "zoomout":
-		v.Zoom.X = -ptzSpeed
+		v.Zoom = &schema.Vector1D{X: -ptzSpeed}
 	case "stop":
 		return v, true, true
 	default:
@@ -776,7 +777,7 @@ func (a *app) handleEncoder(w http.ResponseWriter, r *http.Request) {
 		var current schema.VideoEncoder2Configuration
 		found := false
 		if run.do("GetVideoEncoderConfigurations", func() ([]string, error) {
-			resp, err := media2.GetVideoEncoderConfigurations(ctx, c, media2.GetConfiguration{ConfigurationToken: encToken})
+			resp, err := media2.GetVideoEncoderConfigurations(ctx, c, media2.GetConfiguration{ConfigurationToken: &encToken})
 			if err != nil {
 				return nil, err
 			}
@@ -834,6 +835,9 @@ func applyEncoder(c *schema.VideoEncoderConfiguration, req encoderRequest) {
 	if req.Width > 0 && req.Height > 0 {
 		c.Resolution = schema.VideoResolution{Width: req.Width, Height: req.Height}
 	}
+	if (req.FrameRate > 0 || req.Bitrate > 0) && c.RateControl == nil {
+		c.RateControl = &schema.VideoRateControl{}
+	}
 	if req.FrameRate > 0 {
 		c.RateControl.FrameRateLimit = int(req.FrameRate + 0.5)
 	}
@@ -843,8 +847,14 @@ func applyEncoder(c *schema.VideoEncoderConfiguration, req encoderRequest) {
 	if req.GovLength > 0 {
 		switch c.Encoding {
 		case "MPEG4":
+			if c.MPEG4 == nil {
+				c.MPEG4 = &schema.Mpeg4Configuration{}
+			}
 			c.MPEG4.GovLength = req.GovLength
 		default:
+			if c.H264 == nil {
+				c.H264 = &schema.H264Configuration{}
+			}
 			c.H264.GovLength = req.GovLength
 		}
 	}
@@ -857,6 +867,9 @@ func applyEncoder2(c *schema.VideoEncoder2Configuration, req encoderRequest) {
 	if req.Width > 0 && req.Height > 0 {
 		c.Resolution = schema.VideoResolution2{Width: req.Width, Height: req.Height}
 	}
+	if (req.FrameRate > 0 || req.Bitrate > 0) && c.RateControl == nil {
+		c.RateControl = &schema.VideoRateControl2{}
+	}
 	if req.FrameRate > 0 {
 		c.RateControl.FrameRateLimit = req.FrameRate
 	}
@@ -864,7 +877,7 @@ func applyEncoder2(c *schema.VideoEncoder2Configuration, req encoderRequest) {
 		c.RateControl.BitrateLimit = req.Bitrate
 	}
 	if req.GovLength > 0 {
-		c.GovLength = req.GovLength
+		c.GovLength = ptr(req.GovLength)
 	}
 }
 
@@ -1052,10 +1065,10 @@ func (a *app) profileDetail(ctx context.Context, session *onvif.Session, run *to
 			for _, mp := range resp.Profiles {
 				c := mp.Configurations
 				found[onvif.NamespaceMedia2+"\x00"+string(mp.Token)] = profileDetail{
-					VideoSource:  string(c.VideoSource.SourceToken),
-					VideoEncoder: string(c.VideoEncoder.Token),
-					PTZConfig:    string(c.PTZ.Token),
-					PTZNode:      string(c.PTZ.NodeToken),
+					VideoSource:  string(val(c.VideoSource).SourceToken),
+					VideoEncoder: string(val(c.VideoEncoder).Token),
+					PTZConfig:    string(val(c.PTZ).Token),
+					PTZNode:      string(val(c.PTZ).NodeToken),
 				}
 			}
 		} else {
@@ -1065,10 +1078,10 @@ func (a *app) profileDetail(ctx context.Context, session *onvif.Session, run *to
 			}
 			for _, mp := range resp.Profiles {
 				found[onvif.NamespaceMedia+"\x00"+string(mp.Token)] = profileDetail{
-					VideoSource:  string(mp.VideoSourceConfiguration.SourceToken),
-					VideoEncoder: string(mp.VideoEncoderConfiguration.Token),
-					PTZConfig:    string(mp.PTZConfiguration.Token),
-					PTZNode:      string(mp.PTZConfiguration.NodeToken),
+					VideoSource:  string(val(mp.VideoSourceConfiguration).SourceToken),
+					VideoEncoder: string(val(mp.VideoEncoderConfiguration).Token),
+					PTZConfig:    string(val(mp.PTZConfiguration).Token),
+					PTZNode:      string(val(mp.PTZConfiguration).NodeToken),
 				}
 			}
 		}
@@ -1116,15 +1129,15 @@ func serviceName(namespace string) string {
 }
 
 func encoderLine(c schema.VideoEncoderConfiguration) string {
-	gov := c.H264.GovLength
+	gov := val(c.H264).GovLength
 	if c.Encoding == "MPEG4" {
-		gov = c.MPEG4.GovLength
+		gov = val(c.MPEG4).GovLength
 	}
-	return encoderText(string(c.Name), string(c.Token), string(c.Encoding), c.Resolution.Width, c.Resolution.Height, float64(c.RateControl.FrameRateLimit), c.RateControl.BitrateLimit, gov)
+	return encoderText(string(c.Name), string(c.Token), string(c.Encoding), c.Resolution.Width, c.Resolution.Height, float64(val(c.RateControl).FrameRateLimit), val(c.RateControl).BitrateLimit, gov)
 }
 
 func encoder2Line(c schema.VideoEncoder2Configuration) string {
-	return encoderText(string(c.Name), string(c.Token), c.Encoding, c.Resolution.Width, c.Resolution.Height, c.RateControl.FrameRateLimit, c.RateControl.BitrateLimit, c.GovLength)
+	return encoderText(string(c.Name), string(c.Token), c.Encoding, c.Resolution.Width, c.Resolution.Height, val(c.RateControl).FrameRateLimit, val(c.RateControl).BitrateLimit, val(c.GovLength))
 }
 
 func encoderText(name, token, encoding string, width, height int, fps float64, bitrate, gov int) string {
@@ -1148,17 +1161,17 @@ func encoderText(name, token, encoding string, width, height int, fps float64, b
 }
 
 func encoderViewOf(c schema.VideoEncoderConfiguration) *encoderView {
-	gov := c.H264.GovLength
+	gov := val(c.H264).GovLength
 	if c.Encoding == "MPEG4" {
-		gov = c.MPEG4.GovLength
+		gov = val(c.MPEG4).GovLength
 	}
 	return &encoderView{
 		Token:     string(c.Token),
 		Encoding:  string(c.Encoding),
 		Width:     c.Resolution.Width,
 		Height:    c.Resolution.Height,
-		FrameRate: float64(c.RateControl.FrameRateLimit),
-		Bitrate:   c.RateControl.BitrateLimit,
+		FrameRate: float64(val(c.RateControl).FrameRateLimit),
+		Bitrate:   val(c.RateControl).BitrateLimit,
 		GovLength: gov,
 	}
 }
@@ -1169,9 +1182,9 @@ func encoder2View(c schema.VideoEncoder2Configuration) *encoderView {
 		Encoding:  c.Encoding,
 		Width:     c.Resolution.Width,
 		Height:    c.Resolution.Height,
-		FrameRate: c.RateControl.FrameRateLimit,
-		Bitrate:   c.RateControl.BitrateLimit,
-		GovLength: c.GovLength,
+		FrameRate: val(c.RateControl).FrameRateLimit,
+		Bitrate:   val(c.RateControl).BitrateLimit,
+		GovLength: val(c.GovLength),
 	}
 }
 
@@ -1200,10 +1213,11 @@ func optionsLines(o schema.VideoEncoderConfigurationOptions, enc *encoderView) [
 			enc.GovLengthMin, enc.GovLengthMax = gov.Min, gov.Max
 		}
 	}
-	add("H264", o.H264.ResolutionsAvailable, o.H264.FrameRateRange, o.H264.GovLengthRange)
-	add("MPEG4", o.MPEG4.ResolutionsAvailable, o.MPEG4.FrameRateRange, o.MPEG4.GovLengthRange)
-	add("JPEG", o.JPEG.ResolutionsAvailable, o.JPEG.FrameRateRange, schema.IntRange{})
-	if b := o.Extension.H264.BitrateRange; b.Max > 0 {
+	h264, mpeg4, jpeg := val(o.H264), val(o.MPEG4), val(o.JPEG)
+	add("H264", h264.ResolutionsAvailable, h264.FrameRateRange, h264.GovLengthRange)
+	add("MPEG4", mpeg4.ResolutionsAvailable, mpeg4.FrameRateRange, mpeg4.GovLengthRange)
+	add("JPEG", jpeg.ResolutionsAvailable, jpeg.FrameRateRange, schema.IntRange{})
+	if b := val(val(o.Extension).H264).BitrateRange; b.Max > 0 {
 		lines = append(lines, fmt.Sprintf("H264 bitrate %d–%d kbps", b.Min, b.Max))
 		if enc.Encoding == "H264" || enc.Encoding == "" {
 			enc.BitrateMin, enc.BitrateMax = b.Min, b.Max
@@ -1219,23 +1233,23 @@ func options2Lines(list []schema.VideoEncoder2ConfigurationOptions, enc *encoder
 		enc.Encodings = appendUnique(enc.Encodings, o.Encoding)
 		sizes := resolutions2(o.ResolutionsAvailable)
 		line := o.Encoding + ": " + strings.Join(sizes, ", ")
-		if o.FrameRatesSupported != "" {
-			line += "; frame rates " + string(o.FrameRatesSupported)
+		if val(o.FrameRatesSupported) != "" {
+			line += "; frame rates " + string(val(o.FrameRatesSupported))
 		}
 		if o.BitrateRange.Max > 0 {
 			line += fmt.Sprintf("; bitrate %d–%d kbps", o.BitrateRange.Min, o.BitrateRange.Max)
 		}
-		if o.GovLengthRange != "" {
-			line += "; GovLength " + string(o.GovLengthRange)
+		if val(o.GovLengthRange) != "" {
+			line += "; GovLength " + string(val(o.GovLengthRange))
 		}
 		lines = append(lines, line)
 		if o.Encoding == enc.Encoding || (enc.Encoding == "" && len(enc.Resolutions) == 0) {
 			enc.Resolutions = sizes
 			enc.BitrateMin, enc.BitrateMax = o.BitrateRange.Min, o.BitrateRange.Max
-			if rates := floats(string(o.FrameRatesSupported)); len(rates) > 0 {
+			if rates := floats(string(val(o.FrameRatesSupported))); len(rates) > 0 {
 				enc.FrameRateMin, enc.FrameRateMax = rates[0], rates[len(rates)-1]
 			}
-			if gov := floats(string(o.GovLengthRange)); len(gov) > 0 {
+			if gov := floats(string(val(o.GovLengthRange))); len(gov) > 0 {
 				enc.GovLengthMin, enc.GovLengthMax = int(gov[0]), int(gov[len(gov)-1])
 			}
 		}

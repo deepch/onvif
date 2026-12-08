@@ -281,14 +281,14 @@ func (t *fullTokens) harvest(resp any) {
 	case *media.GetProfilesResponse:
 		for _, p := range v.Profiles {
 			t.addProfile(onvif.NamespaceMedia, string(p.Token))
-			addToken(&t.videoSource, string(p.VideoSourceConfiguration.SourceToken))
-			addToken(&t.ptzNode, string(p.PTZConfiguration.NodeToken))
+			addToken(&t.videoSource, string(val(p.VideoSourceConfiguration).SourceToken))
+			addToken(&t.ptzNode, string(val(p.PTZConfiguration).NodeToken))
 		}
 	case *media2.GetProfilesResponse:
 		for _, p := range v.Profiles {
 			t.addProfile(onvif.NamespaceMedia2, string(p.Token))
-			addToken(&t.videoSource, string(p.Configurations.VideoSource.SourceToken))
-			addToken(&t.ptzNode, string(p.Configurations.PTZ.NodeToken))
+			addToken(&t.videoSource, string(val(val(p.Configurations).VideoSource).SourceToken))
+			addToken(&t.ptzNode, string(val(val(p.Configurations).PTZ).NodeToken))
 		}
 	case *media.GetVideoSourcesResponse:
 		for _, s := range v.VideoSources {

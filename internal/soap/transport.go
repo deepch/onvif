@@ -8,137 +8,115 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
+	"reflect"
 	"strings"
 )
 
 // Transport posts one SOAP 1.2 call and decodes the reply with Decode.
 //
-// The action is sent in the Content-Type action parameter. An empty
+// The action is sent in the Content-Type action parameter. A call with no
 // endpoint is resolved with Resolve. Nil HTTP uses http.DefaultClient,
 // which verifies TLS certificates.
 type Transport struct {
 	HTTP *http.Client
 
-	// Resolve returns the service URL when Call is given an empty endpoint.
-	// Generated operations pass an empty endpoint.
-	Resolve func(action string) (string, error)
+	// Resolve fills Endpoint, and Alias when the camera spells the service
+	// namespace another way, for a call that names no endpoint.
+	Resolve func(op Operation) (Operation, error)
+
+	// Send posts one request. Nil posts it with HTTP and no WS-Security
+	// header.
+	Send func(ctx context.Context, req *Request) (*http.Response, error)
 }
 
-// StatusError is an HTTP response whose status is 400 or higher
-// and whose body is not a SOAP fault.
-type StatusError struct {
-	StatusCode int
+// Request is one call ready to post.
+type Request struct {
+	// URL is the address the request is posted to.
+	URL *url.URL
+
+	// ContentType is the SOAP 1.2 media type with the action parameter.
+	ContentType string
+
+	// Operation is the call being sent, after routing.
+	Operation Operation
+
+	envelope envelope
 }
 
-func (e *StatusError) Error() string {
-	if e == nil {
-		return "soap: HTTP error"
-	}
-	return fmt.Sprintf("soap: HTTP %d", e.StatusCode)
+// Body returns the request document. security, when not empty, is a
+// complete WS-Security header block placed first in the SOAP header.
+func (r *Request) Body(security string) []byte {
+	return r.envelope.build(security)
 }
 
-// FaultError is a SOAP fault. Status is the HTTP status, which may be 200.
-// Detail is the inner XML of the SOAP Detail element, or empty when the
-// fault has none. PullMessagesFault puts MaxTimeout and MaxMessageLimit there.
-type FaultError struct {
-	Status   int
-	Code     string
-	Subcodes []string
-	Reason   string
-	Detail   string
+// HTTP returns a POST request for the document Body(security) returns.
+func (r *Request) HTTP(ctx context.Context, security string) (*http.Request, error) {
+	body := r.Body(security)
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, r.URL.String(), bytes.NewReader(body))
+	if err != nil {
+		return nil, err
+	}
+	// NewRequest parses the string form again; keep the exact URL.
+	req.URL = cloneURL(r.URL)
+	req.Host = ""
+	req.Header.Set("Content-Type", r.ContentType)
+	return req, nil
 }
 
-func (e *FaultError) Error() string {
-	if e == nil {
-		return "soap: fault"
+func cloneURL(u *url.URL) *url.URL {
+	c := *u
+	if u.User != nil {
+		user := *u.User
+		c.User = &user
 	}
-	var b strings.Builder
-	b.WriteString("soap: fault")
-	if e.Status != 0 {
-		fmt.Fprintf(&b, " HTTP %d", e.Status)
-	}
-	if e.Code != "" {
-		b.WriteByte(' ')
-		b.WriteString(e.Code)
-	}
-	for _, sub := range e.Subcodes {
-		b.WriteByte(' ')
-		b.WriteString(sub)
-	}
-	if e.Reason != "" {
-		b.WriteString(": ")
-		b.WriteString(e.Reason)
-	}
-	return b.String()
-}
-
-// NotAuthorized reports the ONVIF NotAuthorized fault code.
-func (e *FaultError) NotAuthorized() bool {
-	if e == nil {
-		return false
-	}
-	if xmlLocal(e.Code) == "NotAuthorized" {
-		return true
-	}
-	for _, sub := range e.Subcodes {
-		if xmlLocal(sub) == "NotAuthorized" {
-			return true
-		}
-	}
-	return false
-}
-
-func xmlLocal(qname string) string {
-	qname = strings.TrimSpace(qname)
-	if i := strings.LastIndex(qname, ":"); i >= 0 {
-		return qname[i+1:]
-	}
-	return qname
+	return &c
 }
 
 // Call implements Caller. It POSTs a SOAP 1.2 envelope. A SOAP fault,
 // or an HTTP status of 400 or higher, returns an error. The response
 // body is decoded with Decode.
-func (t *Transport) Call(ctx context.Context, endpoint, action string, request, response any) error {
+func (t *Transport) Call(ctx context.Context, op Operation, request, response any) error {
 	if t == nil {
 		return errors.New("soap: nil transport")
 	}
 	if ctx == nil {
 		return errors.New("soap: nil context")
 	}
-	if action == "" {
-		return errors.New("soap: SOAP action is required")
-	}
 	if response == nil {
 		return errors.New("soap: response is nil")
 	}
-	if endpoint == "" {
+	if rv := reflect.ValueOf(response); rv.Kind() != reflect.Pointer || rv.IsNil() {
+		return errors.New("soap: response must be a non-nil pointer")
+	}
+	if op.Endpoint == "" {
 		if t.Resolve == nil {
 			return errors.New("soap: endpoint is required")
 		}
-		resolved, err := t.Resolve(action)
+		resolved, err := t.Resolve(op)
 		if err != nil {
 			return err
 		}
-		endpoint = resolved
+		op = resolved
 	}
-	if endpoint == "" {
+	if op.Endpoint == "" {
 		return errors.New("soap: endpoint is required")
 	}
-	payload, err := encodeEnvelope(action, request)
+	u, err := ParseEndpoint(op.Endpoint)
 	if err != nil {
 		return err
 	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, bytes.NewReader(payload))
+	env, err := encodeEnvelope(op, op.Endpoint, request)
 	if err != nil {
 		return err
 	}
-	req.Header.Set("Content-Type", contentType(action))
-	client := t.HTTP
-	if client == nil {
-		client = http.DefaultClient
+	req := &Request{
+		URL:         u,
+		ContentType: contentType(op.Action),
+		Operation:   op,
+		envelope:    env,
 	}
-	resp, err := client.Do(req)
+	resp, err := t.send(ctx, req)
 	if err != nil {
 		return err
 	}
@@ -151,12 +129,101 @@ func (t *Transport) Call(ctx context.Context, endpoint, action string, request, 
 		return err
 	}
 	responseBody(ctx, data)
-	return decodeResponse(resp.StatusCode, data, response)
+	return decodeResponse(resp.StatusCode, resp.Header.Get("Content-Type"), data, response)
+}
+
+func (t *Transport) send(ctx context.Context, req *Request) (*http.Response, error) {
+	if t.Send != nil {
+		resp, err := t.Send(ctx, req)
+		if err != nil {
+			return nil, err
+		}
+		if resp == nil || resp.Body == nil {
+			return nil, errors.New("soap: sender returned no response")
+		}
+		return resp, nil
+	}
+	hreq, err := req.HTTP(ctx, "")
+	if err != nil {
+		return nil, err
+	}
+	client := t.HTTP
+	if client == nil {
+		client = http.DefaultClient
+	}
+	return client.Do(hreq)
+}
+
+// ParseEndpoint parses a service address for posting.
+//
+// The path is sent as the device wrote it: an escape such as %2F stays
+// %2F. A percent sign that does not start an escape, or that starts an
+// escape of a control character, is a literal percent and is sent as
+// %25, so a device that decodes the path once sees the percent it wrote.
+// Pull-point addresses such as PullSubManager_2026-12-08%14:43:55 carry
+// such a percent.
+func ParseEndpoint(raw string) (*url.URL, error) {
+	raw = strings.TrimSpace(raw)
+	scheme := strings.Index(raw, "://")
+	if scheme > 0 && strings.Contains(raw, "%") {
+		rest := raw[scheme+3:]
+		if slash := strings.IndexByte(rest, '/'); slash >= 0 {
+			raw = raw[:scheme+3+slash] + literalPercent(rest[slash:])
+		}
+	}
+	u, err := url.Parse(raw)
+	if err != nil {
+		return nil, fmt.Errorf("soap: endpoint: %w", err)
+	}
+	if !u.IsAbs() || u.Host == "" || (u.Scheme != "http" && u.Scheme != "https") {
+		return nil, fmt.Errorf("soap: endpoint %q is not an absolute http or https URL", raw)
+	}
+	return u, nil
+}
+
+func literalPercent(s string) string {
+	var b strings.Builder
+	b.Grow(len(s) + 8)
+	for i := 0; i < len(s); i++ {
+		c := s[i]
+		if c != '%' {
+			b.WriteByte(c)
+			continue
+		}
+		if i+2 < len(s) && isHex(s[i+1]) && isHex(s[i+2]) {
+			v := unhex(s[i+1])<<4 | unhex(s[i+2])
+			if v >= 0x20 && v != 0x7f {
+				b.WriteString(s[i : i+3])
+				i += 2
+				continue
+			}
+		}
+		b.WriteString("%25")
+	}
+	return b.String()
+}
+
+func isHex(c byte) bool {
+	return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F')
+}
+
+func unhex(c byte) byte {
+	switch {
+	case c >= '0' && c <= '9':
+		return c - '0'
+	case c >= 'a' && c <= 'f':
+		return c - 'a' + 10
+	default:
+		return c - 'A' + 10
+	}
 }
 
 // contentType is the SOAP 1.2 HTTP binding. The action parameter is
-// the SOAP action URI.
+// the SOAP action URI, omitted when there is none.
 func contentType(action string) string {
+	if action == "" {
+		return "application/soap+xml; charset=utf-8"
+	}
 	var b strings.Builder
 	b.WriteString(`application/soap+xml; charset=utf-8; action="`)
 	for _, r := range action {
@@ -180,40 +247,31 @@ func readLimited(r io.Reader) ([]byte, error) {
 	return data, nil
 }
 
-func decodeResponse(status int, data []byte, response any) error {
+// DecodeResponse decodes one HTTP response body the way Call does.
+// contentType is the response Content-Type, used for its charset.
+func DecodeResponse(status int, contentType string, data []byte, response any) error {
+	return decodeResponse(status, contentType, data, response)
+}
+
+func decodeResponse(status int, contentType string, data []byte, response any) error {
+	fail := func(err error) error {
+		if status >= 400 {
+			return &StatusError{StatusCode: status}
+		}
+		return err
+	}
 	if len(bytes.TrimSpace(data)) == 0 {
-		if status >= 400 {
-			return &StatusError{StatusCode: status}
-		}
-		return errors.New("soap: empty response")
+		return fail(errors.New("soap: empty response"))
 	}
-	inner, err := bodyInner(data)
+	data = toUTF8(data, contentType)
+	body, err := locateBody(data)
 	if err != nil {
-		if status >= 400 {
-			return &StatusError{StatusCode: status}
-		}
-		return err
+		return fail(err)
 	}
-	if len(bytes.TrimSpace(inner)) == 0 {
-		if status >= 400 {
-			return &StatusError{StatusCode: status}
-		}
-		return errors.New("soap: response has an empty body")
-	}
-	local, err := rootLocal(inner)
-	if err != nil {
-		if status >= 400 {
-			return &StatusError{StatusCode: status}
-		}
-		return err
-	}
-	if local == "Fault" {
-		fault, ferr := parseFault(inner)
+	if body.start.Name.Local == "Fault" {
+		fault, ferr := parseFault(body.raw)
 		if ferr != nil {
-			if status >= 400 {
-				return &StatusError{StatusCode: status}
-			}
-			return ferr
+			return fail(ferr)
 		}
 		fault.Status = status
 		return fault
@@ -221,79 +279,126 @@ func decodeResponse(status int, data []byte, response any) error {
 	if status >= 400 {
 		return &StatusError{StatusCode: status}
 	}
-	return Decode(inner, response)
+	return decodeScoped(body.raw, response, body.scope)
 }
 
-func bodyInner(data []byte) ([]byte, error) {
-	var env struct {
-		Body *struct {
-			Inner []byte `xml:",innerxml"`
-		} `xml:"Body"`
+// decodeScoped is Decode with the namespace declarations in force at the
+// root, so xs:any content copied from it stays self-contained.
+func decodeScoped(data []byte, dst any, scope nsScope) error {
+	rv := reflect.ValueOf(dst)
+	if rv.Kind() != reflect.Pointer || rv.IsNil() || rv.Elem().Kind() != reflect.Struct {
+		return fmt.Errorf("soap: destination must be a non-nil pointer to a struct")
 	}
-	if err := xml.Unmarshal(data, &env); err != nil {
-		return nil, fmt.Errorf("soap: response: %w", err)
+	elem := rv.Elem()
+	if findIssues(elem) == nil {
+		return fmt.Errorf("soap: destination must embed soap.Issues")
 	}
-	if env.Body == nil {
-		return nil, errors.New("soap: response has no SOAP body")
-	}
-	return env.Body.Inner, nil
-}
-
-func rootLocal(data []byte) (string, error) {
-	dec := xml.NewDecoder(bytes.NewReader(data))
+	tmp := reflect.New(elem.Type())
+	d := &decoder{dec: newXMLDecoder(data), data: data, sink: findIssues(tmp.Elem())}
+	rootDone := false
 	for {
-		tok, err := dec.Token()
-		if err != nil {
-			if err == io.EOF {
-				return "", errors.New("soap: response body is empty")
+		tok, err := d.dec.Token()
+		if err == io.EOF {
+			if !rootDone {
+				return fmt.Errorf("soap: XML has no element")
 			}
-			return "", err
+			break
+		}
+		if err != nil {
+			return err
 		}
 		start, ok := tok.(xml.StartElement)
-		if ok {
-			return start.Name.Local, nil
+		if !ok {
+			continue
+		}
+		if err := d.enter(); err != nil {
+			return err
+		}
+		if rootDone {
+			return fmt.Errorf("soap: extra element after the document root")
+		}
+		if err := d.decodeStruct(start, tmp.Elem(), start.Name.Local, scope.push(start.Attr)); err != nil {
+			return err
+		}
+		rootDone = true
+	}
+	elem.Set(tmp.Elem())
+	return nil
+}
+
+type bodyChild struct {
+	start xml.StartElement
+	raw   []byte
+	scope nsScope
+}
+
+// locateBody finds the first child of the one SOAP Body under the
+// Envelope. A document with no Envelope, no Body, an empty Body, or more
+// than one Body is an error. The whole document must be well-formed.
+func locateBody(data []byte) (bodyChild, error) {
+	dec := newXMLDecoder(data)
+	var (
+		out      bodyChild
+		found    bool
+		bodies   int
+		depth    int
+		envScope nsScope
+		inBody   bool
+	)
+	for {
+		off := int(dec.InputOffset())
+		tok, err := dec.Token()
+		if err == io.EOF {
+			break
+		}
+		if err != nil {
+			return bodyChild{}, fmt.Errorf("soap: response: %w", err)
+		}
+		switch t := tok.(type) {
+		case xml.StartElement:
+			depth++
+			switch {
+			case depth == 1:
+				if t.Name.Local != "Envelope" {
+					return bodyChild{}, errors.New("soap: response has no SOAP envelope")
+				}
+				envScope = nsScope(nil).push(t.Attr)
+			case depth == 2 && t.Name.Local == "Body":
+				bodies++
+				if bodies > 1 {
+					return bodyChild{}, errors.New("soap: response has more than one SOAP body")
+				}
+				inBody = true
+				envScope = envScope.push(t.Attr)
+			case depth == 3 && inBody && !found:
+				if err := dec.Skip(); err != nil {
+					return bodyChild{}, fmt.Errorf("soap: response: %w", err)
+				}
+				depth--
+				out = bodyChild{
+					start: t.Copy(),
+					raw:   data[off:dec.InputOffset()],
+					scope: envScope,
+				}
+				found = true
+			}
+		case xml.EndElement:
+			if depth == 2 && inBody {
+				inBody = false
+			}
+			depth--
 		}
 	}
-}
-
-type faultSub struct {
-	Value   string    `xml:"Value"`
-	Subcode *faultSub `xml:"Subcode"`
-}
-
-func parseFault(data []byte) (*FaultError, error) {
-	var raw struct {
-		Code struct {
-			Value   string    `xml:"Value"`
-			Subcode *faultSub `xml:"Subcode"`
-		} `xml:"Code"`
-		Reason struct {
-			Text string `xml:"Text"`
-		} `xml:"Reason"`
-		Detail struct {
-			Inner []byte `xml:",innerxml"`
-		} `xml:"Detail"`
+	if depth != 0 {
+		return bodyChild{}, errors.New("soap: response is not well-formed")
 	}
-	if err := xml.Unmarshal(data, &raw); err != nil {
-		return nil, fmt.Errorf("soap: fault: %w", err)
+	if bodies == 0 {
+		return bodyChild{}, errors.New("soap: response has no SOAP body")
 	}
-	return &FaultError{
-		Code:     strings.TrimSpace(raw.Code.Value),
-		Subcodes: faultSubcodes(raw.Code.Subcode),
-		Reason:   strings.TrimSpace(raw.Reason.Text),
-		Detail:   strings.TrimSpace(string(raw.Detail.Inner)),
-	}, nil
-}
-
-func faultSubcodes(s *faultSub) []string {
-	var out []string
-	for s != nil {
-		if text := strings.TrimSpace(s.Value); text != "" {
-			out = append(out, text)
-		}
-		s = s.Subcode
+	if !found {
+		return bodyChild{}, errors.New("soap: response has an empty body")
 	}
-	return out
+	return out, nil
 }
 
 var _ Caller = (*Transport)(nil)

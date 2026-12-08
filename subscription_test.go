@@ -40,7 +40,8 @@ type fakeCaller struct {
 	nUnsub  int
 }
 
-func (f *fakeCaller) Call(ctx context.Context, endpoint, action string, request, response any) error {
+func (f *fakeCaller) Call(ctx context.Context, op Operation, request, response any) error {
+	endpoint, action := op.Endpoint, op.Action
 	rec := recordedCall{endpoint: endpoint, action: action, request: request}
 	if d, ok := ctx.Deadline(); ok {
 		rec.hasDeadline = true
@@ -100,7 +101,7 @@ func replyPull(msgs []schema.WsntNotificationMessageHolderType, current, term st
 func replyRenew(current, term string) func(int, any) error {
 	return func(_ int, response any) error {
 		out := response.(*schema.WsntRenewResponse)
-		out.CurrentTime = current
+		out.CurrentTime = &current
 		out.TerminationTime = term
 		return nil
 	}
@@ -128,7 +129,7 @@ func TestNewSubscriptionDoesNotCallTheDevice(t *testing.T) {
 
 func TestCreatePullRenewUnsubscribe(t *testing.T) {
 	msg := schema.WsntNotificationMessageHolderType{
-		Topic: schema.WsntTopicExpressionType{Value: "tns1:RuleEngine/Motion"},
+		Topic: &schema.WsntTopicExpressionType{Value: "tns1:RuleEngine/Motion"},
 	}
 	f := &fakeCaller{
 		onCreate: replyCreate(pullPoint1, clockStart, "2020-06-01T01:00:00Z"),
@@ -198,8 +199,8 @@ func TestCreatePullRenewUnsubscribe(t *testing.T) {
 	if !ok {
 		t.Fatalf("create request %T", f.calls[0].request)
 	}
-	if string(createReq.InitialTerminationTime) != "PT3600S" {
-		t.Fatalf("initial termination %s", createReq.InitialTerminationTime)
+	if string(*createReq.InitialTerminationTime) != "PT3600S" {
+		t.Fatalf("initial termination %v", createReq.InitialTerminationTime)
 	}
 	renewReq, ok := f.calls[2].request.(schema.WsntRenew)
 	if !ok {
@@ -336,8 +337,8 @@ func TestShortenedRelativeTerminationUsesAbsoluteRenew(t *testing.T) {
 				t.Fatal(err)
 			}
 			createReq := f.calls[0].request.(event.CreatePullPointSubscriptionRequest)
-			if string(createReq.InitialTerminationTime) != "PT600S" {
-				t.Fatalf("create asked %s", createReq.InitialTerminationTime)
+			if string(*createReq.InitialTerminationTime) != "PT600S" {
+				t.Fatalf("create asked %v", createReq.InitialTerminationTime)
 			}
 			if err := s.Renew(ctx); err != nil {
 				t.Fatal(err)
@@ -367,11 +368,11 @@ func TestRenewShortenedBelowHalfSwitchesNextRenew(t *testing.T) {
 			out := response.(*schema.WsntRenewResponse)
 			if n == 1 {
 				// Granted one minute of the ten that were asked.
-				out.CurrentTime = "2020-06-01T00:10:00Z"
+				out.CurrentTime = ptr("2020-06-01T00:10:00Z")
 				out.TerminationTime = "2020-06-01T00:11:00Z"
 				return nil
 			}
-			out.CurrentTime = "2020-06-01T00:20:00Z"
+			out.CurrentTime = ptr("2020-06-01T00:20:00Z")
 			out.TerminationTime = "2020-06-01T00:30:00Z"
 			return nil
 		},
@@ -406,7 +407,7 @@ func TestRenewShortenedBelowHalfSwitchesNextRenew(t *testing.T) {
 func TestGapAfterFailedPullAndNewSubscription(t *testing.T) {
 	pullErr := errors.New("camera dropped the pull")
 	msg := schema.WsntNotificationMessageHolderType{
-		Topic: schema.WsntTopicExpressionType{Value: "tns1:VideoSource/MotionAlarm"},
+		Topic: &schema.WsntTopicExpressionType{Value: "tns1:VideoSource/MotionAlarm"},
 	}
 	f := &fakeCaller{
 		onCreate: func(n int, response any) error {

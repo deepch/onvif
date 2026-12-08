@@ -10,6 +10,7 @@ package security
 
 import (
 	"context"
+	"encoding/xml"
 	"github.com/deepch/onvif/internal/soap"
 	"github.com/deepch/onvif/schema"
 )
@@ -22,16 +23,18 @@ type Base64DERencodedASN1Value string
 
 // The schema allows extra elements.
 type AlgorithmIdentifierAnyParameters struct {
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // An identifier of an algorithm. The schema allows extra elements.
 type AlgorithmIdentifier struct {
 	// Local element form: qualified.
-	Algorithm DotDecimalOID `soap:"algorithm,xs:string"`
+	Algorithm DotDecimalOID `soap:"algorithm,xs:string,ns=tas"`
 	// Local element form: qualified. Optional.
-	Parameters Base64DERencodedASN1Value `soap:"parameters,xs:base64Binary"`
+	Parameters *Base64DERencodedASN1Value `soap:"parameters,xs:base64Binary,ns=tas"`
 	// Local element form: qualified. Optional.
-	AnyParameters AlgorithmIdentifierAnyParameters `soap:"anyParameters"`
+	AnyParameters *AlgorithmIdentifierAnyParameters `soap:"anyParameters,ns=tas"`
 }
 
 // Unique identifier for keys in the keystore. Restricts xs:NCName.
@@ -46,35 +49,39 @@ type CertPathValidationPolicyID string
 // The schema allows extra elements.
 type AuthorizationServerConfigurationData struct {
 	// Local element form: qualified.
-	ServerUri string `soap:"ServerUri,xs:anyURI"`
+	ServerUri string `soap:"ServerUri,xs:anyURI,ns=tas"`
 	// Local element form: qualified. Optional.
-	ClientID string `soap:"ClientID,xs:string"`
+	ClientID *string `soap:"ClientID,xs:string,ns=tas"`
 	// Local element form: qualified. Optional.
-	ClientSecret string `soap:"ClientSecret,xs:string"`
+	ClientSecret *string `soap:"ClientSecret,xs:string,ns=tas"`
 	// Local element form: qualified. Optional.
-	Scope string `soap:"Scope,xs:string"`
+	Scope *string `soap:"Scope,xs:string,ns=tas"`
 	// Local element form: qualified. Optional.
-	KeyID KeyID `soap:"KeyID,xs:NCName"`
+	KeyID *KeyID `soap:"KeyID,xs:NCName,ns=tas"`
 	// Local element form: qualified. Optional.
-	CertificateID CertificateID `soap:"CertificateID,xs:NCName"`
+	CertificateID *CertificateID `soap:"CertificateID,xs:NCName,ns=tas"`
 	// Local element form: qualified. Optional.
-	CertPathValidationPolicyID CertPathValidationPolicyID `soap:"CertPathValidationPolicyID,xs:NCName"`
-	Type                       string                     `soap:"Type,attr,xs:string"`
-	ClientAuth                 string                     `soap:"ClientAuth,attr,xs:string"`
+	CertPathValidationPolicyID *CertPathValidationPolicyID `soap:"CertPathValidationPolicyID,xs:NCName,ns=tas"`
+	Type                       string                      `soap:"Type,attr,xs:string"`
+	ClientAuth                 *string                     `soap:"ClientAuth,attr,xs:string"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The schema allows extra elements.
 type AuthorizationServerConfiguration struct {
 	Token schema.ReferenceToken `soap:"token,attr,xs:string"`
 	// Local element form: qualified.
-	Data AuthorizationServerConfigurationData `soap:"Data"`
+	Data AuthorizationServerConfigurationData `soap:"Data,ns=tas"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The schema allows extra elements.
 type AuthorizationServerConfigurationCapabilities struct {
-	MaxConfigurations                    int               `soap:"MaxConfigurations,attr,xs:int"`
-	ConfigurationTypesSupported          schema.StringList `soap:"ConfigurationTypesSupported,attr,xs:string"`
-	ClientAuthenticationMethodsSupported schema.StringList `soap:"ClientAuthenticationMethodsSupported,attr,xs:string"`
+	MaxConfigurations                    *int               `soap:"MaxConfigurations,attr,xs:int"`
+	ConfigurationTypesSupported          *schema.StringList `soap:"ConfigurationTypesSupported,attr,xs:string"`
+	ClientAuthenticationMethodsSupported *schema.StringList `soap:"ClientAuthenticationMethodsSupported,attr,xs:string"`
 }
 
 // Restricts xs:string. Values: OAuthAuthorizationCode, OAuthClientCredentials, OIDC2AuthorizationCode.
@@ -83,9 +90,11 @@ type AuthorizationServerConfigurationType string
 // A CSR attribute as specified in RFC 2986. The schema allows extra elements.
 type BasicRequestAttribute struct {
 	// Local element form: qualified.
-	OID DotDecimalOID `soap:"OID,xs:string"`
+	OID DotDecimalOID `soap:"OID,xs:string,ns=tas"`
 	// Local element form: qualified.
-	Value Base64DERencodedASN1Value `soap:"value,xs:base64Binary"`
+	Value Base64DERencodedASN1Value `soap:"value,xs:base64Binary,ns=tas"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // Restricts xs:NCName.
@@ -94,39 +103,47 @@ type CRLID string
 // The schema allows extra elements.
 type CRL struct {
 	// Local element form: qualified.
-	CRLID CRLID `soap:"CRLID,xs:NCName"`
+	CRLID CRLID `soap:"CRLID,xs:NCName,ns=tas"`
 	// Local element form: qualified.
-	Alias string `soap:"Alias,xs:string"`
+	Alias string `soap:"Alias,xs:string,ns=tas"`
 	// Local element form: qualified.
-	CRLContent Base64DERencodedASN1Value `soap:"CRLContent,xs:base64Binary"`
+	CRLContent Base64DERencodedASN1Value `soap:"CRLContent,xs:base64Binary,ns=tas"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // An X.509v3 extension field as specified in RFC 5280 The schema allows extra elements.
 type X509v3Extension struct {
 	// Local element form: qualified.
-	ExtnOID DotDecimalOID `soap:"extnOID,xs:string"`
+	ExtnOID DotDecimalOID `soap:"extnOID,xs:string,ns=tas"`
 	// Local element form: qualified.
-	Critical bool `soap:"critical,xs:boolean"`
+	Critical bool `soap:"critical,xs:boolean,ns=tas"`
 	// Local element form: qualified.
-	ExtnValue Base64DERencodedASN1Value `soap:"extnValue,xs:base64Binary"`
+	ExtnValue Base64DERencodedASN1Value `soap:"extnValue,xs:base64Binary,ns=tas"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The schema allows extra elements.
 type CSRAttributeAnyAttribute struct {
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // A CSR attribute as specified in PKCS#10. The schema allows extra elements.
 type CSRAttribute struct {
-	// Local element form: qualified. Choice.
-	X509v3Extension X509v3Extension `soap:"X509v3Extension"`
-	// Local element form: qualified. Choice.
-	BasicRequestAttribute BasicRequestAttribute `soap:"BasicRequestAttribute"`
 	// Local element form: qualified. Optional. Choice.
-	AnyAttribute CSRAttributeAnyAttribute `soap:"anyAttribute"`
+	X509v3Extension *X509v3Extension `soap:"X509v3Extension,ns=tas"`
+	// Local element form: qualified. Optional. Choice.
+	BasicRequestAttribute *BasicRequestAttribute `soap:"BasicRequestAttribute,ns=tas"`
+	// Local element form: qualified. Optional. Choice.
+	AnyAttribute *CSRAttributeAnyAttribute `soap:"anyAttribute,ns=tas"`
 }
 
 // The schema allows extra elements.
 type KeystoreCapabilitiesAnyElement struct {
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // A list of RSA key lenghts in bits. Space-separated list of xs:nonNegativeInteger.
@@ -147,34 +164,34 @@ type PasswordBasedMACAlgorithms string
 // The capabilities of a keystore implementation on a device. The schema allows extra elements.
 type KeystoreCapabilities struct {
 	// Local element form: qualified. Optional.
-	SignatureAlgorithms []AlgorithmIdentifier `soap:"SignatureAlgorithms"`
+	SignatureAlgorithms []AlgorithmIdentifier `soap:"SignatureAlgorithms,ns=tas"`
 	// Local element form: qualified. Optional.
-	AnyElement                                         KeystoreCapabilitiesAnyElement    `soap:"anyElement"`
-	MaximumNumberOfKeys                                int64                             `soap:"MaximumNumberOfKeys,attr,xs:positiveInteger"`
-	MaximumNumberOfCertificates                        int64                             `soap:"MaximumNumberOfCertificates,attr,xs:positiveInteger"`
-	MaximumNumberOfCertificationPaths                  int64                             `soap:"MaximumNumberOfCertificationPaths,attr,xs:positiveInteger"`
-	SetCertPath                                        bool                              `soap:"SetCertPath,attr,xs:boolean"`
-	RSAKeyPairGeneration                               bool                              `soap:"RSAKeyPairGeneration,attr,xs:boolean"`
-	ECCKeyPairGeneration                               bool                              `soap:"ECCKeyPairGeneration,attr,xs:boolean"`
-	KeyPairGeneration                                  schema.StringList                 `soap:"KeyPairGeneration,attr,xs:string"`
-	RSAKeyLengths                                      RSAKeyLengths                     `soap:"RSAKeyLengths,attr,xs:string"`
-	EllipticCurves                                     EllipticCurves                    `soap:"EllipticCurves,attr,xs:string"`
-	PKCS10ExternalCertificationWithRSA                 bool                              `soap:"PKCS10ExternalCertificationWithRSA,attr,xs:boolean"`
-	PKCS10                                             bool                              `soap:"PKCS10,attr,xs:boolean"`
-	SelfSignedCertificateCreationWithRSA               bool                              `soap:"SelfSignedCertificateCreationWithRSA,attr,xs:boolean"`
-	SelfSignedCertificateCreation                      bool                              `soap:"SelfSignedCertificateCreation,attr,xs:boolean"`
-	X509Versions                                       X509Versions                      `soap:"X509Versions,attr,xs:string"`
-	MaximumNumberOfPassphrases                         int64                             `soap:"MaximumNumberOfPassphrases,attr,xs:nonNegativeInteger"`
-	PKCS8RSAKeyPairUpload                              bool                              `soap:"PKCS8RSAKeyPairUpload,attr,xs:boolean"`
-	PKCS8                                              bool                              `soap:"PKCS8,attr,xs:boolean"`
-	PKCS12CertificateWithRSAPrivateKeyUpload           bool                              `soap:"PKCS12CertificateWithRSAPrivateKeyUpload,attr,xs:boolean"`
-	PKCS12                                             bool                              `soap:"PKCS12,attr,xs:boolean"`
-	PasswordBasedEncryptionAlgorithms                  PasswordBasedEncryptionAlgorithms `soap:"PasswordBasedEncryptionAlgorithms,attr,xs:string"`
-	PasswordBasedMACAlgorithms                         PasswordBasedMACAlgorithms        `soap:"PasswordBasedMACAlgorithms,attr,xs:string"`
-	MaximumNumberOfCRLs                                int64                             `soap:"MaximumNumberOfCRLs,attr,xs:nonNegativeInteger"`
-	MaximumNumberOfCertificationPathValidationPolicies int64                             `soap:"MaximumNumberOfCertificationPathValidationPolicies,attr,xs:nonNegativeInteger"`
-	EnforceTLSWebClientAuthExtKeyUsage                 bool                              `soap:"EnforceTLSWebClientAuthExtKeyUsage,attr,xs:boolean"`
-	NoPrivateKeySharing                                bool                              `soap:"NoPrivateKeySharing,attr,xs:boolean"`
+	AnyElement                                         *KeystoreCapabilitiesAnyElement    `soap:"anyElement,ns=tas"`
+	MaximumNumberOfKeys                                *int64                             `soap:"MaximumNumberOfKeys,attr,xs:positiveInteger"`
+	MaximumNumberOfCertificates                        *int64                             `soap:"MaximumNumberOfCertificates,attr,xs:positiveInteger"`
+	MaximumNumberOfCertificationPaths                  *int64                             `soap:"MaximumNumberOfCertificationPaths,attr,xs:positiveInteger"`
+	SetCertPath                                        *bool                              `soap:"SetCertPath,attr,xs:boolean"`
+	RSAKeyPairGeneration                               *bool                              `soap:"RSAKeyPairGeneration,attr,xs:boolean"`
+	ECCKeyPairGeneration                               *bool                              `soap:"ECCKeyPairGeneration,attr,xs:boolean"`
+	KeyPairGeneration                                  *schema.StringList                 `soap:"KeyPairGeneration,attr,xs:string"`
+	RSAKeyLengths                                      *RSAKeyLengths                     `soap:"RSAKeyLengths,attr,xs:string"`
+	EllipticCurves                                     *EllipticCurves                    `soap:"EllipticCurves,attr,xs:string"`
+	PKCS10ExternalCertificationWithRSA                 *bool                              `soap:"PKCS10ExternalCertificationWithRSA,attr,xs:boolean"`
+	PKCS10                                             *bool                              `soap:"PKCS10,attr,xs:boolean"`
+	SelfSignedCertificateCreationWithRSA               *bool                              `soap:"SelfSignedCertificateCreationWithRSA,attr,xs:boolean"`
+	SelfSignedCertificateCreation                      *bool                              `soap:"SelfSignedCertificateCreation,attr,xs:boolean"`
+	X509Versions                                       *X509Versions                      `soap:"X509Versions,attr,xs:string"`
+	MaximumNumberOfPassphrases                         *int64                             `soap:"MaximumNumberOfPassphrases,attr,xs:nonNegativeInteger"`
+	PKCS8RSAKeyPairUpload                              *bool                              `soap:"PKCS8RSAKeyPairUpload,attr,xs:boolean"`
+	PKCS8                                              *bool                              `soap:"PKCS8,attr,xs:boolean"`
+	PKCS12CertificateWithRSAPrivateKeyUpload           *bool                              `soap:"PKCS12CertificateWithRSAPrivateKeyUpload,attr,xs:boolean"`
+	PKCS12                                             *bool                              `soap:"PKCS12,attr,xs:boolean"`
+	PasswordBasedEncryptionAlgorithms                  *PasswordBasedEncryptionAlgorithms `soap:"PasswordBasedEncryptionAlgorithms,attr,xs:string"`
+	PasswordBasedMACAlgorithms                         *PasswordBasedMACAlgorithms        `soap:"PasswordBasedMACAlgorithms,attr,xs:string"`
+	MaximumNumberOfCRLs                                *int64                             `soap:"MaximumNumberOfCRLs,attr,xs:nonNegativeInteger"`
+	MaximumNumberOfCertificationPathValidationPolicies *int64                             `soap:"MaximumNumberOfCertificationPathValidationPolicies,attr,xs:nonNegativeInteger"`
+	EnforceTLSWebClientAuthExtKeyUsage                 *bool                              `soap:"EnforceTLSWebClientAuthExtKeyUsage,attr,xs:boolean"`
+	NoPrivateKeySharing                                *bool                              `soap:"NoPrivateKeySharing,attr,xs:boolean"`
 }
 
 // A list of TLS versions. Space-separated list of xs:string.
@@ -182,12 +199,14 @@ type TLSVersions string
 
 // The capabilities of a TLS server implementation on a device. The schema allows extra elements.
 type TLSServerCapabilities struct {
-	TLSServerSupported                                    TLSVersions `soap:"TLSServerSupported,attr,xs:string"`
-	EnabledVersionsSupported                              bool        `soap:"EnabledVersionsSupported,attr,xs:boolean"`
-	MaximumNumberOfTLSCertificationPaths                  int64       `soap:"MaximumNumberOfTLSCertificationPaths,attr,xs:positiveInteger"`
-	TLSClientAuthSupported                                bool        `soap:"TLSClientAuthSupported,attr,xs:boolean"`
-	CnMapsToUserSupported                                 bool        `soap:"CnMapsToUserSupported,attr,xs:boolean"`
-	MaximumNumberOfTLSCertificationPathValidationPolicies int64       `soap:"MaximumNumberOfTLSCertificationPathValidationPolicies,attr,xs:nonNegativeInteger"`
+	TLSServerSupported                                    *TLSVersions `soap:"TLSServerSupported,attr,xs:string"`
+	EnabledVersionsSupported                              *bool        `soap:"EnabledVersionsSupported,attr,xs:boolean"`
+	MaximumNumberOfTLSCertificationPaths                  *int64       `soap:"MaximumNumberOfTLSCertificationPaths,attr,xs:positiveInteger"`
+	TLSClientAuthSupported                                *bool        `soap:"TLSClientAuthSupported,attr,xs:boolean"`
+	CnMapsToUserSupported                                 *bool        `soap:"CnMapsToUserSupported,attr,xs:boolean"`
+	MaximumNumberOfTLSCertificationPathValidationPolicies *int64       `soap:"MaximumNumberOfTLSCertificationPathValidationPolicies,attr,xs:nonNegativeInteger"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // A list of supported 802.1X authentication methods, such as "EAP-PEAP/MSCHAPv2" and "EAP-MD5". The '/' character is used as a separator between the outer and... Space-separated list of xs:string.
@@ -195,84 +214,96 @@ type Dot1XMethods string
 
 // The capabilities of the 802.1X implementation on a device. The schema allows extra elements.
 type Dot1XCapabilities struct {
-	MaximumNumberOfDot1XConfigurations int64        `soap:"MaximumNumberOfDot1XConfigurations,attr,xs:positiveInteger"`
-	Dot1XMethods                       Dot1XMethods `soap:"Dot1XMethods,attr,xs:string"`
+	MaximumNumberOfDot1XConfigurations *int64        `soap:"MaximumNumberOfDot1XConfigurations,attr,xs:positiveInteger"`
+	Dot1XMethods                       *Dot1XMethods `soap:"Dot1XMethods,attr,xs:string"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The capabilities for signing media on a device. The schema allows extra elements.
 type MediaSigningCapabilities struct {
-	MediaSigningSupported        bool `soap:"MediaSigningSupported,attr,xs:boolean"`
-	UserMediaSigningKeySupported bool `soap:"UserMediaSigningKeySupported,attr,xs:boolean"`
+	MediaSigningSupported        *bool `soap:"MediaSigningSupported,attr,xs:boolean"`
+	UserMediaSigningKeySupported *bool `soap:"UserMediaSigningKeySupported,attr,xs:boolean"`
 }
 
 // The capabilities of a Security Configuration Service implementation on a device. The schema allows extra elements.
 type Capabilities struct {
 	// Local element form: qualified.
-	KeystoreCapabilities KeystoreCapabilities `soap:"KeystoreCapabilities"`
+	KeystoreCapabilities KeystoreCapabilities `soap:"KeystoreCapabilities,ns=tas"`
 	// Local element form: qualified.
-	TLSServerCapabilities TLSServerCapabilities `soap:"TLSServerCapabilities"`
+	TLSServerCapabilities TLSServerCapabilities `soap:"TLSServerCapabilities,ns=tas"`
 	// Local element form: qualified. Optional.
-	Dot1XCapabilities Dot1XCapabilities `soap:"Dot1XCapabilities"`
+	Dot1XCapabilities *Dot1XCapabilities `soap:"Dot1XCapabilities,ns=tas"`
 	// Local element form: qualified. Optional.
-	AuthorizationServer AuthorizationServerConfigurationCapabilities `soap:"AuthorizationServer"`
+	AuthorizationServer *AuthorizationServerConfigurationCapabilities `soap:"AuthorizationServer,ns=tas"`
 	// Local element form: qualified. Optional.
-	MediaSigning MediaSigningCapabilities `soap:"MediaSigning"`
+	MediaSigning *MediaSigningCapabilities `soap:"MediaSigning,ns=tas"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The schema allows extra elements.
 type CertPathValidationParametersAnyParameters struct {
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 type CertPathValidationParameters struct {
 	// Local element form: qualified. Optional.
-	RequireTLSWWWClientAuthExtendedKeyUsage bool `soap:"RequireTLSWWWClientAuthExtendedKeyUsage,xs:boolean"`
+	RequireTLSWWWClientAuthExtendedKeyUsage *bool `soap:"RequireTLSWWWClientAuthExtendedKeyUsage,xs:boolean,ns=tas"`
 	// Local element form: qualified. Optional.
-	UseDeltaCRLs bool `soap:"UseDeltaCRLs,xs:boolean"`
+	UseDeltaCRLs *bool `soap:"UseDeltaCRLs,xs:boolean,ns=tas"`
 	// Local element form: qualified. Optional.
-	AnyParameters CertPathValidationParametersAnyParameters `soap:"anyParameters"`
+	AnyParameters *CertPathValidationParametersAnyParameters `soap:"anyParameters,ns=tas"`
 }
 
 // The schema allows extra elements.
 type TrustAnchor struct {
 	// Local element form: qualified.
-	CertificateID CertificateID `soap:"CertificateID,xs:NCName"`
+	CertificateID CertificateID `soap:"CertificateID,xs:NCName,ns=tas"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The schema allows extra elements.
 type CertPathValidationPolicyAnyParameters struct {
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 type CertPathValidationPolicy struct {
 	// Local element form: qualified.
-	CertPathValidationPolicyID CertPathValidationPolicyID `soap:"CertPathValidationPolicyID,xs:NCName"`
+	CertPathValidationPolicyID CertPathValidationPolicyID `soap:"CertPathValidationPolicyID,xs:NCName,ns=tas"`
 	// Local element form: qualified. Optional.
-	Alias string `soap:"Alias,xs:string"`
+	Alias *string `soap:"Alias,xs:string,ns=tas"`
 	// Local element form: qualified.
-	Parameters CertPathValidationParameters `soap:"Parameters"`
+	Parameters CertPathValidationParameters `soap:"Parameters,ns=tas"`
 	// Local element form: qualified.
-	TrustAnchor []TrustAnchor `soap:"TrustAnchor"`
+	TrustAnchor []TrustAnchor `soap:"TrustAnchor,ns=tas"`
 	// Local element form: qualified. Optional.
-	AnyParameters CertPathValidationPolicyAnyParameters `soap:"anyParameters"`
+	AnyParameters *CertPathValidationPolicyAnyParameters `soap:"anyParameters,ns=tas"`
 }
 
 // A sequence of certificate IDs. The schema allows extra elements.
 type CertificateIDs struct {
 	// Local element form: qualified.
-	CertificateID []CertificateID `soap:"CertificateID,xs:NCName"`
+	CertificateID []CertificateID `soap:"CertificateID,xs:NCName,ns=tas"`
 }
 
 // The schema allows extra elements.
 type CertificationPathAnyElement struct {
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // An X.509 certification path as defined in RFC 5280. The schema allows extra elements.
 type CertificationPath struct {
 	// Local element form: qualified.
-	CertificateID []CertificateID `soap:"CertificateID,xs:NCName"`
+	CertificateID []CertificateID `soap:"CertificateID,xs:NCName,ns=tas"`
 	// Local element form: qualified. Optional.
-	Alias string `soap:"Alias,xs:string"`
+	Alias *string `soap:"Alias,xs:string,ns=tas"`
 	// Local element form: qualified. Optional.
-	AnyElement CertificationPathAnyElement `soap:"anyElement"`
+	AnyElement *CertificationPathAnyElement `soap:"anyElement,ns=tas"`
 }
 
 // Unique identifier for certification paths in the keystore. Restricts xs:NCName.
@@ -284,9 +315,11 @@ type ClientAuthenticationMethod string
 // The schema allows extra elements.
 type CustomClaim struct {
 	// Local element form: qualified.
-	Name string `soap:"Name,xs:string"`
+	Name string `soap:"Name,xs:string,ns=tas"`
 	// Local element form: qualified.
-	SupportedValues schema.StringList `soap:"SupportedValues,xs:string"`
+	SupportedValues schema.StringList `soap:"SupportedValues,xs:string,ns=tas"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The distinguished name attribute type encoded as specified in RFC 4514. Restricts xs:string.
@@ -298,59 +331,63 @@ type DNAttributeValue string
 // A distinguished name attribute type and value pair. The schema allows extra elements.
 type DNAttributeTypeAndValue struct {
 	// Local element form: qualified.
-	Type DNAttributeType `soap:"Type,xs:string"`
+	Type DNAttributeType `soap:"Type,xs:string,ns=tas"`
 	// Local element form: qualified.
-	Value DNAttributeValue `soap:"Value,xs:string"`
+	Value DNAttributeValue `soap:"Value,xs:string,ns=tas"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // A multi-valued RDN
 type MultiValuedRDN struct {
 	// Local element form: qualified. Optional.
-	Attribute []DNAttributeTypeAndValue `soap:"Attribute"`
+	Attribute []DNAttributeTypeAndValue `soap:"Attribute,ns=tas"`
 }
 
 // The schema allows extra elements.
 type DistinguishedNameAnyAttribute struct {
 	// Local element form: qualified. Optional.
-	DomainComponent []DNAttributeValue `soap:"DomainComponent,xs:string"`
+	DomainComponent []DNAttributeValue `soap:"DomainComponent,xs:string,ns=tas"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The schema allows extra elements.
 type DistinguishedName struct {
 	// Local element form: qualified. Optional.
-	Country []DNAttributeValue `soap:"Country,xs:string"`
+	Country []DNAttributeValue `soap:"Country,xs:string,ns=tas"`
 	// Local element form: qualified. Optional.
-	Organization []DNAttributeValue `soap:"Organization,xs:string"`
+	Organization []DNAttributeValue `soap:"Organization,xs:string,ns=tas"`
 	// Local element form: qualified. Optional.
-	OrganizationalUnit []DNAttributeValue `soap:"OrganizationalUnit,xs:string"`
+	OrganizationalUnit []DNAttributeValue `soap:"OrganizationalUnit,xs:string,ns=tas"`
 	// Local element form: qualified. Optional.
-	DistinguishedNameQualifier []DNAttributeValue `soap:"DistinguishedNameQualifier,xs:string"`
+	DistinguishedNameQualifier []DNAttributeValue `soap:"DistinguishedNameQualifier,xs:string,ns=tas"`
 	// Local element form: qualified. Optional.
-	StateOrProvinceName []DNAttributeValue `soap:"StateOrProvinceName,xs:string"`
+	StateOrProvinceName []DNAttributeValue `soap:"StateOrProvinceName,xs:string,ns=tas"`
 	// Local element form: qualified. Optional.
-	CommonName []DNAttributeValue `soap:"CommonName,xs:string"`
+	CommonName []DNAttributeValue `soap:"CommonName,xs:string,ns=tas"`
 	// Local element form: qualified. Optional.
-	SerialNumber []DNAttributeValue `soap:"SerialNumber,xs:string"`
+	SerialNumber []DNAttributeValue `soap:"SerialNumber,xs:string,ns=tas"`
 	// Local element form: qualified. Optional.
-	Locality []DNAttributeValue `soap:"Locality,xs:string"`
+	Locality []DNAttributeValue `soap:"Locality,xs:string,ns=tas"`
 	// Local element form: qualified. Optional.
-	Title []DNAttributeValue `soap:"Title,xs:string"`
+	Title []DNAttributeValue `soap:"Title,xs:string,ns=tas"`
 	// Local element form: qualified. Optional.
-	Surname []DNAttributeValue `soap:"Surname,xs:string"`
+	Surname []DNAttributeValue `soap:"Surname,xs:string,ns=tas"`
 	// Local element form: qualified. Optional.
-	GivenName []DNAttributeValue `soap:"GivenName,xs:string"`
+	GivenName []DNAttributeValue `soap:"GivenName,xs:string,ns=tas"`
 	// Local element form: qualified. Optional.
-	Initials []DNAttributeValue `soap:"Initials,xs:string"`
+	Initials []DNAttributeValue `soap:"Initials,xs:string,ns=tas"`
 	// Local element form: qualified. Optional.
-	Pseudonym []DNAttributeValue `soap:"Pseudonym,xs:string"`
+	Pseudonym []DNAttributeValue `soap:"Pseudonym,xs:string,ns=tas"`
 	// Local element form: qualified. Optional.
-	GenerationQualifier []DNAttributeValue `soap:"GenerationQualifier,xs:string"`
+	GenerationQualifier []DNAttributeValue `soap:"GenerationQualifier,xs:string,ns=tas"`
 	// Local element form: qualified. Optional.
-	GenericAttribute []DNAttributeTypeAndValue `soap:"GenericAttribute"`
+	GenericAttribute []DNAttributeTypeAndValue `soap:"GenericAttribute,ns=tas"`
 	// Local element form: qualified. Optional.
-	MultiValuedRDN []MultiValuedRDN `soap:"MultiValuedRDN"`
+	MultiValuedRDN []MultiValuedRDN `soap:"MultiValuedRDN,ns=tas"`
 	// Local element form: qualified. Optional.
-	AnyAttribute DistinguishedNameAnyAttribute `soap:"anyAttribute"`
+	AnyAttribute *DistinguishedNameAnyAttribute `soap:"anyAttribute,ns=tas"`
 }
 
 // Unique identifier for 802.1X configurations in the keystore. Restricts xs:NCName.
@@ -361,68 +398,78 @@ type PassphraseID string
 
 // The schema allows extra elements.
 type Dot1XStageExtension struct {
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The configuration parameters required for a particular authentication method. The schema allows extra elements.
 type Dot1XStage struct {
 	// Local element form: qualified. Optional.
-	Identity string `soap:"Identity,xs:string"`
+	Identity *string `soap:"Identity,xs:string,ns=tas"`
 	// Local element form: qualified. Optional.
-	CertificationPathID CertificationPathID `soap:"CertificationPathID,xs:NCName"`
+	CertificationPathID *CertificationPathID `soap:"CertificationPathID,xs:NCName,ns=tas"`
 	// Local element form: qualified. Optional.
-	PassphraseID PassphraseID `soap:"PassphraseID,xs:NCName"`
+	PassphraseID *PassphraseID `soap:"PassphraseID,xs:NCName,ns=tas"`
 	// Local element form: qualified. Optional.
-	Inner *Dot1XStage `soap:"Inner"`
+	Inner *Dot1XStage `soap:"Inner,ns=tas"`
 	// Local element form: qualified. Optional.
-	Extension                  Dot1XStageExtension        `soap:"Extension"`
-	Method                     string                     `soap:"Method,attr,xs:string"`
-	CertPathValidationPolicyID CertPathValidationPolicyID `soap:"CertPathValidationPolicyID,attr,xs:NCName"`
+	Extension                  *Dot1XStageExtension        `soap:"Extension,ns=tas"`
+	Method                     string                      `soap:"Method,attr,xs:string"`
+	CertPathValidationPolicyID *CertPathValidationPolicyID `soap:"CertPathValidationPolicyID,attr,xs:NCName"`
 }
 
 // The schema allows extra elements.
 type Dot1XConfiguration struct {
 	// Local element form: qualified. Optional.
-	Dot1XID Dot1XID `soap:"Dot1XID,xs:NCName"`
+	Dot1XID *Dot1XID `soap:"Dot1XID,xs:NCName,ns=tas"`
 	// Local element form: qualified. Optional.
-	Alias string `soap:"Alias,xs:string"`
+	Alias *string `soap:"Alias,xs:string,ns=tas"`
 	// Local element form: qualified.
-	Outer Dot1XStage `soap:"Outer"`
+	Outer Dot1XStage `soap:"Outer,ns=tas"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The schema allows extra elements.
 type JWTConfiguration struct {
 	// Local element form: qualified.
-	Audiences schema.StringList `soap:"Audiences,xs:string"`
+	Audiences schema.StringList `soap:"Audiences,xs:string,ns=tas"`
 	// Local element form: qualified. Optional.
-	TrustedIssuers []string `soap:"TrustedIssuers,xs:anyURI"`
+	TrustedIssuers []string `soap:"TrustedIssuers,xs:anyURI,ns=tas"`
 	// Local element form: qualified. Optional.
-	KeyID []KeyID `soap:"KeyID,xs:NCName"`
+	KeyID []KeyID `soap:"KeyID,xs:NCName,ns=tas"`
 	// Local element form: qualified. Optional.
-	ValidationPolicy CertPathValidationPolicyID `soap:"ValidationPolicy,xs:NCName"`
+	ValidationPolicy *CertPathValidationPolicyID `soap:"ValidationPolicy,xs:NCName,ns=tas"`
 	// Local element form: qualified. Optional.
-	CustomClaims []CustomClaim `soap:"CustomClaims"`
+	CustomClaims []CustomClaim `soap:"CustomClaims,ns=tas"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The schema allows extra elements.
 type KeyAttributeExtension struct {
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The attributes of a key in the keystore. The schema allows extra elements.
 type KeyAttribute struct {
 	// Local element form: qualified.
-	KeyID KeyID `soap:"KeyID,xs:NCName"`
+	KeyID KeyID `soap:"KeyID,xs:NCName,ns=tas"`
 	// Local element form: qualified. Optional.
-	Alias string `soap:"Alias,xs:string"`
+	Alias *string `soap:"Alias,xs:string,ns=tas"`
 	// Local element form: qualified. Optional.
-	HasPrivateKey bool `soap:"hasPrivateKey,xs:boolean"`
+	HasPrivateKey *bool `soap:"hasPrivateKey,xs:boolean,ns=tas"`
 	// Local element form: qualified.
-	KeyStatus string `soap:"KeyStatus,xs:string"`
+	KeyStatus string `soap:"KeyStatus,xs:string,ns=tas"`
 	// Local element form: qualified. Optional.
-	ExternallyGenerated bool `soap:"externallyGenerated,xs:boolean"`
+	ExternallyGenerated *bool `soap:"externallyGenerated,xs:boolean,ns=tas"`
 	// Local element form: qualified. Optional.
-	SecurelyStored bool `soap:"securelyStored,xs:boolean"`
+	SecurelyStored *bool `soap:"securelyStored,xs:boolean,ns=tas"`
 	// Local element form: qualified. Optional.
-	Extension KeyAttributeExtension `soap:"Extension"`
+	Extension *KeyAttributeExtension `soap:"Extension,ns=tas"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // Restricts xs:string. Values: RSA, ECC.
@@ -434,28 +481,32 @@ type KeyStatus string
 // The schema allows extra elements.
 type PassphraseAttribute struct {
 	// Local element form: qualified.
-	PassphraseID PassphraseID `soap:"PassphraseID,xs:NCName"`
+	PassphraseID PassphraseID `soap:"PassphraseID,xs:NCName,ns=tas"`
 	// Local element form: qualified. Optional.
-	Alias string `soap:"Alias,xs:string"`
+	Alias *string `soap:"Alias,xs:string,ns=tas"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // An X.509 cerficiate as specified in RFC 5280. The schema allows extra elements.
 type X509Certificate struct {
 	// Local element form: qualified.
-	CertificateID CertificateID `soap:"CertificateID,xs:NCName"`
+	CertificateID CertificateID `soap:"CertificateID,xs:NCName,ns=tas"`
 	// Local element form: qualified.
-	KeyID KeyID `soap:"KeyID,xs:NCName"`
+	KeyID KeyID `soap:"KeyID,xs:NCName,ns=tas"`
 	// Local element form: qualified. Optional.
-	Alias string `soap:"Alias,xs:string"`
+	Alias *string `soap:"Alias,xs:string,ns=tas"`
 	// Local element form: qualified.
-	CertificateContent Base64DERencodedASN1Value `soap:"CertificateContent,xs:base64Binary"`
+	CertificateContent Base64DERencodedASN1Value `soap:"CertificateContent,xs:base64Binary,ns=tas"`
 	// Local element form: qualified. Optional.
-	HasPrivateKey bool `soap:"HasPrivateKey,xs:boolean"`
+	HasPrivateKey *bool `soap:"HasPrivateKey,xs:boolean,ns=tas"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 type AddCertPathValidationPolicyAssignmentRequest struct {
 	// Local element form: qualified.
-	CertPathValidationPolicyID CertPathValidationPolicyID `soap:"CertPathValidationPolicyID,xs:NCName"`
+	CertPathValidationPolicyID CertPathValidationPolicyID `soap:"CertPathValidationPolicyID,xs:NCName,ns=tas"`
 }
 
 // Response value.
@@ -465,19 +516,19 @@ type AddCertPathValidationPolicyAssignmentResponse struct {
 
 type AddDot1XConfigurationRequest struct {
 	// Local element form: qualified.
-	Dot1XConfiguration Dot1XConfiguration `soap:"Dot1XConfiguration"`
+	Dot1XConfiguration Dot1XConfiguration `soap:"Dot1XConfiguration,ns=tas"`
 }
 
 // Response value.
 type AddDot1XConfigurationResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	Dot1XID Dot1XID `soap:"Dot1XID,xs:NCName"`
+	Dot1XID Dot1XID `soap:"Dot1XID,xs:NCName,ns=tas"`
 }
 
 type AddMediaSigningCertificateAssignmentRequest struct {
 	// Local element form: qualified.
-	CertificationPathID CertificationPathID `soap:"CertificationPathID,xs:NCName"`
+	CertificationPathID CertificationPathID `soap:"CertificationPathID,xs:NCName,ns=tas"`
 }
 
 // Response value.
@@ -487,7 +538,7 @@ type AddMediaSigningCertificateAssignmentResponse struct {
 
 type AddServerCertificateAssignmentRequest struct {
 	// Local element form: qualified.
-	CertificationPathID CertificationPathID `soap:"CertificationPathID,xs:NCName"`
+	CertificationPathID CertificationPathID `soap:"CertificationPathID,xs:NCName,ns=tas"`
 }
 
 // Response value.
@@ -497,131 +548,133 @@ type AddServerCertificateAssignmentResponse struct {
 
 type CreateAuthorizationServerConfigurationRequest struct {
 	// Local element form: qualified.
-	Configuration AuthorizationServerConfigurationData `soap:"Configuration"`
+	Configuration AuthorizationServerConfigurationData `soap:"Configuration,ns=tas"`
 }
 
 // Response value.
 type CreateAuthorizationServerConfigurationResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	Token schema.ReferenceToken `soap:"Token,xs:string"`
+	Token schema.ReferenceToken `soap:"Token,xs:string,ns=tas"`
 }
 
 // The schema allows extra elements.
 type CreateCertPathValidationPolicyRequestAnyParameters struct {
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 type CreateCertPathValidationPolicyRequest struct {
 	// Local element form: qualified. Optional.
-	Alias string `soap:"Alias,xs:string"`
+	Alias *string `soap:"Alias,xs:string,ns=tas"`
 	// Local element form: qualified.
-	Parameters CertPathValidationParameters `soap:"Parameters"`
+	Parameters CertPathValidationParameters `soap:"Parameters,ns=tas"`
 	// Local element form: qualified.
-	TrustAnchor []TrustAnchor `soap:"TrustAnchor"`
+	TrustAnchor []TrustAnchor `soap:"TrustAnchor,ns=tas"`
 	// Local element form: qualified. Optional.
-	AnyParameters CreateCertPathValidationPolicyRequestAnyParameters `soap:"anyParameters"`
+	AnyParameters *CreateCertPathValidationPolicyRequestAnyParameters `soap:"anyParameters,ns=tas"`
 }
 
 // Response value.
 type CreateCertPathValidationPolicyResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	CertPathValidationPolicyID CertPathValidationPolicyID `soap:"CertPathValidationPolicyID,xs:NCName"`
+	CertPathValidationPolicyID CertPathValidationPolicyID `soap:"CertPathValidationPolicyID,xs:NCName,ns=tas"`
 }
 
 type CreateCertificationPathRequest struct {
 	// Local element form: qualified.
-	CertificateIDs CertificateIDs `soap:"CertificateIDs"`
+	CertificateIDs CertificateIDs `soap:"CertificateIDs,ns=tas"`
 	// Local element form: qualified. Optional.
-	Alias string `soap:"Alias,xs:string"`
+	Alias *string `soap:"Alias,xs:string,ns=tas"`
 }
 
 // Response value.
 type CreateCertificationPathResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	CertificationPathID CertificationPathID `soap:"CertificationPathID,xs:NCName"`
+	CertificationPathID CertificationPathID `soap:"CertificationPathID,xs:NCName,ns=tas"`
 }
 
 type CreateECCKeyPairRequest struct {
 	// Local element form: qualified.
-	EllipticCurve string `soap:"EllipticCurve,xs:string"`
+	EllipticCurve string `soap:"EllipticCurve,xs:string,ns=tas"`
 	// Local element form: qualified. Optional.
-	Alias string `soap:"Alias,xs:string"`
+	Alias *string `soap:"Alias,xs:string,ns=tas"`
 }
 
 // Response value.
 type CreateECCKeyPairResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	KeyID KeyID `soap:"KeyID,xs:NCName"`
+	KeyID KeyID `soap:"KeyID,xs:NCName,ns=tas"`
 	// Local element form: qualified.
-	EstimatedCreationTime string `soap:"EstimatedCreationTime,xs:duration"`
+	EstimatedCreationTime string `soap:"EstimatedCreationTime,xs:duration,ns=tas"`
 }
 
 type CreatePKCS10CSRRequest struct {
 	// Local element form: qualified.
-	Subject DistinguishedName `soap:"Subject"`
+	Subject DistinguishedName `soap:"Subject,ns=tas"`
 	// Local element form: qualified.
-	KeyID KeyID `soap:"KeyID,xs:NCName"`
+	KeyID KeyID `soap:"KeyID,xs:NCName,ns=tas"`
 	// Local element form: qualified. Optional.
-	CSRAttribute []CSRAttribute `soap:"CSRAttribute"`
+	CSRAttribute []CSRAttribute `soap:"CSRAttribute,ns=tas"`
 	// Local element form: qualified.
-	SignatureAlgorithm AlgorithmIdentifier `soap:"SignatureAlgorithm"`
+	SignatureAlgorithm AlgorithmIdentifier `soap:"SignatureAlgorithm,ns=tas"`
 }
 
 // Response value.
 type CreatePKCS10CSRResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	PKCS10CSR Base64DERencodedASN1Value `soap:"PKCS10CSR,xs:base64Binary"`
+	PKCS10CSR Base64DERencodedASN1Value `soap:"PKCS10CSR,xs:base64Binary,ns=tas"`
 }
 
 type CreateRSAKeyPairRequest struct {
 	// Local element form: qualified.
-	KeyLength int64 `soap:"KeyLength,xs:nonNegativeInteger"`
+	KeyLength int64 `soap:"KeyLength,xs:nonNegativeInteger,ns=tas"`
 	// Local element form: qualified. Optional.
-	Alias string `soap:"Alias,xs:string"`
+	Alias *string `soap:"Alias,xs:string,ns=tas"`
 }
 
 // Response value.
 type CreateRSAKeyPairResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	KeyID KeyID `soap:"KeyID,xs:NCName"`
+	KeyID KeyID `soap:"KeyID,xs:NCName,ns=tas"`
 	// Local element form: qualified.
-	EstimatedCreationTime string `soap:"EstimatedCreationTime,xs:duration"`
+	EstimatedCreationTime string `soap:"EstimatedCreationTime,xs:duration,ns=tas"`
 }
 
 type CreateSelfSignedCertificateRequest struct {
 	// Local element form: qualified. Optional.
-	X509Version int64 `soap:"X509Version,xs:positiveInteger"`
+	X509Version *int64 `soap:"X509Version,xs:positiveInteger,ns=tas"`
 	// Local element form: qualified.
-	Subject DistinguishedName `soap:"Subject"`
+	Subject DistinguishedName `soap:"Subject,ns=tas"`
 	// Local element form: qualified.
-	KeyID KeyID `soap:"KeyID,xs:NCName"`
+	KeyID KeyID `soap:"KeyID,xs:NCName,ns=tas"`
 	// Local element form: qualified. Optional.
-	Alias string `soap:"Alias,xs:string"`
+	Alias *string `soap:"Alias,xs:string,ns=tas"`
 	// Local element form: qualified. Optional.
-	NotValidBefore string `soap:"notValidBefore,xs:dateTime"`
+	NotValidBefore *string `soap:"notValidBefore,xs:dateTime,ns=tas"`
 	// Local element form: qualified. Optional.
-	NotValidAfter string `soap:"notValidAfter,xs:dateTime"`
+	NotValidAfter *string `soap:"notValidAfter,xs:dateTime,ns=tas"`
 	// Local element form: qualified.
-	SignatureAlgorithm AlgorithmIdentifier `soap:"SignatureAlgorithm"`
+	SignatureAlgorithm AlgorithmIdentifier `soap:"SignatureAlgorithm,ns=tas"`
 	// Local element form: qualified. Optional.
-	Extension []X509v3Extension `soap:"Extension"`
+	Extension []X509v3Extension `soap:"Extension,ns=tas"`
 }
 
 // Response value.
 type CreateSelfSignedCertificateResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	CertificateID CertificateID `soap:"CertificateID,xs:NCName"`
+	CertificateID CertificateID `soap:"CertificateID,xs:NCName,ns=tas"`
 }
 
 type DeleteAuthorizationServerConfigurationRequest struct {
 	// Local element form: qualified.
-	Token schema.ReferenceToken `soap:"Token,xs:string"`
+	Token schema.ReferenceToken `soap:"Token,xs:string,ns=tas"`
 }
 
 // Response value.
@@ -631,7 +684,7 @@ type DeleteAuthorizationServerConfigurationResponse struct {
 
 type DeleteCRLRequest struct {
 	// Local element form: qualified.
-	CrlID CRLID `soap:"CrlID,xs:NCName"`
+	CrlID CRLID `soap:"CrlID,xs:NCName,ns=tas"`
 }
 
 // Response value.
@@ -641,7 +694,7 @@ type DeleteCRLResponse struct {
 
 type DeleteCertPathValidationPolicyRequest struct {
 	// Local element form: qualified.
-	CertPathValidationPolicyID CertPathValidationPolicyID `soap:"CertPathValidationPolicyID,xs:NCName"`
+	CertPathValidationPolicyID CertPathValidationPolicyID `soap:"CertPathValidationPolicyID,xs:NCName,ns=tas"`
 }
 
 // Response value.
@@ -651,7 +704,7 @@ type DeleteCertPathValidationPolicyResponse struct {
 
 type DeleteCertificateRequest struct {
 	// Local element form: qualified.
-	CertificateID CertificateID `soap:"CertificateID,xs:NCName"`
+	CertificateID CertificateID `soap:"CertificateID,xs:NCName,ns=tas"`
 }
 
 // Response value.
@@ -661,7 +714,7 @@ type DeleteCertificateResponse struct {
 
 type DeleteCertificationPathRequest struct {
 	// Local element form: qualified.
-	CertificationPathID CertificationPathID `soap:"CertificationPathID,xs:NCName"`
+	CertificationPathID CertificationPathID `soap:"CertificationPathID,xs:NCName,ns=tas"`
 }
 
 // Response value.
@@ -671,7 +724,7 @@ type DeleteCertificationPathResponse struct {
 
 type DeleteDot1XConfigurationRequest struct {
 	// Local element form: qualified.
-	Dot1XID Dot1XID `soap:"Dot1XID,xs:NCName"`
+	Dot1XID Dot1XID `soap:"Dot1XID,xs:NCName,ns=tas"`
 }
 
 // Response value.
@@ -681,7 +734,7 @@ type DeleteDot1XConfigurationResponse struct {
 
 type DeleteKeyRequest struct {
 	// Local element form: qualified.
-	KeyID KeyID `soap:"KeyID,xs:NCName"`
+	KeyID KeyID `soap:"KeyID,xs:NCName,ns=tas"`
 }
 
 // Response value.
@@ -691,19 +744,19 @@ type DeleteKeyResponse struct {
 
 type DeleteNetworkInterfaceDot1XConfigurationRequest struct {
 	// Local element form: qualified.
-	Token string `soap:"token,xs:string"`
+	Token string `soap:"token,xs:string,ns=tas"`
 }
 
 // Response value.
 type DeleteNetworkInterfaceDot1XConfigurationResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	RebootNeeded bool `soap:"RebootNeeded,xs:boolean"`
+	RebootNeeded bool `soap:"RebootNeeded,xs:boolean,ns=tas"`
 }
 
 type DeletePassphraseRequest struct {
 	// Local element form: qualified.
-	PassphraseID PassphraseID `soap:"PassphraseID,xs:NCName"`
+	PassphraseID PassphraseID `soap:"PassphraseID,xs:NCName,ns=tas"`
 }
 
 // Response value.
@@ -718,7 +771,7 @@ type GetAllCRLsRequest struct {
 type GetAllCRLsResponse struct {
 	soap.Issues
 	// Local element form: qualified. Optional.
-	Crl []CRL `soap:"Crl"`
+	Crl []CRL `soap:"Crl,ns=tas"`
 }
 
 type GetAllCertPathValidationPoliciesRequest struct {
@@ -728,7 +781,7 @@ type GetAllCertPathValidationPoliciesRequest struct {
 type GetAllCertPathValidationPoliciesResponse struct {
 	soap.Issues
 	// Local element form: qualified. Optional.
-	CertPathValidationPolicy []CertPathValidationPolicy `soap:"CertPathValidationPolicy"`
+	CertPathValidationPolicy []CertPathValidationPolicy `soap:"CertPathValidationPolicy,ns=tas"`
 }
 
 type GetAllCertificatesRequest struct {
@@ -738,7 +791,7 @@ type GetAllCertificatesRequest struct {
 type GetAllCertificatesResponse struct {
 	soap.Issues
 	// Local element form: qualified. Optional.
-	Certificate []X509Certificate `soap:"Certificate"`
+	Certificate []X509Certificate `soap:"Certificate,ns=tas"`
 }
 
 type GetAllCertificationPathsRequest struct {
@@ -748,7 +801,7 @@ type GetAllCertificationPathsRequest struct {
 type GetAllCertificationPathsResponse struct {
 	soap.Issues
 	// Local element form: qualified. Optional.
-	CertificationPathID []CertificationPathID `soap:"CertificationPathID,xs:NCName"`
+	CertificationPathID []CertificationPathID `soap:"CertificationPathID,xs:NCName,ns=tas"`
 }
 
 type GetAllDot1XConfigurationsRequest struct {
@@ -758,7 +811,7 @@ type GetAllDot1XConfigurationsRequest struct {
 type GetAllDot1XConfigurationsResponse struct {
 	soap.Issues
 	// Local element form: qualified. Optional.
-	Configuration []Dot1XConfiguration `soap:"Configuration"`
+	Configuration []Dot1XConfiguration `soap:"Configuration,ns=tas"`
 }
 
 type GetAllKeysRequest struct {
@@ -768,7 +821,7 @@ type GetAllKeysRequest struct {
 type GetAllKeysResponse struct {
 	soap.Issues
 	// Local element form: qualified. Optional.
-	KeyAttribute []KeyAttribute `soap:"KeyAttribute"`
+	KeyAttribute []KeyAttribute `soap:"KeyAttribute,ns=tas"`
 }
 
 type GetAllPassphrasesRequest struct {
@@ -778,7 +831,7 @@ type GetAllPassphrasesRequest struct {
 type GetAllPassphrasesResponse struct {
 	soap.Issues
 	// Local element form: qualified. Optional.
-	PassphraseAttribute []PassphraseAttribute `soap:"PassphraseAttribute"`
+	PassphraseAttribute []PassphraseAttribute `soap:"PassphraseAttribute,ns=tas"`
 }
 
 type GetAssignedCertPathValidationPoliciesRequest struct {
@@ -788,7 +841,7 @@ type GetAssignedCertPathValidationPoliciesRequest struct {
 type GetAssignedCertPathValidationPoliciesResponse struct {
 	soap.Issues
 	// Local element form: qualified. Optional.
-	CertPathValidationPolicyID []CertPathValidationPolicyID `soap:"CertPathValidationPolicyID,xs:NCName"`
+	CertPathValidationPolicyID []CertPathValidationPolicyID `soap:"CertPathValidationPolicyID,xs:NCName,ns=tas"`
 }
 
 type GetAssignedMediaSigningCertificatesRequest struct {
@@ -798,7 +851,7 @@ type GetAssignedMediaSigningCertificatesRequest struct {
 type GetAssignedMediaSigningCertificatesResponse struct {
 	soap.Issues
 	// Local element form: qualified. Optional.
-	CertificationPathID []CertificationPathID `soap:"CertificationPathID,xs:NCName"`
+	CertificationPathID []CertificationPathID `soap:"CertificationPathID,xs:NCName,ns=tas"`
 }
 
 type GetAssignedServerCertificatesRequest struct {
@@ -808,67 +861,67 @@ type GetAssignedServerCertificatesRequest struct {
 type GetAssignedServerCertificatesResponse struct {
 	soap.Issues
 	// Local element form: qualified. Optional.
-	CertificationPathID []CertificationPathID `soap:"CertificationPathID,xs:NCName"`
+	CertificationPathID []CertificationPathID `soap:"CertificationPathID,xs:NCName,ns=tas"`
 }
 
 type GetAuthorizationServerConfigurationsRequest struct {
 	// Local element form: qualified. Optional.
-	Token schema.ReferenceToken `soap:"Token,xs:string"`
+	Token *schema.ReferenceToken `soap:"Token,xs:string,ns=tas"`
 }
 
 // Response value.
 type GetAuthorizationServerConfigurationsResponse struct {
 	soap.Issues
 	// Local element form: qualified. Optional.
-	Configuration []AuthorizationServerConfiguration `soap:"Configuration"`
+	Configuration []AuthorizationServerConfiguration `soap:"Configuration,ns=tas"`
 }
 
 type GetCRLRequest struct {
 	// Local element form: qualified.
-	CrlID CRLID `soap:"CrlID,xs:NCName"`
+	CrlID CRLID `soap:"CrlID,xs:NCName,ns=tas"`
 }
 
 // Response value.
 type GetCRLResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	Crl CRL `soap:"Crl"`
+	Crl CRL `soap:"Crl,ns=tas"`
 }
 
 type GetCertPathValidationPolicyRequest struct {
 	// Local element form: qualified.
-	CertPathValidationPolicyID CertPathValidationPolicyID `soap:"CertPathValidationPolicyID,xs:NCName"`
+	CertPathValidationPolicyID CertPathValidationPolicyID `soap:"CertPathValidationPolicyID,xs:NCName,ns=tas"`
 }
 
 // Response value.
 type GetCertPathValidationPolicyResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	CertPathValidationPolicy CertPathValidationPolicy `soap:"CertPathValidationPolicy"`
+	CertPathValidationPolicy CertPathValidationPolicy `soap:"CertPathValidationPolicy,ns=tas"`
 }
 
 type GetCertificateRequest struct {
 	// Local element form: qualified.
-	CertificateID CertificateID `soap:"CertificateID,xs:NCName"`
+	CertificateID CertificateID `soap:"CertificateID,xs:NCName,ns=tas"`
 }
 
 // Response value.
 type GetCertificateResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	Certificate X509Certificate `soap:"Certificate"`
+	Certificate X509Certificate `soap:"Certificate,ns=tas"`
 }
 
 type GetCertificationPathRequest struct {
 	// Local element form: qualified.
-	CertificationPathID CertificationPathID `soap:"CertificationPathID,xs:NCName"`
+	CertificationPathID CertificationPathID `soap:"CertificationPathID,xs:NCName,ns=tas"`
 }
 
 // Response value.
 type GetCertificationPathResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	CertificationPath CertificationPath `soap:"CertificationPath"`
+	CertificationPath CertificationPath `soap:"CertificationPath,ns=tas"`
 }
 
 type GetClientAuthenticationRequiredRequest struct {
@@ -878,7 +931,7 @@ type GetClientAuthenticationRequiredRequest struct {
 type GetClientAuthenticationRequiredResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	ClientAuthenticationRequired bool `soap:"clientAuthenticationRequired,xs:boolean"`
+	ClientAuthenticationRequired bool `soap:"clientAuthenticationRequired,xs:boolean,ns=tas"`
 }
 
 type GetCnMapsToUserRequest struct {
@@ -888,19 +941,19 @@ type GetCnMapsToUserRequest struct {
 type GetCnMapsToUserResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	CnMapsToUser bool `soap:"cnMapsToUser,xs:boolean"`
+	CnMapsToUser bool `soap:"cnMapsToUser,xs:boolean,ns=tas"`
 }
 
 type GetDot1XConfigurationRequest struct {
 	// Local element form: qualified.
-	Dot1XID Dot1XID `soap:"Dot1XID,xs:NCName"`
+	Dot1XID Dot1XID `soap:"Dot1XID,xs:NCName,ns=tas"`
 }
 
 // Response value.
 type GetDot1XConfigurationResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	Dot1XConfiguration Dot1XConfiguration `soap:"Dot1XConfiguration"`
+	Dot1XConfiguration Dot1XConfiguration `soap:"Dot1XConfiguration,ns=tas"`
 }
 
 type GetEnabledTLSVersionsRequest struct {
@@ -910,7 +963,7 @@ type GetEnabledTLSVersionsRequest struct {
 type GetEnabledTLSVersionsResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	Versions TLSVersions `soap:"Versions,xs:string"`
+	Versions TLSVersions `soap:"Versions,xs:string,ns=tas"`
 }
 
 type GetJWTConfigurationRequest struct {
@@ -920,43 +973,43 @@ type GetJWTConfigurationRequest struct {
 type GetJWTConfigurationResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	Configuration JWTConfiguration `soap:"Configuration"`
+	Configuration JWTConfiguration `soap:"Configuration,ns=tas"`
 }
 
 type GetKeyStatusRequest struct {
 	// Local element form: qualified.
-	KeyID KeyID `soap:"KeyID,xs:NCName"`
+	KeyID KeyID `soap:"KeyID,xs:NCName,ns=tas"`
 }
 
 // Response value.
 type GetKeyStatusResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	KeyStatus string `soap:"KeyStatus,xs:string"`
+	KeyStatus string `soap:"KeyStatus,xs:string,ns=tas"`
 }
 
 type GetNetworkInterfaceDot1XConfigurationRequest struct {
 	// Local element form: qualified.
-	Token string `soap:"token,xs:string"`
+	Token string `soap:"token,xs:string,ns=tas"`
 }
 
 // Response value.
 type GetNetworkInterfaceDot1XConfigurationResponse struct {
 	soap.Issues
 	// Local element form: qualified. Optional.
-	Dot1XID Dot1XID `soap:"Dot1XID,xs:NCName"`
+	Dot1XID *Dot1XID `soap:"Dot1XID,xs:NCName,ns=tas"`
 }
 
 type GetPrivateKeyStatusRequest struct {
 	// Local element form: qualified.
-	KeyID KeyID `soap:"KeyID,xs:NCName"`
+	KeyID KeyID `soap:"KeyID,xs:NCName,ns=tas"`
 }
 
 // Response value.
 type GetPrivateKeyStatusResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	HasPrivateKey bool `soap:"hasPrivateKey,xs:boolean"`
+	HasPrivateKey bool `soap:"hasPrivateKey,xs:boolean,ns=tas"`
 }
 
 type GetServiceCapabilitiesRequest struct {
@@ -966,12 +1019,12 @@ type GetServiceCapabilitiesRequest struct {
 type GetServiceCapabilitiesResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	Capabilities Capabilities `soap:"Capabilities"`
+	Capabilities Capabilities `soap:"Capabilities,ns=tas"`
 }
 
 type RemoveCertPathValidationPolicyAssignmentRequest struct {
 	// Local element form: qualified.
-	CertPathValidationPolicyID CertPathValidationPolicyID `soap:"CertPathValidationPolicyID,xs:NCName"`
+	CertPathValidationPolicyID CertPathValidationPolicyID `soap:"CertPathValidationPolicyID,xs:NCName,ns=tas"`
 }
 
 // Response value.
@@ -981,7 +1034,7 @@ type RemoveCertPathValidationPolicyAssignmentResponse struct {
 
 type RemoveMediaSigningCertificateAssignmentRequest struct {
 	// Local element form: qualified.
-	CertificationPathID CertificationPathID `soap:"CertificationPathID,xs:NCName"`
+	CertificationPathID CertificationPathID `soap:"CertificationPathID,xs:NCName,ns=tas"`
 }
 
 // Response value.
@@ -991,7 +1044,7 @@ type RemoveMediaSigningCertificateAssignmentResponse struct {
 
 type RemoveServerCertificateAssignmentRequest struct {
 	// Local element form: qualified.
-	CertificationPathID CertificationPathID `soap:"CertificationPathID,xs:NCName"`
+	CertificationPathID CertificationPathID `soap:"CertificationPathID,xs:NCName,ns=tas"`
 }
 
 // Response value.
@@ -1001,9 +1054,9 @@ type RemoveServerCertificateAssignmentResponse struct {
 
 type ReplaceCertPathValidationPolicyAssignmentRequest struct {
 	// Local element form: qualified.
-	OldCertPathValidationPolicyID CertPathValidationPolicyID `soap:"OldCertPathValidationPolicyID,xs:NCName"`
+	OldCertPathValidationPolicyID CertPathValidationPolicyID `soap:"OldCertPathValidationPolicyID,xs:NCName,ns=tas"`
 	// Local element form: qualified.
-	NewCertPathValidationPolicyID CertPathValidationPolicyID `soap:"NewCertPathValidationPolicyID,xs:NCName"`
+	NewCertPathValidationPolicyID CertPathValidationPolicyID `soap:"NewCertPathValidationPolicyID,xs:NCName,ns=tas"`
 }
 
 // Response value.
@@ -1013,9 +1066,9 @@ type ReplaceCertPathValidationPolicyAssignmentResponse struct {
 
 type ReplaceServerCertificateAssignmentRequest struct {
 	// Local element form: qualified.
-	OldCertificationPathID CertificationPathID `soap:"OldCertificationPathID,xs:NCName"`
+	OldCertificationPathID CertificationPathID `soap:"OldCertificationPathID,xs:NCName,ns=tas"`
 	// Local element form: qualified.
-	NewCertificationPathID CertificationPathID `soap:"NewCertificationPathID,xs:NCName"`
+	NewCertificationPathID CertificationPathID `soap:"NewCertificationPathID,xs:NCName,ns=tas"`
 }
 
 // Response value.
@@ -1025,7 +1078,7 @@ type ReplaceServerCertificateAssignmentResponse struct {
 
 type SetAuthorizationServerConfigurationRequest struct {
 	// Local element form: qualified.
-	Configuration AuthorizationServerConfiguration `soap:"Configuration"`
+	Configuration AuthorizationServerConfiguration `soap:"Configuration,ns=tas"`
 }
 
 // Response value.
@@ -1035,9 +1088,9 @@ type SetAuthorizationServerConfigurationResponse struct {
 
 type SetCertPathValidationPolicyRequest struct {
 	// Local element form: qualified. Optional.
-	CertPathValidationPolicyID CertPathValidationPolicyID `soap:"CertPathValidationPolicyID,xs:NCName"`
+	CertPathValidationPolicyID *CertPathValidationPolicyID `soap:"CertPathValidationPolicyID,xs:NCName,ns=tas"`
 	// Local element form: qualified.
-	CertPathValidationPolicy CertPathValidationPolicy `soap:"CertPathValidationPolicy"`
+	CertPathValidationPolicy CertPathValidationPolicy `soap:"CertPathValidationPolicy,ns=tas"`
 }
 
 // Response value.
@@ -1047,9 +1100,9 @@ type SetCertPathValidationPolicyResponse struct {
 
 type SetCertificationPathRequest struct {
 	// Local element form: qualified.
-	CertificationPathID CertificationPathID `soap:"CertificationPathID,xs:NCName"`
+	CertificationPathID CertificationPathID `soap:"CertificationPathID,xs:NCName,ns=tas"`
 	// Local element form: qualified.
-	CertificationPath CertificationPath `soap:"CertificationPath"`
+	CertificationPath CertificationPath `soap:"CertificationPath,ns=tas"`
 }
 
 // Response value.
@@ -1059,7 +1112,7 @@ type SetCertificationPathResponse struct {
 
 type SetClientAuthenticationRequiredRequest struct {
 	// Local element form: qualified.
-	ClientAuthenticationRequired bool `soap:"clientAuthenticationRequired,xs:boolean"`
+	ClientAuthenticationRequired bool `soap:"clientAuthenticationRequired,xs:boolean,ns=tas"`
 }
 
 // Response value.
@@ -1069,7 +1122,7 @@ type SetClientAuthenticationRequiredResponse struct {
 
 type SetCnMapsToUserRequest struct {
 	// Local element form: qualified.
-	CnMapsToUser bool `soap:"cnMapsToUser,xs:boolean"`
+	CnMapsToUser bool `soap:"cnMapsToUser,xs:boolean,ns=tas"`
 }
 
 // Response value.
@@ -1079,7 +1132,7 @@ type SetCnMapsToUserResponse struct {
 
 type SetEnabledTLSVersionsRequest struct {
 	// Local element form: qualified.
-	Versions TLSVersions `soap:"Versions,xs:string"`
+	Versions TLSVersions `soap:"Versions,xs:string,ns=tas"`
 }
 
 // Response value.
@@ -1089,7 +1142,7 @@ type SetEnabledTLSVersionsResponse struct {
 
 type SetJWTConfigurationRequest struct {
 	// Local element form: qualified.
-	Configuration JWTConfiguration `soap:"Configuration"`
+	Configuration JWTConfiguration `soap:"Configuration,ns=tas"`
 }
 
 // Response value.
@@ -1099,916 +1152,1414 @@ type SetJWTConfigurationResponse struct {
 
 type SetNetworkInterfaceDot1XConfigurationRequest struct {
 	// Local element form: qualified.
-	Token string `soap:"token,xs:string"`
+	Token string `soap:"token,xs:string,ns=tas"`
 	// Local element form: qualified.
-	Dot1XID Dot1XID `soap:"Dot1XID,xs:NCName"`
+	Dot1XID Dot1XID `soap:"Dot1XID,xs:NCName,ns=tas"`
 }
 
 // Response value.
 type SetNetworkInterfaceDot1XConfigurationResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	RebootNeeded bool `soap:"RebootNeeded,xs:boolean"`
+	RebootNeeded bool `soap:"RebootNeeded,xs:boolean,ns=tas"`
 }
 
 // The schema allows extra elements.
 type UploadCRLRequestAnyParameters struct {
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 type UploadCRLRequest struct {
 	// Local element form: qualified.
-	Crl Base64DERencodedASN1Value `soap:"Crl,xs:base64Binary"`
+	Crl Base64DERencodedASN1Value `soap:"Crl,xs:base64Binary,ns=tas"`
 	// Local element form: qualified. Optional.
-	Alias string `soap:"Alias,xs:string"`
+	Alias *string `soap:"Alias,xs:string,ns=tas"`
 	// Local element form: qualified. Optional.
-	AnyParameters UploadCRLRequestAnyParameters `soap:"anyParameters"`
+	AnyParameters *UploadCRLRequestAnyParameters `soap:"anyParameters,ns=tas"`
 }
 
 // Response value.
 type UploadCRLResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	CrlID CRLID `soap:"CrlID,xs:NCName"`
+	CrlID CRLID `soap:"CrlID,xs:NCName,ns=tas"`
 }
 
 type UploadCertificateRequest struct {
 	// Local element form: qualified.
-	Certificate Base64DERencodedASN1Value `soap:"Certificate,xs:base64Binary"`
+	Certificate Base64DERencodedASN1Value `soap:"Certificate,xs:base64Binary,ns=tas"`
 	// Local element form: qualified. Optional.
-	Alias string `soap:"Alias,xs:string"`
+	Alias *string `soap:"Alias,xs:string,ns=tas"`
 	// Local element form: qualified. Optional.
-	KeyAlias string `soap:"KeyAlias,xs:string"`
+	KeyAlias *string `soap:"KeyAlias,xs:string,ns=tas"`
 	// Local element form: qualified. Optional.
-	PrivateKeyRequired bool `soap:"PrivateKeyRequired,xs:boolean"`
+	PrivateKeyRequired *bool `soap:"PrivateKeyRequired,xs:boolean,ns=tas"`
 }
 
 // Response value.
 type UploadCertificateResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	CertificateID CertificateID `soap:"CertificateID,xs:NCName"`
+	CertificateID CertificateID `soap:"CertificateID,xs:NCName,ns=tas"`
 	// Local element form: qualified.
-	KeyID KeyID `soap:"KeyID,xs:NCName"`
+	KeyID KeyID `soap:"KeyID,xs:NCName,ns=tas"`
 }
 
 type UploadCertificateWithPrivateKeyInPKCS12Request struct {
 	// Local element form: qualified.
-	CertWithPrivateKey Base64DERencodedASN1Value `soap:"CertWithPrivateKey,xs:base64Binary"`
+	CertWithPrivateKey Base64DERencodedASN1Value `soap:"CertWithPrivateKey,xs:base64Binary,ns=tas"`
 	// Local element form: qualified. Optional.
-	CertificationPathAlias string `soap:"CertificationPathAlias,xs:string"`
+	CertificationPathAlias *string `soap:"CertificationPathAlias,xs:string,ns=tas"`
 	// Local element form: qualified. Optional.
-	KeyAlias string `soap:"KeyAlias,xs:string"`
+	KeyAlias *string `soap:"KeyAlias,xs:string,ns=tas"`
 	// Local element form: qualified. Optional.
-	IgnoreAdditionalCertificates bool `soap:"IgnoreAdditionalCertificates,xs:boolean"`
+	IgnoreAdditionalCertificates *bool `soap:"IgnoreAdditionalCertificates,xs:boolean,ns=tas"`
 	// Local element form: qualified. Optional.
-	IntegrityPassphraseID PassphraseID `soap:"IntegrityPassphraseID,xs:NCName"`
+	IntegrityPassphraseID *PassphraseID `soap:"IntegrityPassphraseID,xs:NCName,ns=tas"`
 	// Local element form: qualified. Optional.
-	EncryptionPassphraseID PassphraseID `soap:"EncryptionPassphraseID,xs:NCName"`
+	EncryptionPassphraseID *PassphraseID `soap:"EncryptionPassphraseID,xs:NCName,ns=tas"`
 	// Local element form: qualified. Optional.
-	Passphrase string `soap:"Passphrase,xs:string"`
+	Passphrase *string `soap:"Passphrase,xs:string,ns=tas"`
 }
 
 // Response value.
 type UploadCertificateWithPrivateKeyInPKCS12Response struct {
 	soap.Issues
 	// Local element form: qualified.
-	CertificationPathID CertificationPathID `soap:"CertificationPathID,xs:NCName"`
+	CertificationPathID CertificationPathID `soap:"CertificationPathID,xs:NCName,ns=tas"`
 	// Local element form: qualified.
-	KeyID KeyID `soap:"KeyID,xs:NCName"`
+	KeyID KeyID `soap:"KeyID,xs:NCName,ns=tas"`
 }
 
 type UploadKeyPairInPKCS8Request struct {
 	// Local element form: qualified.
-	KeyPair Base64DERencodedASN1Value `soap:"KeyPair,xs:base64Binary"`
+	KeyPair Base64DERencodedASN1Value `soap:"KeyPair,xs:base64Binary,ns=tas"`
 	// Local element form: qualified. Optional.
-	Alias string `soap:"Alias,xs:string"`
+	Alias *string `soap:"Alias,xs:string,ns=tas"`
 	// Local element form: qualified. Optional.
-	EncryptionPassphraseID PassphraseID `soap:"EncryptionPassphraseID,xs:NCName"`
+	EncryptionPassphraseID *PassphraseID `soap:"EncryptionPassphraseID,xs:NCName,ns=tas"`
 	// Local element form: qualified. Optional.
-	EncryptionPassphrase string `soap:"EncryptionPassphrase,xs:string"`
+	EncryptionPassphrase *string `soap:"EncryptionPassphrase,xs:string,ns=tas"`
 }
 
 // Response value.
 type UploadKeyPairInPKCS8Response struct {
 	soap.Issues
 	// Local element form: qualified.
-	KeyID KeyID `soap:"KeyID,xs:NCName"`
+	KeyID KeyID `soap:"KeyID,xs:NCName,ns=tas"`
 }
 
 type UploadPassphraseRequest struct {
 	// Local element form: qualified.
-	Passphrase string `soap:"Passphrase,xs:string"`
+	Passphrase string `soap:"Passphrase,xs:string,ns=tas"`
 	// Local element form: qualified. Optional.
-	PassphraseAlias string `soap:"PassphraseAlias,xs:string"`
+	PassphraseAlias *string `soap:"PassphraseAlias,xs:string,ns=tas"`
 }
 
 // Response value.
 type UploadPassphraseResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	PassphraseID PassphraseID `soap:"PassphraseID,xs:NCName"`
+	PassphraseID PassphraseID `soap:"PassphraseID,xs:NCName,ns=tas"`
 }
 
-// ActionGetServiceCapabilities is the SOAP action for GetServiceCapabilities.
+// ActionGetServiceCapabilities is the SOAP action for GetServiceCapabilities, as the WSDL binding writes it.
 const ActionGetServiceCapabilities = "http://www.onvif.org/ver10/advancedsecurity/wsdl/GetServiceCapabilities"
+
+// OpGetServiceCapabilities describes GetServiceCapabilities. The body element is the WSDL input element.
+var OpGetServiceCapabilities = soap.Operation{
+	Service: "http://www.onvif.org/ver10/advancedsecurity/wsdl",
+	Name:    "GetServiceCapabilities",
+	Action:  ActionGetServiceCapabilities,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/advancedsecurity/wsdl", Local: "GetServiceCapabilities"},
+}
 
 // GetServiceCapabilities is a service portType operation.
 func GetServiceCapabilities(ctx context.Context, caller soap.Caller, req GetServiceCapabilitiesRequest) (*GetServiceCapabilitiesResponse, error) {
 	resp := new(GetServiceCapabilitiesResponse)
-	err := caller.Call(ctx, "", ActionGetServiceCapabilities, req, resp)
+	err := caller.Call(ctx, OpGetServiceCapabilities, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetJWTConfiguration is the SOAP action for GetJWTConfiguration.
+// ActionGetJWTConfiguration is the SOAP action for GetJWTConfiguration, as the WSDL binding writes it.
 const ActionGetJWTConfiguration = "http://www.onvif.org/ver10/advancedsecurity/wsdl/GetJWTConfiguration"
+
+// OpGetJWTConfiguration describes GetJWTConfiguration. The body element is the WSDL input element.
+var OpGetJWTConfiguration = soap.Operation{
+	Service: "http://www.onvif.org/ver10/advancedsecurity/wsdl",
+	Name:    "GetJWTConfiguration",
+	Action:  ActionGetJWTConfiguration,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/advancedsecurity/wsdl", Local: "GetJWTConfiguration"},
+}
 
 // GetJWTConfiguration is a service portType operation.
 func GetJWTConfiguration(ctx context.Context, caller soap.Caller, req GetJWTConfigurationRequest) (*GetJWTConfigurationResponse, error) {
 	resp := new(GetJWTConfigurationResponse)
-	err := caller.Call(ctx, "", ActionGetJWTConfiguration, req, resp)
+	err := caller.Call(ctx, OpGetJWTConfiguration, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionSetJWTConfiguration is the SOAP action for SetJWTConfiguration.
+// ActionSetJWTConfiguration is the SOAP action for SetJWTConfiguration, as the WSDL binding writes it.
 const ActionSetJWTConfiguration = "http://www.onvif.org/ver10/advancedsecurity/wsdl/SetJWTConfiguration"
+
+// OpSetJWTConfiguration describes SetJWTConfiguration. The body element is the WSDL input element.
+var OpSetJWTConfiguration = soap.Operation{
+	Service: "http://www.onvif.org/ver10/advancedsecurity/wsdl",
+	Name:    "SetJWTConfiguration",
+	Action:  ActionSetJWTConfiguration,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/advancedsecurity/wsdl", Local: "SetJWTConfiguration"},
+}
 
 // SetJWTConfiguration is a service portType operation.
 func SetJWTConfiguration(ctx context.Context, caller soap.Caller, req SetJWTConfigurationRequest) (*SetJWTConfigurationResponse, error) {
 	resp := new(SetJWTConfigurationResponse)
-	err := caller.Call(ctx, "", ActionSetJWTConfiguration, req, resp)
+	err := caller.Call(ctx, OpSetJWTConfiguration, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionCreateRSAKeyPair is the SOAP action for CreateRSAKeyPair.
+// ActionCreateRSAKeyPair is the SOAP action for CreateRSAKeyPair, as the WSDL binding writes it.
 const ActionCreateRSAKeyPair = "http://www.onvif.org/ver10/advancedsecurity/wsdl/CreateRSAKeyPair"
+
+// OpCreateRSAKeyPair describes CreateRSAKeyPair. The body element is the WSDL input element.
+var OpCreateRSAKeyPair = soap.Operation{
+	Service: "http://www.onvif.org/ver10/advancedsecurity/wsdl",
+	Name:    "CreateRSAKeyPair",
+	Action:  ActionCreateRSAKeyPair,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/advancedsecurity/wsdl", Local: "CreateRSAKeyPair"},
+}
 
 // CreateRSAKeyPair is a service portType operation.
 func CreateRSAKeyPair(ctx context.Context, caller soap.Caller, req CreateRSAKeyPairRequest) (*CreateRSAKeyPairResponse, error) {
 	resp := new(CreateRSAKeyPairResponse)
-	err := caller.Call(ctx, "", ActionCreateRSAKeyPair, req, resp)
+	err := caller.Call(ctx, OpCreateRSAKeyPair, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionCreateECCKeyPair is the SOAP action for CreateECCKeyPair.
+// ActionCreateECCKeyPair is the SOAP action for CreateECCKeyPair, as the WSDL binding writes it.
 const ActionCreateECCKeyPair = "http://www.onvif.org/ver10/advancedsecurity/wsdl/CreateECCKeyPair"
+
+// OpCreateECCKeyPair describes CreateECCKeyPair. The body element is the WSDL input element.
+var OpCreateECCKeyPair = soap.Operation{
+	Service: "http://www.onvif.org/ver10/advancedsecurity/wsdl",
+	Name:    "CreateECCKeyPair",
+	Action:  ActionCreateECCKeyPair,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/advancedsecurity/wsdl", Local: "CreateECCKeyPair"},
+}
 
 // CreateECCKeyPair is a service portType operation.
 func CreateECCKeyPair(ctx context.Context, caller soap.Caller, req CreateECCKeyPairRequest) (*CreateECCKeyPairResponse, error) {
 	resp := new(CreateECCKeyPairResponse)
-	err := caller.Call(ctx, "", ActionCreateECCKeyPair, req, resp)
+	err := caller.Call(ctx, OpCreateECCKeyPair, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionUploadKeyPairInPKCS8 is the SOAP action for UploadKeyPairInPKCS8.
+// ActionUploadKeyPairInPKCS8 is the SOAP action for UploadKeyPairInPKCS8, as the WSDL binding writes it.
 const ActionUploadKeyPairInPKCS8 = "http://www.onvif.org/ver10/advancedsecurity/wsdl/UploadKeyPairInPKCS8"
+
+// OpUploadKeyPairInPKCS8 describes UploadKeyPairInPKCS8. The body element is the WSDL input element.
+var OpUploadKeyPairInPKCS8 = soap.Operation{
+	Service: "http://www.onvif.org/ver10/advancedsecurity/wsdl",
+	Name:    "UploadKeyPairInPKCS8",
+	Action:  ActionUploadKeyPairInPKCS8,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/advancedsecurity/wsdl", Local: "UploadKeyPairInPKCS8"},
+}
 
 // UploadKeyPairInPKCS8 is a service portType operation.
 func UploadKeyPairInPKCS8(ctx context.Context, caller soap.Caller, req UploadKeyPairInPKCS8Request) (*UploadKeyPairInPKCS8Response, error) {
 	resp := new(UploadKeyPairInPKCS8Response)
-	err := caller.Call(ctx, "", ActionUploadKeyPairInPKCS8, req, resp)
+	err := caller.Call(ctx, OpUploadKeyPairInPKCS8, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionUploadCertificateWithPrivateKeyInPKCS12 is the SOAP action for UploadCertificateWithPrivateKeyInPKCS12.
+// ActionUploadCertificateWithPrivateKeyInPKCS12 is the SOAP action for UploadCertificateWithPrivateKeyInPKCS12, as the WSDL binding writes it.
 const ActionUploadCertificateWithPrivateKeyInPKCS12 = "http://www.onvif.org/ver10/advancedsecurity/wsdl/UploadCertificateWithPrivateKeyInPKCS12"
+
+// OpUploadCertificateWithPrivateKeyInPKCS12 describes UploadCertificateWithPrivateKeyInPKCS12. The body element is the WSDL input element.
+var OpUploadCertificateWithPrivateKeyInPKCS12 = soap.Operation{
+	Service: "http://www.onvif.org/ver10/advancedsecurity/wsdl",
+	Name:    "UploadCertificateWithPrivateKeyInPKCS12",
+	Action:  ActionUploadCertificateWithPrivateKeyInPKCS12,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/advancedsecurity/wsdl", Local: "UploadCertificateWithPrivateKeyInPKCS12"},
+}
 
 // UploadCertificateWithPrivateKeyInPKCS12 is a service portType operation.
 func UploadCertificateWithPrivateKeyInPKCS12(ctx context.Context, caller soap.Caller, req UploadCertificateWithPrivateKeyInPKCS12Request) (*UploadCertificateWithPrivateKeyInPKCS12Response, error) {
 	resp := new(UploadCertificateWithPrivateKeyInPKCS12Response)
-	err := caller.Call(ctx, "", ActionUploadCertificateWithPrivateKeyInPKCS12, req, resp)
+	err := caller.Call(ctx, OpUploadCertificateWithPrivateKeyInPKCS12, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetKeyStatus is the SOAP action for GetKeyStatus.
+// ActionGetKeyStatus is the SOAP action for GetKeyStatus, as the WSDL binding writes it.
 const ActionGetKeyStatus = "http://www.onvif.org/ver10/advancedsecurity/wsdl/GetKeyStatus"
+
+// OpGetKeyStatus describes GetKeyStatus. The body element is the WSDL input element.
+var OpGetKeyStatus = soap.Operation{
+	Service: "http://www.onvif.org/ver10/advancedsecurity/wsdl",
+	Name:    "GetKeyStatus",
+	Action:  ActionGetKeyStatus,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/advancedsecurity/wsdl", Local: "GetKeyStatus"},
+}
 
 // GetKeyStatus is a service portType operation.
 func GetKeyStatus(ctx context.Context, caller soap.Caller, req GetKeyStatusRequest) (*GetKeyStatusResponse, error) {
 	resp := new(GetKeyStatusResponse)
-	err := caller.Call(ctx, "", ActionGetKeyStatus, req, resp)
+	err := caller.Call(ctx, OpGetKeyStatus, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetPrivateKeyStatus is the SOAP action for GetPrivateKeyStatus.
+// ActionGetPrivateKeyStatus is the SOAP action for GetPrivateKeyStatus, as the WSDL binding writes it.
 const ActionGetPrivateKeyStatus = "http://www.onvif.org/ver10/advancedsecurity/wsdl/GetPrivateKeyStatus"
+
+// OpGetPrivateKeyStatus describes GetPrivateKeyStatus. The body element is the WSDL input element.
+var OpGetPrivateKeyStatus = soap.Operation{
+	Service: "http://www.onvif.org/ver10/advancedsecurity/wsdl",
+	Name:    "GetPrivateKeyStatus",
+	Action:  ActionGetPrivateKeyStatus,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/advancedsecurity/wsdl", Local: "GetPrivateKeyStatus"},
+}
 
 // GetPrivateKeyStatus is a service portType operation.
 func GetPrivateKeyStatus(ctx context.Context, caller soap.Caller, req GetPrivateKeyStatusRequest) (*GetPrivateKeyStatusResponse, error) {
 	resp := new(GetPrivateKeyStatusResponse)
-	err := caller.Call(ctx, "", ActionGetPrivateKeyStatus, req, resp)
+	err := caller.Call(ctx, OpGetPrivateKeyStatus, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetAllKeys is the SOAP action for GetAllKeys.
+// ActionGetAllKeys is the SOAP action for GetAllKeys, as the WSDL binding writes it.
 const ActionGetAllKeys = "http://www.onvif.org/ver10/advancedsecurity/wsdl/GetAllKeys"
+
+// OpGetAllKeys describes GetAllKeys. The body element is the WSDL input element.
+var OpGetAllKeys = soap.Operation{
+	Service: "http://www.onvif.org/ver10/advancedsecurity/wsdl",
+	Name:    "GetAllKeys",
+	Action:  ActionGetAllKeys,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/advancedsecurity/wsdl", Local: "GetAllKeys"},
+}
 
 // GetAllKeys is a service portType operation.
 func GetAllKeys(ctx context.Context, caller soap.Caller, req GetAllKeysRequest) (*GetAllKeysResponse, error) {
 	resp := new(GetAllKeysResponse)
-	err := caller.Call(ctx, "", ActionGetAllKeys, req, resp)
+	err := caller.Call(ctx, OpGetAllKeys, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionDeleteKey is the SOAP action for DeleteKey.
+// ActionDeleteKey is the SOAP action for DeleteKey, as the WSDL binding writes it.
 const ActionDeleteKey = "http://www.onvif.org/ver10/advancedsecurity/wsdl/DeleteKey"
+
+// OpDeleteKey describes DeleteKey. The body element is the WSDL input element.
+var OpDeleteKey = soap.Operation{
+	Service: "http://www.onvif.org/ver10/advancedsecurity/wsdl",
+	Name:    "DeleteKey",
+	Action:  ActionDeleteKey,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/advancedsecurity/wsdl", Local: "DeleteKey"},
+}
 
 // DeleteKey is a service portType operation.
 func DeleteKey(ctx context.Context, caller soap.Caller, req DeleteKeyRequest) (*DeleteKeyResponse, error) {
 	resp := new(DeleteKeyResponse)
-	err := caller.Call(ctx, "", ActionDeleteKey, req, resp)
+	err := caller.Call(ctx, OpDeleteKey, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionCreatePKCS10CSR is the SOAP action for CreatePKCS10CSR.
+// ActionCreatePKCS10CSR is the SOAP action for CreatePKCS10CSR, as the WSDL binding writes it.
 const ActionCreatePKCS10CSR = "http://www.onvif.org/ver10/advancedsecurity/wsdl/CreatePKCS10CSR"
+
+// OpCreatePKCS10CSR describes CreatePKCS10CSR. The body element is the WSDL input element.
+var OpCreatePKCS10CSR = soap.Operation{
+	Service: "http://www.onvif.org/ver10/advancedsecurity/wsdl",
+	Name:    "CreatePKCS10CSR",
+	Action:  ActionCreatePKCS10CSR,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/advancedsecurity/wsdl", Local: "CreatePKCS10CSR"},
+}
 
 // CreatePKCS10CSR is a service portType operation.
 func CreatePKCS10CSR(ctx context.Context, caller soap.Caller, req CreatePKCS10CSRRequest) (*CreatePKCS10CSRResponse, error) {
 	resp := new(CreatePKCS10CSRResponse)
-	err := caller.Call(ctx, "", ActionCreatePKCS10CSR, req, resp)
+	err := caller.Call(ctx, OpCreatePKCS10CSR, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionCreateSelfSignedCertificate is the SOAP action for CreateSelfSignedCertificate.
+// ActionCreateSelfSignedCertificate is the SOAP action for CreateSelfSignedCertificate, as the WSDL binding writes it.
 const ActionCreateSelfSignedCertificate = "http://www.onvif.org/ver10/advancedsecurity/wsdl/CreateSelfSignedCertificate"
+
+// OpCreateSelfSignedCertificate describes CreateSelfSignedCertificate. The body element is the WSDL input element.
+var OpCreateSelfSignedCertificate = soap.Operation{
+	Service: "http://www.onvif.org/ver10/advancedsecurity/wsdl",
+	Name:    "CreateSelfSignedCertificate",
+	Action:  ActionCreateSelfSignedCertificate,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/advancedsecurity/wsdl", Local: "CreateSelfSignedCertificate"},
+}
 
 // CreateSelfSignedCertificate is a service portType operation.
 func CreateSelfSignedCertificate(ctx context.Context, caller soap.Caller, req CreateSelfSignedCertificateRequest) (*CreateSelfSignedCertificateResponse, error) {
 	resp := new(CreateSelfSignedCertificateResponse)
-	err := caller.Call(ctx, "", ActionCreateSelfSignedCertificate, req, resp)
+	err := caller.Call(ctx, OpCreateSelfSignedCertificate, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionUploadCertificate is the SOAP action for UploadCertificate.
+// ActionUploadCertificate is the SOAP action for UploadCertificate, as the WSDL binding writes it.
 const ActionUploadCertificate = "http://www.onvif.org/ver10/advancedsecurity/wsdl/UploadCertificate"
+
+// OpUploadCertificate describes UploadCertificate. The body element is the WSDL input element.
+var OpUploadCertificate = soap.Operation{
+	Service: "http://www.onvif.org/ver10/advancedsecurity/wsdl",
+	Name:    "UploadCertificate",
+	Action:  ActionUploadCertificate,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/advancedsecurity/wsdl", Local: "UploadCertificate"},
+}
 
 // UploadCertificate is a service portType operation.
 func UploadCertificate(ctx context.Context, caller soap.Caller, req UploadCertificateRequest) (*UploadCertificateResponse, error) {
 	resp := new(UploadCertificateResponse)
-	err := caller.Call(ctx, "", ActionUploadCertificate, req, resp)
+	err := caller.Call(ctx, OpUploadCertificate, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetCertificate is the SOAP action for GetCertificate.
+// ActionGetCertificate is the SOAP action for GetCertificate, as the WSDL binding writes it.
 const ActionGetCertificate = "http://www.onvif.org/ver10/advancedsecurity/wsdl/GetCertificate"
+
+// OpGetCertificate describes GetCertificate. The body element is the WSDL input element.
+var OpGetCertificate = soap.Operation{
+	Service: "http://www.onvif.org/ver10/advancedsecurity/wsdl",
+	Name:    "GetCertificate",
+	Action:  ActionGetCertificate,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/advancedsecurity/wsdl", Local: "GetCertificate"},
+}
 
 // GetCertificate is a service portType operation.
 func GetCertificate(ctx context.Context, caller soap.Caller, req GetCertificateRequest) (*GetCertificateResponse, error) {
 	resp := new(GetCertificateResponse)
-	err := caller.Call(ctx, "", ActionGetCertificate, req, resp)
+	err := caller.Call(ctx, OpGetCertificate, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetAllCertificates is the SOAP action for GetAllCertificates.
+// ActionGetAllCertificates is the SOAP action for GetAllCertificates, as the WSDL binding writes it.
 const ActionGetAllCertificates = "http://www.onvif.org/ver10/advancedsecurity/wsdl/GetAllCertificates"
+
+// OpGetAllCertificates describes GetAllCertificates. The body element is the WSDL input element.
+var OpGetAllCertificates = soap.Operation{
+	Service: "http://www.onvif.org/ver10/advancedsecurity/wsdl",
+	Name:    "GetAllCertificates",
+	Action:  ActionGetAllCertificates,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/advancedsecurity/wsdl", Local: "GetAllCertificates"},
+}
 
 // GetAllCertificates is a service portType operation.
 func GetAllCertificates(ctx context.Context, caller soap.Caller, req GetAllCertificatesRequest) (*GetAllCertificatesResponse, error) {
 	resp := new(GetAllCertificatesResponse)
-	err := caller.Call(ctx, "", ActionGetAllCertificates, req, resp)
+	err := caller.Call(ctx, OpGetAllCertificates, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionDeleteCertificate is the SOAP action for DeleteCertificate.
+// ActionDeleteCertificate is the SOAP action for DeleteCertificate, as the WSDL binding writes it.
 const ActionDeleteCertificate = "http://www.onvif.org/ver10/advancedsecurity/wsdl/DeleteCertificate"
+
+// OpDeleteCertificate describes DeleteCertificate. The body element is the WSDL input element.
+var OpDeleteCertificate = soap.Operation{
+	Service: "http://www.onvif.org/ver10/advancedsecurity/wsdl",
+	Name:    "DeleteCertificate",
+	Action:  ActionDeleteCertificate,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/advancedsecurity/wsdl", Local: "DeleteCertificate"},
+}
 
 // DeleteCertificate is a service portType operation.
 func DeleteCertificate(ctx context.Context, caller soap.Caller, req DeleteCertificateRequest) (*DeleteCertificateResponse, error) {
 	resp := new(DeleteCertificateResponse)
-	err := caller.Call(ctx, "", ActionDeleteCertificate, req, resp)
+	err := caller.Call(ctx, OpDeleteCertificate, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionCreateCertificationPath is the SOAP action for CreateCertificationPath.
+// ActionCreateCertificationPath is the SOAP action for CreateCertificationPath, as the WSDL binding writes it.
 const ActionCreateCertificationPath = "http://www.onvif.org/ver10/advancedsecurity/wsdl/CreateCertificationPath"
+
+// OpCreateCertificationPath describes CreateCertificationPath. The body element is the WSDL input element.
+var OpCreateCertificationPath = soap.Operation{
+	Service: "http://www.onvif.org/ver10/advancedsecurity/wsdl",
+	Name:    "CreateCertificationPath",
+	Action:  ActionCreateCertificationPath,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/advancedsecurity/wsdl", Local: "CreateCertificationPath"},
+}
 
 // CreateCertificationPath is a service portType operation.
 func CreateCertificationPath(ctx context.Context, caller soap.Caller, req CreateCertificationPathRequest) (*CreateCertificationPathResponse, error) {
 	resp := new(CreateCertificationPathResponse)
-	err := caller.Call(ctx, "", ActionCreateCertificationPath, req, resp)
+	err := caller.Call(ctx, OpCreateCertificationPath, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetCertificationPath is the SOAP action for GetCertificationPath.
+// ActionGetCertificationPath is the SOAP action for GetCertificationPath, as the WSDL binding writes it.
 const ActionGetCertificationPath = "http://www.onvif.org/ver10/advancedsecurity/wsdl/GetCertificationPath"
+
+// OpGetCertificationPath describes GetCertificationPath. The body element is the WSDL input element.
+var OpGetCertificationPath = soap.Operation{
+	Service: "http://www.onvif.org/ver10/advancedsecurity/wsdl",
+	Name:    "GetCertificationPath",
+	Action:  ActionGetCertificationPath,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/advancedsecurity/wsdl", Local: "GetCertificationPath"},
+}
 
 // GetCertificationPath is a service portType operation.
 func GetCertificationPath(ctx context.Context, caller soap.Caller, req GetCertificationPathRequest) (*GetCertificationPathResponse, error) {
 	resp := new(GetCertificationPathResponse)
-	err := caller.Call(ctx, "", ActionGetCertificationPath, req, resp)
+	err := caller.Call(ctx, OpGetCertificationPath, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetAllCertificationPaths is the SOAP action for GetAllCertificationPaths.
+// ActionGetAllCertificationPaths is the SOAP action for GetAllCertificationPaths, as the WSDL binding writes it.
 const ActionGetAllCertificationPaths = "http://www.onvif.org/ver10/advancedsecurity/wsdl/GetAllCertificationPaths"
+
+// OpGetAllCertificationPaths describes GetAllCertificationPaths. The body element is the WSDL input element.
+var OpGetAllCertificationPaths = soap.Operation{
+	Service: "http://www.onvif.org/ver10/advancedsecurity/wsdl",
+	Name:    "GetAllCertificationPaths",
+	Action:  ActionGetAllCertificationPaths,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/advancedsecurity/wsdl", Local: "GetAllCertificationPaths"},
+}
 
 // GetAllCertificationPaths is a service portType operation.
 func GetAllCertificationPaths(ctx context.Context, caller soap.Caller, req GetAllCertificationPathsRequest) (*GetAllCertificationPathsResponse, error) {
 	resp := new(GetAllCertificationPathsResponse)
-	err := caller.Call(ctx, "", ActionGetAllCertificationPaths, req, resp)
+	err := caller.Call(ctx, OpGetAllCertificationPaths, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionSetCertificationPath is the SOAP action for SetCertificationPath.
+// ActionSetCertificationPath is the SOAP action for SetCertificationPath, as the WSDL binding writes it.
 const ActionSetCertificationPath = "http://www.onvif.org/ver10/advancedsecurity/wsdl/SetCertificationPath"
+
+// OpSetCertificationPath describes SetCertificationPath. The body element is the WSDL input element.
+var OpSetCertificationPath = soap.Operation{
+	Service: "http://www.onvif.org/ver10/advancedsecurity/wsdl",
+	Name:    "SetCertificationPath",
+	Action:  ActionSetCertificationPath,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/advancedsecurity/wsdl", Local: "SetCertificationPath"},
+}
 
 // SetCertificationPath is a service portType operation.
 func SetCertificationPath(ctx context.Context, caller soap.Caller, req SetCertificationPathRequest) (*SetCertificationPathResponse, error) {
 	resp := new(SetCertificationPathResponse)
-	err := caller.Call(ctx, "", ActionSetCertificationPath, req, resp)
+	err := caller.Call(ctx, OpSetCertificationPath, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionDeleteCertificationPath is the SOAP action for DeleteCertificationPath.
+// ActionDeleteCertificationPath is the SOAP action for DeleteCertificationPath, as the WSDL binding writes it.
 const ActionDeleteCertificationPath = "http://www.onvif.org/ver10/advancedsecurity/wsdl/DeleteCertificationPath"
+
+// OpDeleteCertificationPath describes DeleteCertificationPath. The body element is the WSDL input element.
+var OpDeleteCertificationPath = soap.Operation{
+	Service: "http://www.onvif.org/ver10/advancedsecurity/wsdl",
+	Name:    "DeleteCertificationPath",
+	Action:  ActionDeleteCertificationPath,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/advancedsecurity/wsdl", Local: "DeleteCertificationPath"},
+}
 
 // DeleteCertificationPath is a service portType operation.
 func DeleteCertificationPath(ctx context.Context, caller soap.Caller, req DeleteCertificationPathRequest) (*DeleteCertificationPathResponse, error) {
 	resp := new(DeleteCertificationPathResponse)
-	err := caller.Call(ctx, "", ActionDeleteCertificationPath, req, resp)
+	err := caller.Call(ctx, OpDeleteCertificationPath, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionUploadPassphrase is the SOAP action for UploadPassphrase.
+// ActionUploadPassphrase is the SOAP action for UploadPassphrase, as the WSDL binding writes it.
 const ActionUploadPassphrase = "http://www.onvif.org/ver10/advancedsecurity/wsdl/UploadPassphrase"
+
+// OpUploadPassphrase describes UploadPassphrase. The body element is the WSDL input element.
+var OpUploadPassphrase = soap.Operation{
+	Service: "http://www.onvif.org/ver10/advancedsecurity/wsdl",
+	Name:    "UploadPassphrase",
+	Action:  ActionUploadPassphrase,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/advancedsecurity/wsdl", Local: "UploadPassphrase"},
+}
 
 // UploadPassphrase is a service portType operation.
 func UploadPassphrase(ctx context.Context, caller soap.Caller, req UploadPassphraseRequest) (*UploadPassphraseResponse, error) {
 	resp := new(UploadPassphraseResponse)
-	err := caller.Call(ctx, "", ActionUploadPassphrase, req, resp)
+	err := caller.Call(ctx, OpUploadPassphrase, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetAllPassphrases is the SOAP action for GetAllPassphrases.
+// ActionGetAllPassphrases is the SOAP action for GetAllPassphrases, as the WSDL binding writes it.
 const ActionGetAllPassphrases = "http://www.onvif.org/ver10/advancedsecurity/wsdl/GetAllPassphrases"
+
+// OpGetAllPassphrases describes GetAllPassphrases. The body element is the WSDL input element.
+var OpGetAllPassphrases = soap.Operation{
+	Service: "http://www.onvif.org/ver10/advancedsecurity/wsdl",
+	Name:    "GetAllPassphrases",
+	Action:  ActionGetAllPassphrases,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/advancedsecurity/wsdl", Local: "GetAllPassphrases"},
+}
 
 // GetAllPassphrases is a service portType operation.
 func GetAllPassphrases(ctx context.Context, caller soap.Caller, req GetAllPassphrasesRequest) (*GetAllPassphrasesResponse, error) {
 	resp := new(GetAllPassphrasesResponse)
-	err := caller.Call(ctx, "", ActionGetAllPassphrases, req, resp)
+	err := caller.Call(ctx, OpGetAllPassphrases, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionDeletePassphrase is the SOAP action for DeletePassphrase.
+// ActionDeletePassphrase is the SOAP action for DeletePassphrase, as the WSDL binding writes it.
 const ActionDeletePassphrase = "http://www.onvif.org/ver10/advancedsecurity/wsdl/DeletePassphrase"
+
+// OpDeletePassphrase describes DeletePassphrase. The body element is the WSDL input element.
+var OpDeletePassphrase = soap.Operation{
+	Service: "http://www.onvif.org/ver10/advancedsecurity/wsdl",
+	Name:    "DeletePassphrase",
+	Action:  ActionDeletePassphrase,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/advancedsecurity/wsdl", Local: "DeletePassphrase"},
+}
 
 // DeletePassphrase is a service portType operation.
 func DeletePassphrase(ctx context.Context, caller soap.Caller, req DeletePassphraseRequest) (*DeletePassphraseResponse, error) {
 	resp := new(DeletePassphraseResponse)
-	err := caller.Call(ctx, "", ActionDeletePassphrase, req, resp)
+	err := caller.Call(ctx, OpDeletePassphrase, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionUploadCRL is the SOAP action for UploadCRL.
+// ActionUploadCRL is the SOAP action for UploadCRL, as the WSDL binding writes it.
 const ActionUploadCRL = "http://www.onvif.org/ver10/advancedsecurity/wsdl/UploadCRL"
+
+// OpUploadCRL describes UploadCRL. The body element is the WSDL input element.
+var OpUploadCRL = soap.Operation{
+	Service: "http://www.onvif.org/ver10/advancedsecurity/wsdl",
+	Name:    "UploadCRL",
+	Action:  ActionUploadCRL,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/advancedsecurity/wsdl", Local: "UploadCRL"},
+}
 
 // UploadCRL is a service portType operation.
 func UploadCRL(ctx context.Context, caller soap.Caller, req UploadCRLRequest) (*UploadCRLResponse, error) {
 	resp := new(UploadCRLResponse)
-	err := caller.Call(ctx, "", ActionUploadCRL, req, resp)
+	err := caller.Call(ctx, OpUploadCRL, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetCRL is the SOAP action for GetCRL.
+// ActionGetCRL is the SOAP action for GetCRL, as the WSDL binding writes it.
 const ActionGetCRL = "http://www.onvif.org/ver10/advancedsecurity/wsdl/GetCRL"
+
+// OpGetCRL describes GetCRL. The body element is the WSDL input element.
+var OpGetCRL = soap.Operation{
+	Service: "http://www.onvif.org/ver10/advancedsecurity/wsdl",
+	Name:    "GetCRL",
+	Action:  ActionGetCRL,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/advancedsecurity/wsdl", Local: "GetCRL"},
+}
 
 // GetCRL is a service portType operation.
 func GetCRL(ctx context.Context, caller soap.Caller, req GetCRLRequest) (*GetCRLResponse, error) {
 	resp := new(GetCRLResponse)
-	err := caller.Call(ctx, "", ActionGetCRL, req, resp)
+	err := caller.Call(ctx, OpGetCRL, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetAllCRLs is the SOAP action for GetAllCRLs.
+// ActionGetAllCRLs is the SOAP action for GetAllCRLs, as the WSDL binding writes it.
 const ActionGetAllCRLs = "http://www.onvif.org/ver10/advancedsecurity/wsdl/GetAllCRLs"
+
+// OpGetAllCRLs describes GetAllCRLs. The body element is the WSDL input element.
+var OpGetAllCRLs = soap.Operation{
+	Service: "http://www.onvif.org/ver10/advancedsecurity/wsdl",
+	Name:    "GetAllCRLs",
+	Action:  ActionGetAllCRLs,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/advancedsecurity/wsdl", Local: "GetAllCRLs"},
+}
 
 // GetAllCRLs is a service portType operation.
 func GetAllCRLs(ctx context.Context, caller soap.Caller, req GetAllCRLsRequest) (*GetAllCRLsResponse, error) {
 	resp := new(GetAllCRLsResponse)
-	err := caller.Call(ctx, "", ActionGetAllCRLs, req, resp)
+	err := caller.Call(ctx, OpGetAllCRLs, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionDeleteCRL is the SOAP action for DeleteCRL.
+// ActionDeleteCRL is the SOAP action for DeleteCRL, as the WSDL binding writes it.
 const ActionDeleteCRL = "http://www.onvif.org/ver10/advancedsecurity/wsdl/DeleteCRL"
+
+// OpDeleteCRL describes DeleteCRL. The body element is the WSDL input element.
+var OpDeleteCRL = soap.Operation{
+	Service: "http://www.onvif.org/ver10/advancedsecurity/wsdl",
+	Name:    "DeleteCRL",
+	Action:  ActionDeleteCRL,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/advancedsecurity/wsdl", Local: "DeleteCRL"},
+}
 
 // DeleteCRL is a service portType operation.
 func DeleteCRL(ctx context.Context, caller soap.Caller, req DeleteCRLRequest) (*DeleteCRLResponse, error) {
 	resp := new(DeleteCRLResponse)
-	err := caller.Call(ctx, "", ActionDeleteCRL, req, resp)
+	err := caller.Call(ctx, OpDeleteCRL, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionCreateCertPathValidationPolicy is the SOAP action for CreateCertPathValidationPolicy.
+// ActionCreateCertPathValidationPolicy is the SOAP action for CreateCertPathValidationPolicy, as the WSDL binding writes it.
 const ActionCreateCertPathValidationPolicy = "http://www.onvif.org/ver10/advancedsecurity/wsdl/CreateCertPathValidationPolicy"
+
+// OpCreateCertPathValidationPolicy describes CreateCertPathValidationPolicy. The body element is the WSDL input element.
+var OpCreateCertPathValidationPolicy = soap.Operation{
+	Service: "http://www.onvif.org/ver10/advancedsecurity/wsdl",
+	Name:    "CreateCertPathValidationPolicy",
+	Action:  ActionCreateCertPathValidationPolicy,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/advancedsecurity/wsdl", Local: "CreateCertPathValidationPolicy"},
+}
 
 // CreateCertPathValidationPolicy is a service portType operation.
 func CreateCertPathValidationPolicy(ctx context.Context, caller soap.Caller, req CreateCertPathValidationPolicyRequest) (*CreateCertPathValidationPolicyResponse, error) {
 	resp := new(CreateCertPathValidationPolicyResponse)
-	err := caller.Call(ctx, "", ActionCreateCertPathValidationPolicy, req, resp)
+	err := caller.Call(ctx, OpCreateCertPathValidationPolicy, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetCertPathValidationPolicy is the SOAP action for GetCertPathValidationPolicy.
+// ActionGetCertPathValidationPolicy is the SOAP action for GetCertPathValidationPolicy, as the WSDL binding writes it.
 const ActionGetCertPathValidationPolicy = "http://www.onvif.org/ver10/advancedsecurity/wsdl/GetCertPathValidationPolicy"
+
+// OpGetCertPathValidationPolicy describes GetCertPathValidationPolicy. The body element is the WSDL input element.
+var OpGetCertPathValidationPolicy = soap.Operation{
+	Service: "http://www.onvif.org/ver10/advancedsecurity/wsdl",
+	Name:    "GetCertPathValidationPolicy",
+	Action:  ActionGetCertPathValidationPolicy,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/advancedsecurity/wsdl", Local: "GetCertPathValidationPolicy"},
+}
 
 // GetCertPathValidationPolicy is a service portType operation.
 func GetCertPathValidationPolicy(ctx context.Context, caller soap.Caller, req GetCertPathValidationPolicyRequest) (*GetCertPathValidationPolicyResponse, error) {
 	resp := new(GetCertPathValidationPolicyResponse)
-	err := caller.Call(ctx, "", ActionGetCertPathValidationPolicy, req, resp)
+	err := caller.Call(ctx, OpGetCertPathValidationPolicy, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetAllCertPathValidationPolicies is the SOAP action for GetAllCertPathValidationPolicies.
+// ActionGetAllCertPathValidationPolicies is the SOAP action for GetAllCertPathValidationPolicies, as the WSDL binding writes it.
 const ActionGetAllCertPathValidationPolicies = "http://www.onvif.org/ver10/advancedsecurity/wsdl/GetAllCertPathValidationPolicies"
+
+// OpGetAllCertPathValidationPolicies describes GetAllCertPathValidationPolicies. The body element is the WSDL input element.
+var OpGetAllCertPathValidationPolicies = soap.Operation{
+	Service: "http://www.onvif.org/ver10/advancedsecurity/wsdl",
+	Name:    "GetAllCertPathValidationPolicies",
+	Action:  ActionGetAllCertPathValidationPolicies,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/advancedsecurity/wsdl", Local: "GetAllCertPathValidationPolicies"},
+}
 
 // GetAllCertPathValidationPolicies is a service portType operation.
 func GetAllCertPathValidationPolicies(ctx context.Context, caller soap.Caller, req GetAllCertPathValidationPoliciesRequest) (*GetAllCertPathValidationPoliciesResponse, error) {
 	resp := new(GetAllCertPathValidationPoliciesResponse)
-	err := caller.Call(ctx, "", ActionGetAllCertPathValidationPolicies, req, resp)
+	err := caller.Call(ctx, OpGetAllCertPathValidationPolicies, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionSetCertPathValidationPolicy is the SOAP action for SetCertPathValidationPolicy.
+// ActionSetCertPathValidationPolicy is the SOAP action for SetCertPathValidationPolicy, as the WSDL binding writes it.
 const ActionSetCertPathValidationPolicy = "http://www.onvif.org/ver10/advancedsecurity/wsdl/SetCertPathValidationPolicy"
+
+// OpSetCertPathValidationPolicy describes SetCertPathValidationPolicy. The body element is the WSDL input element.
+var OpSetCertPathValidationPolicy = soap.Operation{
+	Service: "http://www.onvif.org/ver10/advancedsecurity/wsdl",
+	Name:    "SetCertPathValidationPolicy",
+	Action:  ActionSetCertPathValidationPolicy,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/advancedsecurity/wsdl", Local: "SetCertPathValidationPolicy"},
+}
 
 // SetCertPathValidationPolicy is a service portType operation.
 func SetCertPathValidationPolicy(ctx context.Context, caller soap.Caller, req SetCertPathValidationPolicyRequest) (*SetCertPathValidationPolicyResponse, error) {
 	resp := new(SetCertPathValidationPolicyResponse)
-	err := caller.Call(ctx, "", ActionSetCertPathValidationPolicy, req, resp)
+	err := caller.Call(ctx, OpSetCertPathValidationPolicy, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionDeleteCertPathValidationPolicy is the SOAP action for DeleteCertPathValidationPolicy.
+// ActionDeleteCertPathValidationPolicy is the SOAP action for DeleteCertPathValidationPolicy, as the WSDL binding writes it.
 const ActionDeleteCertPathValidationPolicy = "http://www.onvif.org/ver10/advancedsecurity/wsdl/DeleteCertPathValidationPolicy"
+
+// OpDeleteCertPathValidationPolicy describes DeleteCertPathValidationPolicy. The body element is the WSDL input element.
+var OpDeleteCertPathValidationPolicy = soap.Operation{
+	Service: "http://www.onvif.org/ver10/advancedsecurity/wsdl",
+	Name:    "DeleteCertPathValidationPolicy",
+	Action:  ActionDeleteCertPathValidationPolicy,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/advancedsecurity/wsdl", Local: "DeleteCertPathValidationPolicy"},
+}
 
 // DeleteCertPathValidationPolicy is a service portType operation.
 func DeleteCertPathValidationPolicy(ctx context.Context, caller soap.Caller, req DeleteCertPathValidationPolicyRequest) (*DeleteCertPathValidationPolicyResponse, error) {
 	resp := new(DeleteCertPathValidationPolicyResponse)
-	err := caller.Call(ctx, "", ActionDeleteCertPathValidationPolicy, req, resp)
+	err := caller.Call(ctx, OpDeleteCertPathValidationPolicy, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionAddServerCertificateAssignment is the SOAP action for AddServerCertificateAssignment.
+// ActionAddServerCertificateAssignment is the SOAP action for AddServerCertificateAssignment, as the WSDL binding writes it.
 const ActionAddServerCertificateAssignment = "http://www.onvif.org/ver10/advancedsecurity/wsdl/AddServerCertificateAssignment"
+
+// OpAddServerCertificateAssignment describes AddServerCertificateAssignment. The body element is the WSDL input element.
+var OpAddServerCertificateAssignment = soap.Operation{
+	Service: "http://www.onvif.org/ver10/advancedsecurity/wsdl",
+	Name:    "AddServerCertificateAssignment",
+	Action:  ActionAddServerCertificateAssignment,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/advancedsecurity/wsdl", Local: "AddServerCertificateAssignment"},
+}
 
 // AddServerCertificateAssignment is a service portType operation.
 func AddServerCertificateAssignment(ctx context.Context, caller soap.Caller, req AddServerCertificateAssignmentRequest) (*AddServerCertificateAssignmentResponse, error) {
 	resp := new(AddServerCertificateAssignmentResponse)
-	err := caller.Call(ctx, "", ActionAddServerCertificateAssignment, req, resp)
+	err := caller.Call(ctx, OpAddServerCertificateAssignment, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionRemoveServerCertificateAssignment is the SOAP action for RemoveServerCertificateAssignment.
+// ActionRemoveServerCertificateAssignment is the SOAP action for RemoveServerCertificateAssignment, as the WSDL binding writes it.
 const ActionRemoveServerCertificateAssignment = "http://www.onvif.org/ver10/advancedsecurity/wsdl/RemoveServerCertificateAssignment"
+
+// OpRemoveServerCertificateAssignment describes RemoveServerCertificateAssignment. The body element is the WSDL input element.
+var OpRemoveServerCertificateAssignment = soap.Operation{
+	Service: "http://www.onvif.org/ver10/advancedsecurity/wsdl",
+	Name:    "RemoveServerCertificateAssignment",
+	Action:  ActionRemoveServerCertificateAssignment,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/advancedsecurity/wsdl", Local: "RemoveServerCertificateAssignment"},
+}
 
 // RemoveServerCertificateAssignment is a service portType operation.
 func RemoveServerCertificateAssignment(ctx context.Context, caller soap.Caller, req RemoveServerCertificateAssignmentRequest) (*RemoveServerCertificateAssignmentResponse, error) {
 	resp := new(RemoveServerCertificateAssignmentResponse)
-	err := caller.Call(ctx, "", ActionRemoveServerCertificateAssignment, req, resp)
+	err := caller.Call(ctx, OpRemoveServerCertificateAssignment, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionReplaceServerCertificateAssignment is the SOAP action for ReplaceServerCertificateAssignment.
+// ActionReplaceServerCertificateAssignment is the SOAP action for ReplaceServerCertificateAssignment, as the WSDL binding writes it.
 const ActionReplaceServerCertificateAssignment = "http://www.onvif.org/ver10/advancedsecurity/wsdl/ReplaceServerCertificateAssignment"
+
+// OpReplaceServerCertificateAssignment describes ReplaceServerCertificateAssignment. The body element is the WSDL input element.
+var OpReplaceServerCertificateAssignment = soap.Operation{
+	Service: "http://www.onvif.org/ver10/advancedsecurity/wsdl",
+	Name:    "ReplaceServerCertificateAssignment",
+	Action:  ActionReplaceServerCertificateAssignment,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/advancedsecurity/wsdl", Local: "ReplaceServerCertificateAssignment"},
+}
 
 // ReplaceServerCertificateAssignment is a service portType operation.
 func ReplaceServerCertificateAssignment(ctx context.Context, caller soap.Caller, req ReplaceServerCertificateAssignmentRequest) (*ReplaceServerCertificateAssignmentResponse, error) {
 	resp := new(ReplaceServerCertificateAssignmentResponse)
-	err := caller.Call(ctx, "", ActionReplaceServerCertificateAssignment, req, resp)
+	err := caller.Call(ctx, OpReplaceServerCertificateAssignment, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionSetEnabledTLSVersions is the SOAP action for SetEnabledTLSVersions.
+// ActionSetEnabledTLSVersions is the SOAP action for SetEnabledTLSVersions, as the WSDL binding writes it.
 const ActionSetEnabledTLSVersions = "http://www.onvif.org/ver10/advancedsecurity/wsdl/SetEnabledTLSVersions"
+
+// OpSetEnabledTLSVersions describes SetEnabledTLSVersions. The body element is the WSDL input element.
+var OpSetEnabledTLSVersions = soap.Operation{
+	Service: "http://www.onvif.org/ver10/advancedsecurity/wsdl",
+	Name:    "SetEnabledTLSVersions",
+	Action:  ActionSetEnabledTLSVersions,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/advancedsecurity/wsdl", Local: "SetEnabledTLSVersions"},
+}
 
 // SetEnabledTLSVersions is a service portType operation.
 func SetEnabledTLSVersions(ctx context.Context, caller soap.Caller, req SetEnabledTLSVersionsRequest) (*SetEnabledTLSVersionsResponse, error) {
 	resp := new(SetEnabledTLSVersionsResponse)
-	err := caller.Call(ctx, "", ActionSetEnabledTLSVersions, req, resp)
+	err := caller.Call(ctx, OpSetEnabledTLSVersions, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetEnabledTLSVersions is the SOAP action for GetEnabledTLSVersions.
+// ActionGetEnabledTLSVersions is the SOAP action for GetEnabledTLSVersions, as the WSDL binding writes it.
 const ActionGetEnabledTLSVersions = "http://www.onvif.org/ver10/advancedsecurity/wsdl/GetEnabledTLSVersions"
+
+// OpGetEnabledTLSVersions describes GetEnabledTLSVersions. The body element is the WSDL input element.
+var OpGetEnabledTLSVersions = soap.Operation{
+	Service: "http://www.onvif.org/ver10/advancedsecurity/wsdl",
+	Name:    "GetEnabledTLSVersions",
+	Action:  ActionGetEnabledTLSVersions,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/advancedsecurity/wsdl", Local: "GetEnabledTLSVersions"},
+}
 
 // GetEnabledTLSVersions is a service portType operation.
 func GetEnabledTLSVersions(ctx context.Context, caller soap.Caller, req GetEnabledTLSVersionsRequest) (*GetEnabledTLSVersionsResponse, error) {
 	resp := new(GetEnabledTLSVersionsResponse)
-	err := caller.Call(ctx, "", ActionGetEnabledTLSVersions, req, resp)
+	err := caller.Call(ctx, OpGetEnabledTLSVersions, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetAssignedServerCertificates is the SOAP action for GetAssignedServerCertificates.
+// ActionGetAssignedServerCertificates is the SOAP action for GetAssignedServerCertificates, as the WSDL binding writes it.
 const ActionGetAssignedServerCertificates = "http://www.onvif.org/ver10/advancedsecurity/wsdl/GetAssignedServerCertificates"
+
+// OpGetAssignedServerCertificates describes GetAssignedServerCertificates. The body element is the WSDL input element.
+var OpGetAssignedServerCertificates = soap.Operation{
+	Service: "http://www.onvif.org/ver10/advancedsecurity/wsdl",
+	Name:    "GetAssignedServerCertificates",
+	Action:  ActionGetAssignedServerCertificates,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/advancedsecurity/wsdl", Local: "GetAssignedServerCertificates"},
+}
 
 // GetAssignedServerCertificates is a service portType operation.
 func GetAssignedServerCertificates(ctx context.Context, caller soap.Caller, req GetAssignedServerCertificatesRequest) (*GetAssignedServerCertificatesResponse, error) {
 	resp := new(GetAssignedServerCertificatesResponse)
-	err := caller.Call(ctx, "", ActionGetAssignedServerCertificates, req, resp)
+	err := caller.Call(ctx, OpGetAssignedServerCertificates, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionSetClientAuthenticationRequired is the SOAP action for SetClientAuthenticationRequired.
+// ActionSetClientAuthenticationRequired is the SOAP action for SetClientAuthenticationRequired, as the WSDL binding writes it.
 const ActionSetClientAuthenticationRequired = "http://www.onvif.org/ver10/advancedsecurity/wsdl/SetClientAuthenticationRequired"
+
+// OpSetClientAuthenticationRequired describes SetClientAuthenticationRequired. The body element is the WSDL input element.
+var OpSetClientAuthenticationRequired = soap.Operation{
+	Service: "http://www.onvif.org/ver10/advancedsecurity/wsdl",
+	Name:    "SetClientAuthenticationRequired",
+	Action:  ActionSetClientAuthenticationRequired,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/advancedsecurity/wsdl", Local: "SetClientAuthenticationRequired"},
+}
 
 // SetClientAuthenticationRequired is a service portType operation.
 func SetClientAuthenticationRequired(ctx context.Context, caller soap.Caller, req SetClientAuthenticationRequiredRequest) (*SetClientAuthenticationRequiredResponse, error) {
 	resp := new(SetClientAuthenticationRequiredResponse)
-	err := caller.Call(ctx, "", ActionSetClientAuthenticationRequired, req, resp)
+	err := caller.Call(ctx, OpSetClientAuthenticationRequired, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetClientAuthenticationRequired is the SOAP action for GetClientAuthenticationRequired.
+// ActionGetClientAuthenticationRequired is the SOAP action for GetClientAuthenticationRequired, as the WSDL binding writes it.
 const ActionGetClientAuthenticationRequired = "http://www.onvif.org/ver10/advancedsecurity/wsdl/GetClientAuthenticationRequired"
+
+// OpGetClientAuthenticationRequired describes GetClientAuthenticationRequired. The body element is the WSDL input element.
+var OpGetClientAuthenticationRequired = soap.Operation{
+	Service: "http://www.onvif.org/ver10/advancedsecurity/wsdl",
+	Name:    "GetClientAuthenticationRequired",
+	Action:  ActionGetClientAuthenticationRequired,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/advancedsecurity/wsdl", Local: "GetClientAuthenticationRequired"},
+}
 
 // GetClientAuthenticationRequired is a service portType operation.
 func GetClientAuthenticationRequired(ctx context.Context, caller soap.Caller, req GetClientAuthenticationRequiredRequest) (*GetClientAuthenticationRequiredResponse, error) {
 	resp := new(GetClientAuthenticationRequiredResponse)
-	err := caller.Call(ctx, "", ActionGetClientAuthenticationRequired, req, resp)
+	err := caller.Call(ctx, OpGetClientAuthenticationRequired, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionSetCnMapsToUser is the SOAP action for SetCnMapsToUser.
+// ActionSetCnMapsToUser is the SOAP action for SetCnMapsToUser, as the WSDL binding writes it.
 const ActionSetCnMapsToUser = "http://www.onvif.org/ver10/advancedsecurity/wsdl/SetCnMapsToUser"
+
+// OpSetCnMapsToUser describes SetCnMapsToUser. The body element is the WSDL input element.
+var OpSetCnMapsToUser = soap.Operation{
+	Service: "http://www.onvif.org/ver10/advancedsecurity/wsdl",
+	Name:    "SetCnMapsToUser",
+	Action:  ActionSetCnMapsToUser,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/advancedsecurity/wsdl", Local: "SetCnMapsToUser"},
+}
 
 // SetCnMapsToUser is a service portType operation.
 func SetCnMapsToUser(ctx context.Context, caller soap.Caller, req SetCnMapsToUserRequest) (*SetCnMapsToUserResponse, error) {
 	resp := new(SetCnMapsToUserResponse)
-	err := caller.Call(ctx, "", ActionSetCnMapsToUser, req, resp)
+	err := caller.Call(ctx, OpSetCnMapsToUser, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetCnMapsToUser is the SOAP action for GetCnMapsToUser.
+// ActionGetCnMapsToUser is the SOAP action for GetCnMapsToUser, as the WSDL binding writes it.
 const ActionGetCnMapsToUser = "http://www.onvif.org/ver10/advancedsecurity/wsdl/GetCnMapsToUser"
+
+// OpGetCnMapsToUser describes GetCnMapsToUser. The body element is the WSDL input element.
+var OpGetCnMapsToUser = soap.Operation{
+	Service: "http://www.onvif.org/ver10/advancedsecurity/wsdl",
+	Name:    "GetCnMapsToUser",
+	Action:  ActionGetCnMapsToUser,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/advancedsecurity/wsdl", Local: "GetCnMapsToUser"},
+}
 
 // GetCnMapsToUser is a service portType operation.
 func GetCnMapsToUser(ctx context.Context, caller soap.Caller, req GetCnMapsToUserRequest) (*GetCnMapsToUserResponse, error) {
 	resp := new(GetCnMapsToUserResponse)
-	err := caller.Call(ctx, "", ActionGetCnMapsToUser, req, resp)
+	err := caller.Call(ctx, OpGetCnMapsToUser, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionAddCertPathValidationPolicyAssignment is the SOAP action for AddCertPathValidationPolicyAssignment.
+// ActionAddCertPathValidationPolicyAssignment is the SOAP action for AddCertPathValidationPolicyAssignment, as the WSDL binding writes it.
 const ActionAddCertPathValidationPolicyAssignment = "http://www.onvif.org/ver10/advancedsecurity/wsdl/AddCertPathValidationPolicyAssignment"
+
+// OpAddCertPathValidationPolicyAssignment describes AddCertPathValidationPolicyAssignment. The body element is the WSDL input element.
+var OpAddCertPathValidationPolicyAssignment = soap.Operation{
+	Service: "http://www.onvif.org/ver10/advancedsecurity/wsdl",
+	Name:    "AddCertPathValidationPolicyAssignment",
+	Action:  ActionAddCertPathValidationPolicyAssignment,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/advancedsecurity/wsdl", Local: "AddCertPathValidationPolicyAssignment"},
+}
 
 // AddCertPathValidationPolicyAssignment is a service portType operation.
 func AddCertPathValidationPolicyAssignment(ctx context.Context, caller soap.Caller, req AddCertPathValidationPolicyAssignmentRequest) (*AddCertPathValidationPolicyAssignmentResponse, error) {
 	resp := new(AddCertPathValidationPolicyAssignmentResponse)
-	err := caller.Call(ctx, "", ActionAddCertPathValidationPolicyAssignment, req, resp)
+	err := caller.Call(ctx, OpAddCertPathValidationPolicyAssignment, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionRemoveCertPathValidationPolicyAssignment is the SOAP action for RemoveCertPathValidationPolicyAssignment.
+// ActionRemoveCertPathValidationPolicyAssignment is the SOAP action for RemoveCertPathValidationPolicyAssignment, as the WSDL binding writes it.
 const ActionRemoveCertPathValidationPolicyAssignment = "http://www.onvif.org/ver10/advancedsecurity/wsdl/RemoveCertPathValidationPolicyAssignment"
+
+// OpRemoveCertPathValidationPolicyAssignment describes RemoveCertPathValidationPolicyAssignment. The body element is the WSDL input element.
+var OpRemoveCertPathValidationPolicyAssignment = soap.Operation{
+	Service: "http://www.onvif.org/ver10/advancedsecurity/wsdl",
+	Name:    "RemoveCertPathValidationPolicyAssignment",
+	Action:  ActionRemoveCertPathValidationPolicyAssignment,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/advancedsecurity/wsdl", Local: "RemoveCertPathValidationPolicyAssignment"},
+}
 
 // RemoveCertPathValidationPolicyAssignment is a service portType operation.
 func RemoveCertPathValidationPolicyAssignment(ctx context.Context, caller soap.Caller, req RemoveCertPathValidationPolicyAssignmentRequest) (*RemoveCertPathValidationPolicyAssignmentResponse, error) {
 	resp := new(RemoveCertPathValidationPolicyAssignmentResponse)
-	err := caller.Call(ctx, "", ActionRemoveCertPathValidationPolicyAssignment, req, resp)
+	err := caller.Call(ctx, OpRemoveCertPathValidationPolicyAssignment, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionReplaceCertPathValidationPolicyAssignment is the SOAP action for ReplaceCertPathValidationPolicyAssignment.
+// ActionReplaceCertPathValidationPolicyAssignment is the SOAP action for ReplaceCertPathValidationPolicyAssignment, as the WSDL binding writes it.
 const ActionReplaceCertPathValidationPolicyAssignment = "http://www.onvif.org/ver10/advancedsecurity/wsdl/ReplaceCertPathValidationPolicyAssignment"
+
+// OpReplaceCertPathValidationPolicyAssignment describes ReplaceCertPathValidationPolicyAssignment. The body element is the WSDL input element.
+var OpReplaceCertPathValidationPolicyAssignment = soap.Operation{
+	Service: "http://www.onvif.org/ver10/advancedsecurity/wsdl",
+	Name:    "ReplaceCertPathValidationPolicyAssignment",
+	Action:  ActionReplaceCertPathValidationPolicyAssignment,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/advancedsecurity/wsdl", Local: "ReplaceCertPathValidationPolicyAssignment"},
+}
 
 // ReplaceCertPathValidationPolicyAssignment is a service portType operation.
 func ReplaceCertPathValidationPolicyAssignment(ctx context.Context, caller soap.Caller, req ReplaceCertPathValidationPolicyAssignmentRequest) (*ReplaceCertPathValidationPolicyAssignmentResponse, error) {
 	resp := new(ReplaceCertPathValidationPolicyAssignmentResponse)
-	err := caller.Call(ctx, "", ActionReplaceCertPathValidationPolicyAssignment, req, resp)
+	err := caller.Call(ctx, OpReplaceCertPathValidationPolicyAssignment, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetAssignedCertPathValidationPolicies is the SOAP action for GetAssignedCertPathValidationPolicies.
+// ActionGetAssignedCertPathValidationPolicies is the SOAP action for GetAssignedCertPathValidationPolicies, as the WSDL binding writes it.
 const ActionGetAssignedCertPathValidationPolicies = "http://www.onvif.org/ver10/advancedsecurity/wsdl/GetAssignedCertPathValidationPolicies"
+
+// OpGetAssignedCertPathValidationPolicies describes GetAssignedCertPathValidationPolicies. The body element is the WSDL input element.
+var OpGetAssignedCertPathValidationPolicies = soap.Operation{
+	Service: "http://www.onvif.org/ver10/advancedsecurity/wsdl",
+	Name:    "GetAssignedCertPathValidationPolicies",
+	Action:  ActionGetAssignedCertPathValidationPolicies,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/advancedsecurity/wsdl", Local: "GetAssignedCertPathValidationPolicies"},
+}
 
 // GetAssignedCertPathValidationPolicies is a service portType operation.
 func GetAssignedCertPathValidationPolicies(ctx context.Context, caller soap.Caller, req GetAssignedCertPathValidationPoliciesRequest) (*GetAssignedCertPathValidationPoliciesResponse, error) {
 	resp := new(GetAssignedCertPathValidationPoliciesResponse)
-	err := caller.Call(ctx, "", ActionGetAssignedCertPathValidationPolicies, req, resp)
+	err := caller.Call(ctx, OpGetAssignedCertPathValidationPolicies, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionAddDot1XConfiguration is the SOAP action for AddDot1XConfiguration.
+// ActionAddDot1XConfiguration is the SOAP action for AddDot1XConfiguration, as the WSDL binding writes it.
 const ActionAddDot1XConfiguration = "http://www.onvif.org/ver10/advancedsecurity/wsdl/AddDot1XConfiguration"
+
+// OpAddDot1XConfiguration describes AddDot1XConfiguration. The body element is the WSDL input element.
+var OpAddDot1XConfiguration = soap.Operation{
+	Service: "http://www.onvif.org/ver10/advancedsecurity/wsdl",
+	Name:    "AddDot1XConfiguration",
+	Action:  ActionAddDot1XConfiguration,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/advancedsecurity/wsdl", Local: "AddDot1XConfiguration"},
+}
 
 // AddDot1XConfiguration is a service portType operation.
 func AddDot1XConfiguration(ctx context.Context, caller soap.Caller, req AddDot1XConfigurationRequest) (*AddDot1XConfigurationResponse, error) {
 	resp := new(AddDot1XConfigurationResponse)
-	err := caller.Call(ctx, "", ActionAddDot1XConfiguration, req, resp)
+	err := caller.Call(ctx, OpAddDot1XConfiguration, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetAllDot1XConfigurations is the SOAP action for GetAllDot1XConfigurations.
+// ActionGetAllDot1XConfigurations is the SOAP action for GetAllDot1XConfigurations, as the WSDL binding writes it.
 const ActionGetAllDot1XConfigurations = "http://www.onvif.org/ver10/advancedsecurity/wsdl/GetAllDot1XConfigurations"
+
+// OpGetAllDot1XConfigurations describes GetAllDot1XConfigurations. The body element is the WSDL input element.
+var OpGetAllDot1XConfigurations = soap.Operation{
+	Service: "http://www.onvif.org/ver10/advancedsecurity/wsdl",
+	Name:    "GetAllDot1XConfigurations",
+	Action:  ActionGetAllDot1XConfigurations,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/advancedsecurity/wsdl", Local: "GetAllDot1XConfigurations"},
+}
 
 // GetAllDot1XConfigurations is a service portType operation.
 func GetAllDot1XConfigurations(ctx context.Context, caller soap.Caller, req GetAllDot1XConfigurationsRequest) (*GetAllDot1XConfigurationsResponse, error) {
 	resp := new(GetAllDot1XConfigurationsResponse)
-	err := caller.Call(ctx, "", ActionGetAllDot1XConfigurations, req, resp)
+	err := caller.Call(ctx, OpGetAllDot1XConfigurations, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetDot1XConfiguration is the SOAP action for GetDot1XConfiguration.
+// ActionGetDot1XConfiguration is the SOAP action for GetDot1XConfiguration, as the WSDL binding writes it.
 const ActionGetDot1XConfiguration = "http://www.onvif.org/ver10/advancedsecurity/wsdl/GetDot1XConfiguration"
+
+// OpGetDot1XConfiguration describes GetDot1XConfiguration. The body element is the WSDL input element.
+var OpGetDot1XConfiguration = soap.Operation{
+	Service: "http://www.onvif.org/ver10/advancedsecurity/wsdl",
+	Name:    "GetDot1XConfiguration",
+	Action:  ActionGetDot1XConfiguration,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/advancedsecurity/wsdl", Local: "GetDot1XConfiguration"},
+}
 
 // GetDot1XConfiguration is a service portType operation.
 func GetDot1XConfiguration(ctx context.Context, caller soap.Caller, req GetDot1XConfigurationRequest) (*GetDot1XConfigurationResponse, error) {
 	resp := new(GetDot1XConfigurationResponse)
-	err := caller.Call(ctx, "", ActionGetDot1XConfiguration, req, resp)
+	err := caller.Call(ctx, OpGetDot1XConfiguration, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionDeleteDot1XConfiguration is the SOAP action for DeleteDot1XConfiguration.
+// ActionDeleteDot1XConfiguration is the SOAP action for DeleteDot1XConfiguration, as the WSDL binding writes it.
 const ActionDeleteDot1XConfiguration = "http://www.onvif.org/ver10/advancedsecurity/wsdl/DeleteDot1XConfiguration"
+
+// OpDeleteDot1XConfiguration describes DeleteDot1XConfiguration. The body element is the WSDL input element.
+var OpDeleteDot1XConfiguration = soap.Operation{
+	Service: "http://www.onvif.org/ver10/advancedsecurity/wsdl",
+	Name:    "DeleteDot1XConfiguration",
+	Action:  ActionDeleteDot1XConfiguration,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/advancedsecurity/wsdl", Local: "DeleteDot1XConfiguration"},
+}
 
 // DeleteDot1XConfiguration is a service portType operation.
 func DeleteDot1XConfiguration(ctx context.Context, caller soap.Caller, req DeleteDot1XConfigurationRequest) (*DeleteDot1XConfigurationResponse, error) {
 	resp := new(DeleteDot1XConfigurationResponse)
-	err := caller.Call(ctx, "", ActionDeleteDot1XConfiguration, req, resp)
+	err := caller.Call(ctx, OpDeleteDot1XConfiguration, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionSetNetworkInterfaceDot1XConfiguration is the SOAP action for SetNetworkInterfaceDot1XConfiguration.
+// ActionSetNetworkInterfaceDot1XConfiguration is the SOAP action for SetNetworkInterfaceDot1XConfiguration, as the WSDL binding writes it.
 const ActionSetNetworkInterfaceDot1XConfiguration = "http://www.onvif.org/ver10/advancedsecurity/wsdl/SetNetworkInterfaceDot1XConfiguration"
+
+// OpSetNetworkInterfaceDot1XConfiguration describes SetNetworkInterfaceDot1XConfiguration. The body element is the WSDL input element.
+var OpSetNetworkInterfaceDot1XConfiguration = soap.Operation{
+	Service: "http://www.onvif.org/ver10/advancedsecurity/wsdl",
+	Name:    "SetNetworkInterfaceDot1XConfiguration",
+	Action:  ActionSetNetworkInterfaceDot1XConfiguration,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/advancedsecurity/wsdl", Local: "SetNetworkInterfaceDot1XConfiguration"},
+}
 
 // SetNetworkInterfaceDot1XConfiguration is a service portType operation.
 func SetNetworkInterfaceDot1XConfiguration(ctx context.Context, caller soap.Caller, req SetNetworkInterfaceDot1XConfigurationRequest) (*SetNetworkInterfaceDot1XConfigurationResponse, error) {
 	resp := new(SetNetworkInterfaceDot1XConfigurationResponse)
-	err := caller.Call(ctx, "", ActionSetNetworkInterfaceDot1XConfiguration, req, resp)
+	err := caller.Call(ctx, OpSetNetworkInterfaceDot1XConfiguration, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetNetworkInterfaceDot1XConfiguration is the SOAP action for GetNetworkInterfaceDot1XConfiguration.
+// ActionGetNetworkInterfaceDot1XConfiguration is the SOAP action for GetNetworkInterfaceDot1XConfiguration, as the WSDL binding writes it.
 const ActionGetNetworkInterfaceDot1XConfiguration = "http://www.onvif.org/ver10/advancedsecurity/wsdl/GetNetworkInterfaceDot1XConfiguration"
+
+// OpGetNetworkInterfaceDot1XConfiguration describes GetNetworkInterfaceDot1XConfiguration. The body element is the WSDL input element.
+var OpGetNetworkInterfaceDot1XConfiguration = soap.Operation{
+	Service: "http://www.onvif.org/ver10/advancedsecurity/wsdl",
+	Name:    "GetNetworkInterfaceDot1XConfiguration",
+	Action:  ActionGetNetworkInterfaceDot1XConfiguration,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/advancedsecurity/wsdl", Local: "GetNetworkInterfaceDot1XConfiguration"},
+}
 
 // GetNetworkInterfaceDot1XConfiguration is a service portType operation.
 func GetNetworkInterfaceDot1XConfiguration(ctx context.Context, caller soap.Caller, req GetNetworkInterfaceDot1XConfigurationRequest) (*GetNetworkInterfaceDot1XConfigurationResponse, error) {
 	resp := new(GetNetworkInterfaceDot1XConfigurationResponse)
-	err := caller.Call(ctx, "", ActionGetNetworkInterfaceDot1XConfiguration, req, resp)
+	err := caller.Call(ctx, OpGetNetworkInterfaceDot1XConfiguration, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionDeleteNetworkInterfaceDot1XConfiguration is the SOAP action for DeleteNetworkInterfaceDot1XConfiguration.
+// ActionDeleteNetworkInterfaceDot1XConfiguration is the SOAP action for DeleteNetworkInterfaceDot1XConfiguration, as the WSDL binding writes it.
 const ActionDeleteNetworkInterfaceDot1XConfiguration = "http://www.onvif.org/ver10/advancedsecurity/wsdl/DeleteNetworkInterfaceDot1XConfiguration"
+
+// OpDeleteNetworkInterfaceDot1XConfiguration describes DeleteNetworkInterfaceDot1XConfiguration. The body element is the WSDL input element.
+var OpDeleteNetworkInterfaceDot1XConfiguration = soap.Operation{
+	Service: "http://www.onvif.org/ver10/advancedsecurity/wsdl",
+	Name:    "DeleteNetworkInterfaceDot1XConfiguration",
+	Action:  ActionDeleteNetworkInterfaceDot1XConfiguration,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/advancedsecurity/wsdl", Local: "DeleteNetworkInterfaceDot1XConfiguration"},
+}
 
 // DeleteNetworkInterfaceDot1XConfiguration is a service portType operation.
 func DeleteNetworkInterfaceDot1XConfiguration(ctx context.Context, caller soap.Caller, req DeleteNetworkInterfaceDot1XConfigurationRequest) (*DeleteNetworkInterfaceDot1XConfigurationResponse, error) {
 	resp := new(DeleteNetworkInterfaceDot1XConfigurationResponse)
-	err := caller.Call(ctx, "", ActionDeleteNetworkInterfaceDot1XConfiguration, req, resp)
+	err := caller.Call(ctx, OpDeleteNetworkInterfaceDot1XConfiguration, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionAddMediaSigningCertificateAssignment is the SOAP action for AddMediaSigningCertificateAssignment.
+// ActionAddMediaSigningCertificateAssignment is the SOAP action for AddMediaSigningCertificateAssignment, as the WSDL binding writes it.
 const ActionAddMediaSigningCertificateAssignment = "http://www.onvif.org/ver10/advancedsecurity/wsdl/AddMediaSigningCertificateAssignment"
+
+// OpAddMediaSigningCertificateAssignment describes AddMediaSigningCertificateAssignment. The body element is the WSDL input element.
+var OpAddMediaSigningCertificateAssignment = soap.Operation{
+	Service: "http://www.onvif.org/ver10/advancedsecurity/wsdl",
+	Name:    "AddMediaSigningCertificateAssignment",
+	Action:  ActionAddMediaSigningCertificateAssignment,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/advancedsecurity/wsdl", Local: "AddMediaSigningCertificateAssignment"},
+}
 
 // AddMediaSigningCertificateAssignment is a service portType operation.
 func AddMediaSigningCertificateAssignment(ctx context.Context, caller soap.Caller, req AddMediaSigningCertificateAssignmentRequest) (*AddMediaSigningCertificateAssignmentResponse, error) {
 	resp := new(AddMediaSigningCertificateAssignmentResponse)
-	err := caller.Call(ctx, "", ActionAddMediaSigningCertificateAssignment, req, resp)
+	err := caller.Call(ctx, OpAddMediaSigningCertificateAssignment, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionRemoveMediaSigningCertificateAssignment is the SOAP action for RemoveMediaSigningCertificateAssignment.
+// ActionRemoveMediaSigningCertificateAssignment is the SOAP action for RemoveMediaSigningCertificateAssignment, as the WSDL binding writes it.
 const ActionRemoveMediaSigningCertificateAssignment = "http://www.onvif.org/ver10/advancedsecurity/wsdl/RemoveMediaSigningCertificateAssignment"
+
+// OpRemoveMediaSigningCertificateAssignment describes RemoveMediaSigningCertificateAssignment. The body element is the WSDL input element.
+var OpRemoveMediaSigningCertificateAssignment = soap.Operation{
+	Service: "http://www.onvif.org/ver10/advancedsecurity/wsdl",
+	Name:    "RemoveMediaSigningCertificateAssignment",
+	Action:  ActionRemoveMediaSigningCertificateAssignment,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/advancedsecurity/wsdl", Local: "RemoveMediaSigningCertificateAssignment"},
+}
 
 // RemoveMediaSigningCertificateAssignment is a service portType operation.
 func RemoveMediaSigningCertificateAssignment(ctx context.Context, caller soap.Caller, req RemoveMediaSigningCertificateAssignmentRequest) (*RemoveMediaSigningCertificateAssignmentResponse, error) {
 	resp := new(RemoveMediaSigningCertificateAssignmentResponse)
-	err := caller.Call(ctx, "", ActionRemoveMediaSigningCertificateAssignment, req, resp)
+	err := caller.Call(ctx, OpRemoveMediaSigningCertificateAssignment, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetAssignedMediaSigningCertificates is the SOAP action for GetAssignedMediaSigningCertificates.
+// ActionGetAssignedMediaSigningCertificates is the SOAP action for GetAssignedMediaSigningCertificates, as the WSDL binding writes it.
 const ActionGetAssignedMediaSigningCertificates = "http://www.onvif.org/ver10/advancedsecurity/wsdl/GetAssignedMediaSigningCertificates"
+
+// OpGetAssignedMediaSigningCertificates describes GetAssignedMediaSigningCertificates. The body element is the WSDL input element.
+var OpGetAssignedMediaSigningCertificates = soap.Operation{
+	Service: "http://www.onvif.org/ver10/advancedsecurity/wsdl",
+	Name:    "GetAssignedMediaSigningCertificates",
+	Action:  ActionGetAssignedMediaSigningCertificates,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/advancedsecurity/wsdl", Local: "GetAssignedMediaSigningCertificates"},
+}
 
 // GetAssignedMediaSigningCertificates is a service portType operation.
 func GetAssignedMediaSigningCertificates(ctx context.Context, caller soap.Caller, req GetAssignedMediaSigningCertificatesRequest) (*GetAssignedMediaSigningCertificatesResponse, error) {
 	resp := new(GetAssignedMediaSigningCertificatesResponse)
-	err := caller.Call(ctx, "", ActionGetAssignedMediaSigningCertificates, req, resp)
+	err := caller.Call(ctx, OpGetAssignedMediaSigningCertificates, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetAuthorizationServerConfigurations is the SOAP action for GetAuthorizationServerConfigurations.
+// ActionGetAuthorizationServerConfigurations is the SOAP action for GetAuthorizationServerConfigurations, as the WSDL binding writes it.
 const ActionGetAuthorizationServerConfigurations = "http://www.onvif.org/ver10/advancedsecurity/wsdl/GetAuthorizationServerConfigurations"
+
+// OpGetAuthorizationServerConfigurations describes GetAuthorizationServerConfigurations. The body element is the WSDL input element.
+var OpGetAuthorizationServerConfigurations = soap.Operation{
+	Service: "http://www.onvif.org/ver10/advancedsecurity/wsdl",
+	Name:    "GetAuthorizationServerConfigurations",
+	Action:  ActionGetAuthorizationServerConfigurations,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/advancedsecurity/wsdl", Local: "GetAuthorizationServerConfigurations"},
+}
 
 // GetAuthorizationServerConfigurations is a service portType operation.
 func GetAuthorizationServerConfigurations(ctx context.Context, caller soap.Caller, req GetAuthorizationServerConfigurationsRequest) (*GetAuthorizationServerConfigurationsResponse, error) {
 	resp := new(GetAuthorizationServerConfigurationsResponse)
-	err := caller.Call(ctx, "", ActionGetAuthorizationServerConfigurations, req, resp)
+	err := caller.Call(ctx, OpGetAuthorizationServerConfigurations, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionCreateAuthorizationServerConfiguration is the SOAP action for CreateAuthorizationServerConfiguration.
+// ActionCreateAuthorizationServerConfiguration is the SOAP action for CreateAuthorizationServerConfiguration, as the WSDL binding writes it.
 const ActionCreateAuthorizationServerConfiguration = "http://www.onvif.org/ver10/advancedsecurity/wsdl/CreateAuthorizationServerConfiguration"
+
+// OpCreateAuthorizationServerConfiguration describes CreateAuthorizationServerConfiguration. The body element is the WSDL input element.
+var OpCreateAuthorizationServerConfiguration = soap.Operation{
+	Service: "http://www.onvif.org/ver10/advancedsecurity/wsdl",
+	Name:    "CreateAuthorizationServerConfiguration",
+	Action:  ActionCreateAuthorizationServerConfiguration,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/advancedsecurity/wsdl", Local: "CreateAuthorizationServerConfiguration"},
+}
 
 // CreateAuthorizationServerConfiguration is a service portType operation.
 func CreateAuthorizationServerConfiguration(ctx context.Context, caller soap.Caller, req CreateAuthorizationServerConfigurationRequest) (*CreateAuthorizationServerConfigurationResponse, error) {
 	resp := new(CreateAuthorizationServerConfigurationResponse)
-	err := caller.Call(ctx, "", ActionCreateAuthorizationServerConfiguration, req, resp)
+	err := caller.Call(ctx, OpCreateAuthorizationServerConfiguration, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionSetAuthorizationServerConfiguration is the SOAP action for SetAuthorizationServerConfiguration.
+// ActionSetAuthorizationServerConfiguration is the SOAP action for SetAuthorizationServerConfiguration, as the WSDL binding writes it.
 const ActionSetAuthorizationServerConfiguration = "http://www.onvif.org/ver10/advancedsecurity/wsdl/SetAuthorizationServerConfiguration"
+
+// OpSetAuthorizationServerConfiguration describes SetAuthorizationServerConfiguration. The body element is the WSDL input element.
+var OpSetAuthorizationServerConfiguration = soap.Operation{
+	Service: "http://www.onvif.org/ver10/advancedsecurity/wsdl",
+	Name:    "SetAuthorizationServerConfiguration",
+	Action:  ActionSetAuthorizationServerConfiguration,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/advancedsecurity/wsdl", Local: "SetAuthorizationServerConfiguration"},
+}
 
 // SetAuthorizationServerConfiguration is a service portType operation.
 func SetAuthorizationServerConfiguration(ctx context.Context, caller soap.Caller, req SetAuthorizationServerConfigurationRequest) (*SetAuthorizationServerConfigurationResponse, error) {
 	resp := new(SetAuthorizationServerConfigurationResponse)
-	err := caller.Call(ctx, "", ActionSetAuthorizationServerConfiguration, req, resp)
+	err := caller.Call(ctx, OpSetAuthorizationServerConfiguration, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionDeleteAuthorizationServerConfiguration is the SOAP action for DeleteAuthorizationServerConfiguration.
+// ActionDeleteAuthorizationServerConfiguration is the SOAP action for DeleteAuthorizationServerConfiguration, as the WSDL binding writes it.
 const ActionDeleteAuthorizationServerConfiguration = "http://www.onvif.org/ver10/advancedsecurity/wsdl/DeleteAuthorizationServerConfiguration"
+
+// OpDeleteAuthorizationServerConfiguration describes DeleteAuthorizationServerConfiguration. The body element is the WSDL input element.
+var OpDeleteAuthorizationServerConfiguration = soap.Operation{
+	Service: "http://www.onvif.org/ver10/advancedsecurity/wsdl",
+	Name:    "DeleteAuthorizationServerConfiguration",
+	Action:  ActionDeleteAuthorizationServerConfiguration,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/advancedsecurity/wsdl", Local: "DeleteAuthorizationServerConfiguration"},
+}
 
 // DeleteAuthorizationServerConfiguration is a service portType operation.
 func DeleteAuthorizationServerConfiguration(ctx context.Context, caller soap.Caller, req DeleteAuthorizationServerConfigurationRequest) (*DeleteAuthorizationServerConfigurationResponse, error) {
 	resp := new(DeleteAuthorizationServerConfigurationResponse)
-	err := caller.Call(ctx, "", ActionDeleteAuthorizationServerConfiguration, req, resp)
+	err := caller.Call(ctx, OpDeleteAuthorizationServerConfiguration, req, resp)
 	if err != nil {
 		return nil, err
 	}

@@ -10,6 +10,7 @@ package accesscontrol
 
 import (
 	"context"
+	"encoding/xml"
 	"github.com/deepch/onvif/internal/soap"
 	"github.com/deepch/onvif/schema"
 )
@@ -18,122 +19,136 @@ import (
 type AccessPointInfoBase struct {
 	Token schema.PacsReferenceToken `soap:"token,attr,xs:string"`
 	// Local element form: qualified.
-	Name schema.PacsName `soap:"Name,xs:string"`
+	Name schema.PacsName `soap:"Name,xs:string,ns=tac"`
 	// Local element form: qualified. Optional.
-	Description schema.PacsDescription `soap:"Description,xs:string"`
+	Description *schema.PacsDescription `soap:"Description,xs:string,ns=tac"`
 	// Local element form: qualified. Optional.
-	AreaFrom schema.PacsReferenceToken `soap:"AreaFrom,xs:string"`
+	AreaFrom *schema.PacsReferenceToken `soap:"AreaFrom,xs:string,ns=tac"`
 	// Local element form: qualified. Optional.
-	AreaTo schema.PacsReferenceToken `soap:"AreaTo,xs:string"`
+	AreaTo *schema.PacsReferenceToken `soap:"AreaTo,xs:string,ns=tac"`
 	// Local element form: qualified. Optional.
-	EntityType string `soap:"EntityType,xs:QName"`
+	EntityType *string `soap:"EntityType,xs:QName,ns=tac"`
 	// Local element form: qualified.
-	Entity schema.PacsReferenceToken `soap:"Entity,xs:string"`
+	Entity schema.PacsReferenceToken `soap:"Entity,xs:string,ns=tac"`
 }
 
 // The schema allows extra elements.
 type SupportedSecurityLevelsExtension struct {
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The AccessPoint capabilities reflect optional functionality of a particular physical entity. Different AccessPoint instances may have different set of... The schema allows extra elements.
 type AccessPointCapabilities struct {
 	// Local element form: qualified. Optional.
-	SupportedSecurityLevels []schema.PacsReferenceToken `soap:"SupportedSecurityLevels,xs:string"`
+	SupportedSecurityLevels []schema.PacsReferenceToken `soap:"SupportedSecurityLevels,xs:string,ns=tac"`
 	// Local element form: qualified. Optional.
-	Extension                 SupportedSecurityLevelsExtension `soap:"Extension"`
-	DisableAccessPoint        bool                             `soap:"DisableAccessPoint,attr,xs:boolean"`
-	Duress                    bool                             `soap:"Duress,attr,xs:boolean"`
-	AnonymousAccess           bool                             `soap:"AnonymousAccess,attr,xs:boolean"`
-	AccessTaken               bool                             `soap:"AccessTaken,attr,xs:boolean"`
-	ExternalAuthorization     bool                             `soap:"ExternalAuthorization,attr,xs:boolean"`
-	SupportedRecognitionTypes schema.PacsStringList            `soap:"SupportedRecognitionTypes,attr,xs:string"`
-	IdentifierAccess          bool                             `soap:"IdentifierAccess,attr,xs:boolean"`
-	SupportedFeedbackTypes    schema.PacsStringList            `soap:"SupportedFeedbackTypes,attr,xs:string"`
+	Extension                 *SupportedSecurityLevelsExtension `soap:"Extension,ns=tac"`
+	DisableAccessPoint        bool                              `soap:"DisableAccessPoint,attr,xs:boolean"`
+	Duress                    *bool                             `soap:"Duress,attr,xs:boolean"`
+	AnonymousAccess           *bool                             `soap:"AnonymousAccess,attr,xs:boolean"`
+	AccessTaken               *bool                             `soap:"AccessTaken,attr,xs:boolean"`
+	ExternalAuthorization     *bool                             `soap:"ExternalAuthorization,attr,xs:boolean"`
+	SupportedRecognitionTypes *schema.PacsStringList            `soap:"SupportedRecognitionTypes,attr,xs:string"`
+	IdentifierAccess          *bool                             `soap:"IdentifierAccess,attr,xs:boolean"`
+	SupportedFeedbackTypes    *schema.PacsStringList            `soap:"SupportedFeedbackTypes,attr,xs:string"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The AccessPointInfo structure contains basic information about an access point instance. An access point defines an entity a credential can be granted or... The schema allows extra elements.
 type AccessPointInfo struct {
 	Token schema.PacsReferenceToken `soap:"token,attr,xs:string"`
 	// Local element form: qualified.
-	Name schema.PacsName `soap:"Name,xs:string"`
+	Name schema.PacsName `soap:"Name,xs:string,ns=tac"`
 	// Local element form: qualified. Optional.
-	Description schema.PacsDescription `soap:"Description,xs:string"`
+	Description *schema.PacsDescription `soap:"Description,xs:string,ns=tac"`
 	// Local element form: qualified. Optional.
-	AreaFrom schema.PacsReferenceToken `soap:"AreaFrom,xs:string"`
+	AreaFrom *schema.PacsReferenceToken `soap:"AreaFrom,xs:string,ns=tac"`
 	// Local element form: qualified. Optional.
-	AreaTo schema.PacsReferenceToken `soap:"AreaTo,xs:string"`
+	AreaTo *schema.PacsReferenceToken `soap:"AreaTo,xs:string,ns=tac"`
 	// Local element form: qualified. Optional.
-	EntityType string `soap:"EntityType,xs:QName"`
+	EntityType *string `soap:"EntityType,xs:QName,ns=tac"`
 	// Local element form: qualified.
-	Entity schema.PacsReferenceToken `soap:"Entity,xs:string"`
+	Entity schema.PacsReferenceToken `soap:"Entity,xs:string,ns=tac"`
 	// Local element form: qualified.
-	Capabilities AccessPointCapabilities `soap:"Capabilities"`
+	Capabilities AccessPointCapabilities `soap:"Capabilities,ns=tac"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The schema allows extra elements.
 type AccessPointExtension struct {
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The AccessPoint structure shall include all properties of the AccessPointInfo structure, a reference to an authentication profile instance, and optionally a... The schema allows extra elements.
 type AccessPoint struct {
 	Token schema.PacsReferenceToken `soap:"token,attr,xs:string"`
 	// Local element form: qualified.
-	Name schema.PacsName `soap:"Name,xs:string"`
+	Name schema.PacsName `soap:"Name,xs:string,ns=tac"`
 	// Local element form: qualified. Optional.
-	Description schema.PacsDescription `soap:"Description,xs:string"`
+	Description *schema.PacsDescription `soap:"Description,xs:string,ns=tac"`
 	// Local element form: qualified. Optional.
-	AreaFrom schema.PacsReferenceToken `soap:"AreaFrom,xs:string"`
+	AreaFrom *schema.PacsReferenceToken `soap:"AreaFrom,xs:string,ns=tac"`
 	// Local element form: qualified. Optional.
-	AreaTo schema.PacsReferenceToken `soap:"AreaTo,xs:string"`
+	AreaTo *schema.PacsReferenceToken `soap:"AreaTo,xs:string,ns=tac"`
 	// Local element form: qualified. Optional.
-	EntityType string `soap:"EntityType,xs:QName"`
+	EntityType *string `soap:"EntityType,xs:QName,ns=tac"`
 	// Local element form: qualified.
-	Entity schema.PacsReferenceToken `soap:"Entity,xs:string"`
+	Entity schema.PacsReferenceToken `soap:"Entity,xs:string,ns=tac"`
 	// Local element form: qualified.
-	Capabilities AccessPointCapabilities `soap:"Capabilities"`
+	Capabilities AccessPointCapabilities `soap:"Capabilities,ns=tac"`
 	// Local element form: qualified. Optional.
-	AuthenticationProfileToken schema.PacsReferenceToken `soap:"AuthenticationProfileToken,xs:string"`
+	AuthenticationProfileToken *schema.PacsReferenceToken `soap:"AuthenticationProfileToken,xs:string,ns=tac"`
 	// Local element form: qualified. Optional.
-	Extension AccessPointExtension `soap:"Extension"`
+	Extension *AccessPointExtension `soap:"Extension,ns=tac"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The AccessPointState contains state information for an AccessPoint. An ONVIF compliant device shall provide the following fields for each AccessPoint instance: The schema allows extra elements.
 type AccessPointState struct {
 	// Local element form: qualified.
-	Enabled bool `soap:"Enabled,xs:boolean"`
+	Enabled bool `soap:"Enabled,xs:boolean,ns=tac"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // Basic information about an Area. Used as extension base.
 type AreaInfoBase struct {
 	Token schema.PacsReferenceToken `soap:"token,attr,xs:string"`
 	// Local element form: qualified.
-	Name schema.PacsName `soap:"Name,xs:string"`
+	Name schema.PacsName `soap:"Name,xs:string,ns=tac"`
 	// Local element form: qualified. Optional.
-	Description schema.PacsDescription `soap:"Description,xs:string"`
+	Description *schema.PacsDescription `soap:"Description,xs:string,ns=tac"`
 }
 
 // The AreaInfo structure contains basic information about an Area. An ONVIF compliant device shall provide the following fields for each Area: The schema allows extra elements.
 type AreaInfo struct {
 	Token schema.PacsReferenceToken `soap:"token,attr,xs:string"`
 	// Local element form: qualified.
-	Name schema.PacsName `soap:"Name,xs:string"`
+	Name schema.PacsName `soap:"Name,xs:string,ns=tac"`
 	// Local element form: qualified. Optional.
-	Description schema.PacsDescription `soap:"Description,xs:string"`
+	Description *schema.PacsDescription `soap:"Description,xs:string,ns=tac"`
 }
 
 // The schema allows extra elements.
 type AreaExtension struct {
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The Area structure shall include all properties of the AreaInfo structure and optionally a parent area token, an OccupancyControl structure and/or an... The schema allows extra elements.
 type Area struct {
 	Token schema.PacsReferenceToken `soap:"token,attr,xs:string"`
 	// Local element form: qualified.
-	Name schema.PacsName `soap:"Name,xs:string"`
+	Name schema.PacsName `soap:"Name,xs:string,ns=tac"`
 	// Local element form: qualified. Optional.
-	Description schema.PacsDescription `soap:"Description,xs:string"`
+	Description *schema.PacsDescription `soap:"Description,xs:string,ns=tac"`
 	// Local element form: qualified. Optional.
-	Extension AreaExtension `soap:"Extension"`
+	Extension *AreaExtension `soap:"Extension,ns=tac"`
 }
 
 // The Decision enumeration represents a choice of two available options for an access request: Restricts xs:string. Values: Granted, Denied.
@@ -147,46 +162,48 @@ type FeedbackType string
 
 // The service capabilities reflect optional functionality of a service. The information is static and does not change during device operation. The following... The schema allows extra elements.
 type ServiceCapabilities struct {
-	MaxLimit                       uint32 `soap:"MaxLimit,attr,xs:unsignedInt"`
-	MaxAccessPoints                uint32 `soap:"MaxAccessPoints,attr,xs:unsignedInt"`
-	MaxAreas                       uint32 `soap:"MaxAreas,attr,xs:unsignedInt"`
-	ClientSuppliedTokenSupported   bool   `soap:"ClientSuppliedTokenSupported,attr,xs:boolean"`
-	AccessPointManagementSupported bool   `soap:"AccessPointManagementSupported,attr,xs:boolean"`
-	AreaManagementSupported        bool   `soap:"AreaManagementSupported,attr,xs:boolean"`
+	MaxLimit                       uint32  `soap:"MaxLimit,attr,xs:unsignedInt"`
+	MaxAccessPoints                *uint32 `soap:"MaxAccessPoints,attr,xs:unsignedInt"`
+	MaxAreas                       *uint32 `soap:"MaxAreas,attr,xs:unsignedInt"`
+	ClientSuppliedTokenSupported   *bool   `soap:"ClientSuppliedTokenSupported,attr,xs:boolean"`
+	AccessPointManagementSupported *bool   `soap:"AccessPointManagementSupported,attr,xs:boolean"`
+	AreaManagementSupported        *bool   `soap:"AreaManagementSupported,attr,xs:boolean"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 type CreateAccessPointRequest struct {
 	// Local element form: qualified.
-	AccessPoint AccessPoint `soap:"AccessPoint"`
+	AccessPoint AccessPoint `soap:"AccessPoint,ns=tac"`
 }
 
 // Response value.
 type CreateAccessPointResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	Token schema.PacsReferenceToken `soap:"Token,xs:string"`
+	Token schema.PacsReferenceToken `soap:"Token,xs:string,ns=tac"`
 }
 
 type CreateAreaRequest struct {
 	// Local element form: qualified.
-	Area Area `soap:"Area"`
+	Area Area `soap:"Area,ns=tac"`
 }
 
 // Response value.
 type CreateAreaResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	Token schema.PacsReferenceToken `soap:"Token,xs:string"`
+	Token schema.PacsReferenceToken `soap:"Token,xs:string,ns=tac"`
 }
 
 type DeleteAccessPointRequest struct {
 	// Local element form: qualified.
-	Token schema.PacsReferenceToken `soap:"Token,xs:string"`
+	Token schema.PacsReferenceToken `soap:"Token,xs:string,ns=tac"`
 }
 
 type DeleteAccessPointAuthenticationProfileRequest struct {
 	// Local element form: qualified.
-	Token schema.PacsReferenceToken `soap:"Token,xs:string"`
+	Token schema.PacsReferenceToken `soap:"Token,xs:string,ns=tac"`
 }
 
 // Response value.
@@ -201,7 +218,7 @@ type DeleteAccessPointResponse struct {
 
 type DeleteAreaRequest struct {
 	// Local element form: qualified.
-	Token schema.PacsReferenceToken `soap:"Token,xs:string"`
+	Token schema.PacsReferenceToken `soap:"Token,xs:string,ns=tac"`
 }
 
 // Response value.
@@ -211,7 +228,7 @@ type DeleteAreaResponse struct {
 
 type DisableAccessPointRequest struct {
 	// Local element form: qualified.
-	Token schema.PacsReferenceToken `soap:"Token,xs:string"`
+	Token schema.PacsReferenceToken `soap:"Token,xs:string,ns=tac"`
 }
 
 // Response value.
@@ -221,7 +238,7 @@ type DisableAccessPointResponse struct {
 
 type EnableAccessPointRequest struct {
 	// Local element form: qualified.
-	Token schema.PacsReferenceToken `soap:"Token,xs:string"`
+	Token schema.PacsReferenceToken `soap:"Token,xs:string,ns=tac"`
 }
 
 // Response value.
@@ -231,13 +248,13 @@ type EnableAccessPointResponse struct {
 
 type ExternalAuthorizationRequest struct {
 	// Local element form: qualified.
-	AccessPointToken schema.PacsReferenceToken `soap:"AccessPointToken,xs:string"`
+	AccessPointToken schema.PacsReferenceToken `soap:"AccessPointToken,xs:string,ns=tac"`
 	// Local element form: qualified. Optional.
-	CredentialToken schema.PacsReferenceToken `soap:"CredentialToken,xs:string"`
+	CredentialToken *schema.PacsReferenceToken `soap:"CredentialToken,xs:string,ns=tac"`
 	// Local element form: qualified. Optional.
-	Reason string `soap:"Reason,xs:string"`
+	Reason *string `soap:"Reason,xs:string,ns=tac"`
 	// Local element form: qualified.
-	Decision Decision `soap:"Decision,xs:string"`
+	Decision Decision `soap:"Decision,xs:string,ns=tac"`
 }
 
 // Response value.
@@ -248,142 +265,146 @@ type ExternalAuthorizationResponse struct {
 // The schema allows extra elements.
 type FeedbackRequest struct {
 	// Local element form: qualified.
-	AccessPointToken schema.PacsReferenceToken `soap:"AccessPointToken,xs:string"`
+	AccessPointToken schema.PacsReferenceToken `soap:"AccessPointToken,xs:string,ns=tac"`
 	// Local element form: qualified.
-	FeedbackType string `soap:"FeedbackType,xs:string"`
+	FeedbackType string `soap:"FeedbackType,xs:string,ns=tac"`
 	// Local element form: qualified. Optional.
-	RecognitionType []string `soap:"RecognitionType,xs:string"`
+	RecognitionType []string `soap:"RecognitionType,xs:string,ns=tac"`
 	// Local element form: qualified. Optional.
-	TextMessage string `soap:"TextMessage,xs:string"`
+	TextMessage *string `soap:"TextMessage,xs:string,ns=tac"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The schema allows extra elements. Response value.
 type FeedbackResponse struct {
 	soap.Issues
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 type GetAccessPointInfoRequest struct {
 	// Local element form: qualified.
-	Token []schema.PacsReferenceToken `soap:"Token,xs:string"`
+	Token []schema.PacsReferenceToken `soap:"Token,xs:string,ns=tac"`
 }
 
 type GetAccessPointInfoListRequest struct {
 	// Local element form: qualified. Optional.
-	Limit int `soap:"Limit,xs:int"`
+	Limit *int `soap:"Limit,xs:int,ns=tac"`
 	// Local element form: qualified. Optional.
-	StartReference string `soap:"StartReference,xs:string"`
+	StartReference *string `soap:"StartReference,xs:string,ns=tac"`
 }
 
 // Response value.
 type GetAccessPointInfoListResponse struct {
 	soap.Issues
 	// Local element form: qualified. Optional.
-	NextStartReference string `soap:"NextStartReference,xs:string"`
+	NextStartReference *string `soap:"NextStartReference,xs:string,ns=tac"`
 	// Local element form: qualified. Optional.
-	AccessPointInfo []AccessPointInfo `soap:"AccessPointInfo"`
+	AccessPointInfo []AccessPointInfo `soap:"AccessPointInfo,ns=tac"`
 }
 
 // Response value.
 type GetAccessPointInfoResponse struct {
 	soap.Issues
 	// Local element form: qualified. Optional.
-	AccessPointInfo []AccessPointInfo `soap:"AccessPointInfo"`
+	AccessPointInfo []AccessPointInfo `soap:"AccessPointInfo,ns=tac"`
 }
 
 type GetAccessPointListRequest struct {
 	// Local element form: qualified. Optional.
-	Limit int `soap:"Limit,xs:int"`
+	Limit *int `soap:"Limit,xs:int,ns=tac"`
 	// Local element form: qualified. Optional.
-	StartReference string `soap:"StartReference,xs:string"`
+	StartReference *string `soap:"StartReference,xs:string,ns=tac"`
 }
 
 // Response value.
 type GetAccessPointListResponse struct {
 	soap.Issues
 	// Local element form: qualified. Optional.
-	NextStartReference string `soap:"NextStartReference,xs:string"`
+	NextStartReference *string `soap:"NextStartReference,xs:string,ns=tac"`
 	// Local element form: qualified. Optional.
-	AccessPoint []AccessPoint `soap:"AccessPoint"`
+	AccessPoint []AccessPoint `soap:"AccessPoint,ns=tac"`
 }
 
 type GetAccessPointStateRequest struct {
 	// Local element form: qualified.
-	Token schema.PacsReferenceToken `soap:"Token,xs:string"`
+	Token schema.PacsReferenceToken `soap:"Token,xs:string,ns=tac"`
 }
 
 // Response value.
 type GetAccessPointStateResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	AccessPointState AccessPointState `soap:"AccessPointState"`
+	AccessPointState AccessPointState `soap:"AccessPointState,ns=tac"`
 }
 
 type GetAccessPointsRequest struct {
 	// Local element form: qualified.
-	Token []schema.PacsReferenceToken `soap:"Token,xs:string"`
+	Token []schema.PacsReferenceToken `soap:"Token,xs:string,ns=tac"`
 }
 
 // Response value.
 type GetAccessPointsResponse struct {
 	soap.Issues
 	// Local element form: qualified. Optional.
-	AccessPoint []AccessPoint `soap:"AccessPoint"`
+	AccessPoint []AccessPoint `soap:"AccessPoint,ns=tac"`
 }
 
 type GetAreaInfoRequest struct {
 	// Local element form: qualified.
-	Token []schema.PacsReferenceToken `soap:"Token,xs:string"`
+	Token []schema.PacsReferenceToken `soap:"Token,xs:string,ns=tac"`
 }
 
 type GetAreaInfoListRequest struct {
 	// Local element form: qualified. Optional.
-	Limit int `soap:"Limit,xs:int"`
+	Limit *int `soap:"Limit,xs:int,ns=tac"`
 	// Local element form: qualified. Optional.
-	StartReference string `soap:"StartReference,xs:string"`
+	StartReference *string `soap:"StartReference,xs:string,ns=tac"`
 }
 
 // Response value.
 type GetAreaInfoListResponse struct {
 	soap.Issues
 	// Local element form: qualified. Optional.
-	NextStartReference string `soap:"NextStartReference,xs:string"`
+	NextStartReference *string `soap:"NextStartReference,xs:string,ns=tac"`
 	// Local element form: qualified. Optional.
-	AreaInfo []AreaInfo `soap:"AreaInfo"`
+	AreaInfo []AreaInfo `soap:"AreaInfo,ns=tac"`
 }
 
 // Response value.
 type GetAreaInfoResponse struct {
 	soap.Issues
 	// Local element form: qualified. Optional.
-	AreaInfo []AreaInfo `soap:"AreaInfo"`
+	AreaInfo []AreaInfo `soap:"AreaInfo,ns=tac"`
 }
 
 type GetAreaListRequest struct {
 	// Local element form: qualified. Optional.
-	Limit int `soap:"Limit,xs:int"`
+	Limit *int `soap:"Limit,xs:int,ns=tac"`
 	// Local element form: qualified. Optional.
-	StartReference string `soap:"StartReference,xs:string"`
+	StartReference *string `soap:"StartReference,xs:string,ns=tac"`
 }
 
 // Response value.
 type GetAreaListResponse struct {
 	soap.Issues
 	// Local element form: qualified. Optional.
-	NextStartReference string `soap:"NextStartReference,xs:string"`
+	NextStartReference *string `soap:"NextStartReference,xs:string,ns=tac"`
 	// Local element form: qualified. Optional.
-	Area []Area `soap:"Area"`
+	Area []Area `soap:"Area,ns=tac"`
 }
 
 type GetAreasRequest struct {
 	// Local element form: qualified.
-	Token []schema.PacsReferenceToken `soap:"Token,xs:string"`
+	Token []schema.PacsReferenceToken `soap:"Token,xs:string,ns=tac"`
 }
 
 // Response value.
 type GetAreasResponse struct {
 	soap.Issues
 	// Local element form: qualified. Optional.
-	Area []Area `soap:"Area"`
+	Area []Area `soap:"Area,ns=tac"`
 }
 
 type GetServiceCapabilitiesRequest struct {
@@ -393,12 +414,12 @@ type GetServiceCapabilitiesRequest struct {
 type GetServiceCapabilitiesResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	Capabilities ServiceCapabilities `soap:"Capabilities"`
+	Capabilities ServiceCapabilities `soap:"Capabilities,ns=tac"`
 }
 
 type ModifyAccessPointRequest struct {
 	// Local element form: qualified.
-	AccessPoint AccessPoint `soap:"AccessPoint"`
+	AccessPoint AccessPoint `soap:"AccessPoint,ns=tac"`
 }
 
 // Response value.
@@ -408,7 +429,7 @@ type ModifyAccessPointResponse struct {
 
 type ModifyAreaRequest struct {
 	// Local element form: qualified.
-	Area Area `soap:"Area"`
+	Area Area `soap:"Area,ns=tac"`
 }
 
 // Response value.
@@ -418,14 +439,14 @@ type ModifyAreaResponse struct {
 
 type SetAccessPointRequest struct {
 	// Local element form: qualified.
-	AccessPoint AccessPoint `soap:"AccessPoint"`
+	AccessPoint AccessPoint `soap:"AccessPoint,ns=tac"`
 }
 
 type SetAccessPointAuthenticationProfileRequest struct {
 	// Local element form: qualified.
-	Token schema.PacsReferenceToken `soap:"Token,xs:string"`
+	Token schema.PacsReferenceToken `soap:"Token,xs:string,ns=tac"`
 	// Local element form: qualified.
-	AuthenticationProfileToken schema.PacsReferenceToken `soap:"AuthenticationProfileToken,xs:string"`
+	AuthenticationProfileToken schema.PacsReferenceToken `soap:"AuthenticationProfileToken,xs:string,ns=tac"`
 }
 
 // Response value.
@@ -440,7 +461,7 @@ type SetAccessPointResponse struct {
 
 type SetAreaRequest struct {
 	// Local element form: qualified.
-	Area Area `soap:"Area"`
+	Area Area `soap:"Area,ns=tac"`
 }
 
 // Response value.
@@ -448,312 +469,504 @@ type SetAreaResponse struct {
 	soap.Issues
 }
 
-// ActionGetServiceCapabilities is the SOAP action for GetServiceCapabilities.
+// ActionGetServiceCapabilities is the SOAP action for GetServiceCapabilities, as the WSDL binding writes it.
 const ActionGetServiceCapabilities = "http://www.onvif.org/ver10/accesscontrol/wsdl/GetServiceCapabilities"
+
+// OpGetServiceCapabilities describes GetServiceCapabilities. The body element is the WSDL input element.
+var OpGetServiceCapabilities = soap.Operation{
+	Service: "http://www.onvif.org/ver10/accesscontrol/wsdl",
+	Name:    "GetServiceCapabilities",
+	Action:  ActionGetServiceCapabilities,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/accesscontrol/wsdl", Local: "GetServiceCapabilities"},
+}
 
 // GetServiceCapabilities is a service portType operation.
 func GetServiceCapabilities(ctx context.Context, caller soap.Caller, req GetServiceCapabilitiesRequest) (*GetServiceCapabilitiesResponse, error) {
 	resp := new(GetServiceCapabilitiesResponse)
-	err := caller.Call(ctx, "", ActionGetServiceCapabilities, req, resp)
+	err := caller.Call(ctx, OpGetServiceCapabilities, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetAccessPointInfo is the SOAP action for GetAccessPointInfo.
+// ActionGetAccessPointInfo is the SOAP action for GetAccessPointInfo, as the WSDL binding writes it.
 const ActionGetAccessPointInfo = "http://www.onvif.org/ver10/accesscontrol/wsdl/GetAccessPointInfo"
+
+// OpGetAccessPointInfo describes GetAccessPointInfo. The body element is the WSDL input element.
+var OpGetAccessPointInfo = soap.Operation{
+	Service: "http://www.onvif.org/ver10/accesscontrol/wsdl",
+	Name:    "GetAccessPointInfo",
+	Action:  ActionGetAccessPointInfo,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/accesscontrol/wsdl", Local: "GetAccessPointInfo"},
+}
 
 // GetAccessPointInfo is a service portType operation.
 func GetAccessPointInfo(ctx context.Context, caller soap.Caller, req GetAccessPointInfoRequest) (*GetAccessPointInfoResponse, error) {
 	resp := new(GetAccessPointInfoResponse)
-	err := caller.Call(ctx, "", ActionGetAccessPointInfo, req, resp)
+	err := caller.Call(ctx, OpGetAccessPointInfo, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetAccessPointInfoList is the SOAP action for GetAccessPointInfoList.
+// ActionGetAccessPointInfoList is the SOAP action for GetAccessPointInfoList, as the WSDL binding writes it.
 const ActionGetAccessPointInfoList = "http://www.onvif.org/ver10/accesscontrol/wsdl/GetAccessPointInfoList"
+
+// OpGetAccessPointInfoList describes GetAccessPointInfoList. The body element is the WSDL input element.
+var OpGetAccessPointInfoList = soap.Operation{
+	Service: "http://www.onvif.org/ver10/accesscontrol/wsdl",
+	Name:    "GetAccessPointInfoList",
+	Action:  ActionGetAccessPointInfoList,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/accesscontrol/wsdl", Local: "GetAccessPointInfoList"},
+}
 
 // GetAccessPointInfoList is a service portType operation.
 func GetAccessPointInfoList(ctx context.Context, caller soap.Caller, req GetAccessPointInfoListRequest) (*GetAccessPointInfoListResponse, error) {
 	resp := new(GetAccessPointInfoListResponse)
-	err := caller.Call(ctx, "", ActionGetAccessPointInfoList, req, resp)
+	err := caller.Call(ctx, OpGetAccessPointInfoList, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetAccessPoints is the SOAP action for GetAccessPoints.
+// ActionGetAccessPoints is the SOAP action for GetAccessPoints, as the WSDL binding writes it.
 const ActionGetAccessPoints = "http://www.onvif.org/ver10/accesscontrol/wsdl/GetAccessPoints"
+
+// OpGetAccessPoints describes GetAccessPoints. The body element is the WSDL input element.
+var OpGetAccessPoints = soap.Operation{
+	Service: "http://www.onvif.org/ver10/accesscontrol/wsdl",
+	Name:    "GetAccessPoints",
+	Action:  ActionGetAccessPoints,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/accesscontrol/wsdl", Local: "GetAccessPoints"},
+}
 
 // GetAccessPoints is a service portType operation.
 func GetAccessPoints(ctx context.Context, caller soap.Caller, req GetAccessPointsRequest) (*GetAccessPointsResponse, error) {
 	resp := new(GetAccessPointsResponse)
-	err := caller.Call(ctx, "", ActionGetAccessPoints, req, resp)
+	err := caller.Call(ctx, OpGetAccessPoints, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetAccessPointList is the SOAP action for GetAccessPointList.
+// ActionGetAccessPointList is the SOAP action for GetAccessPointList, as the WSDL binding writes it.
 const ActionGetAccessPointList = "http://www.onvif.org/ver10/accesscontrol/wsdl/GetAccessPointList"
+
+// OpGetAccessPointList describes GetAccessPointList. The body element is the WSDL input element.
+var OpGetAccessPointList = soap.Operation{
+	Service: "http://www.onvif.org/ver10/accesscontrol/wsdl",
+	Name:    "GetAccessPointList",
+	Action:  ActionGetAccessPointList,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/accesscontrol/wsdl", Local: "GetAccessPointList"},
+}
 
 // GetAccessPointList is a service portType operation.
 func GetAccessPointList(ctx context.Context, caller soap.Caller, req GetAccessPointListRequest) (*GetAccessPointListResponse, error) {
 	resp := new(GetAccessPointListResponse)
-	err := caller.Call(ctx, "", ActionGetAccessPointList, req, resp)
+	err := caller.Call(ctx, OpGetAccessPointList, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionCreateAccessPoint is the SOAP action for CreateAccessPoint.
+// ActionCreateAccessPoint is the SOAP action for CreateAccessPoint, as the WSDL binding writes it.
 const ActionCreateAccessPoint = "http://www.onvif.org/ver10/accesscontrol/wsdl/CreateAccessPoint"
+
+// OpCreateAccessPoint describes CreateAccessPoint. The body element is the WSDL input element.
+var OpCreateAccessPoint = soap.Operation{
+	Service: "http://www.onvif.org/ver10/accesscontrol/wsdl",
+	Name:    "CreateAccessPoint",
+	Action:  ActionCreateAccessPoint,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/accesscontrol/wsdl", Local: "CreateAccessPoint"},
+}
 
 // CreateAccessPoint is a service portType operation.
 func CreateAccessPoint(ctx context.Context, caller soap.Caller, req CreateAccessPointRequest) (*CreateAccessPointResponse, error) {
 	resp := new(CreateAccessPointResponse)
-	err := caller.Call(ctx, "", ActionCreateAccessPoint, req, resp)
+	err := caller.Call(ctx, OpCreateAccessPoint, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionSetAccessPoint is the SOAP action for SetAccessPoint.
+// ActionSetAccessPoint is the SOAP action for SetAccessPoint, as the WSDL binding writes it.
 const ActionSetAccessPoint = "http://www.onvif.org/ver10/accesscontrol/wsdl/SetAccessPoint"
+
+// OpSetAccessPoint describes SetAccessPoint. The body element is the WSDL input element.
+var OpSetAccessPoint = soap.Operation{
+	Service: "http://www.onvif.org/ver10/accesscontrol/wsdl",
+	Name:    "SetAccessPoint",
+	Action:  ActionSetAccessPoint,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/accesscontrol/wsdl", Local: "SetAccessPoint"},
+}
 
 // SetAccessPoint is a service portType operation.
 func SetAccessPoint(ctx context.Context, caller soap.Caller, req SetAccessPointRequest) (*SetAccessPointResponse, error) {
 	resp := new(SetAccessPointResponse)
-	err := caller.Call(ctx, "", ActionSetAccessPoint, req, resp)
+	err := caller.Call(ctx, OpSetAccessPoint, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionModifyAccessPoint is the SOAP action for ModifyAccessPoint.
+// ActionModifyAccessPoint is the SOAP action for ModifyAccessPoint, as the WSDL binding writes it.
 const ActionModifyAccessPoint = "http://www.onvif.org/ver10/accesscontrol/wsdl/ModifyAccessPoint"
+
+// OpModifyAccessPoint describes ModifyAccessPoint. The body element is the WSDL input element.
+var OpModifyAccessPoint = soap.Operation{
+	Service: "http://www.onvif.org/ver10/accesscontrol/wsdl",
+	Name:    "ModifyAccessPoint",
+	Action:  ActionModifyAccessPoint,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/accesscontrol/wsdl", Local: "ModifyAccessPoint"},
+}
 
 // ModifyAccessPoint is a service portType operation.
 func ModifyAccessPoint(ctx context.Context, caller soap.Caller, req ModifyAccessPointRequest) (*ModifyAccessPointResponse, error) {
 	resp := new(ModifyAccessPointResponse)
-	err := caller.Call(ctx, "", ActionModifyAccessPoint, req, resp)
+	err := caller.Call(ctx, OpModifyAccessPoint, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionDeleteAccessPoint is the SOAP action for DeleteAccessPoint.
+// ActionDeleteAccessPoint is the SOAP action for DeleteAccessPoint, as the WSDL binding writes it.
 const ActionDeleteAccessPoint = "http://www.onvif.org/ver10/accesscontrol/wsdl/DeleteAccessPoint"
+
+// OpDeleteAccessPoint describes DeleteAccessPoint. The body element is the WSDL input element.
+var OpDeleteAccessPoint = soap.Operation{
+	Service: "http://www.onvif.org/ver10/accesscontrol/wsdl",
+	Name:    "DeleteAccessPoint",
+	Action:  ActionDeleteAccessPoint,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/accesscontrol/wsdl", Local: "DeleteAccessPoint"},
+}
 
 // DeleteAccessPoint is a service portType operation.
 func DeleteAccessPoint(ctx context.Context, caller soap.Caller, req DeleteAccessPointRequest) (*DeleteAccessPointResponse, error) {
 	resp := new(DeleteAccessPointResponse)
-	err := caller.Call(ctx, "", ActionDeleteAccessPoint, req, resp)
+	err := caller.Call(ctx, OpDeleteAccessPoint, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionSetAccessPointAuthenticationProfile is the SOAP action for SetAccessPointAuthenticationProfile.
+// ActionSetAccessPointAuthenticationProfile is the SOAP action for SetAccessPointAuthenticationProfile, as the WSDL binding writes it.
 const ActionSetAccessPointAuthenticationProfile = "http://www.onvif.org/ver10/accesscontrol/wsdl/SetAccessPointAuthenticationProfile"
+
+// OpSetAccessPointAuthenticationProfile describes SetAccessPointAuthenticationProfile. The body element is the WSDL input element.
+var OpSetAccessPointAuthenticationProfile = soap.Operation{
+	Service: "http://www.onvif.org/ver10/accesscontrol/wsdl",
+	Name:    "SetAccessPointAuthenticationProfile",
+	Action:  ActionSetAccessPointAuthenticationProfile,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/accesscontrol/wsdl", Local: "SetAccessPointAuthenticationProfile"},
+}
 
 // SetAccessPointAuthenticationProfile is a service portType operation.
 func SetAccessPointAuthenticationProfile(ctx context.Context, caller soap.Caller, req SetAccessPointAuthenticationProfileRequest) (*SetAccessPointAuthenticationProfileResponse, error) {
 	resp := new(SetAccessPointAuthenticationProfileResponse)
-	err := caller.Call(ctx, "", ActionSetAccessPointAuthenticationProfile, req, resp)
+	err := caller.Call(ctx, OpSetAccessPointAuthenticationProfile, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionDeleteAccessPointAuthenticationProfile is the SOAP action for DeleteAccessPointAuthenticationProfile.
+// ActionDeleteAccessPointAuthenticationProfile is the SOAP action for DeleteAccessPointAuthenticationProfile, as the WSDL binding writes it.
 const ActionDeleteAccessPointAuthenticationProfile = "http://www.onvif.org/ver10/accesscontrol/wsdl/DeleteAccessPointAuthenticationProfile"
+
+// OpDeleteAccessPointAuthenticationProfile describes DeleteAccessPointAuthenticationProfile. The body element is the WSDL input element.
+var OpDeleteAccessPointAuthenticationProfile = soap.Operation{
+	Service: "http://www.onvif.org/ver10/accesscontrol/wsdl",
+	Name:    "DeleteAccessPointAuthenticationProfile",
+	Action:  ActionDeleteAccessPointAuthenticationProfile,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/accesscontrol/wsdl", Local: "DeleteAccessPointAuthenticationProfile"},
+}
 
 // DeleteAccessPointAuthenticationProfile is a service portType operation.
 func DeleteAccessPointAuthenticationProfile(ctx context.Context, caller soap.Caller, req DeleteAccessPointAuthenticationProfileRequest) (*DeleteAccessPointAuthenticationProfileResponse, error) {
 	resp := new(DeleteAccessPointAuthenticationProfileResponse)
-	err := caller.Call(ctx, "", ActionDeleteAccessPointAuthenticationProfile, req, resp)
+	err := caller.Call(ctx, OpDeleteAccessPointAuthenticationProfile, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetAreaInfo is the SOAP action for GetAreaInfo.
+// ActionGetAreaInfo is the SOAP action for GetAreaInfo, as the WSDL binding writes it.
 const ActionGetAreaInfo = "http://www.onvif.org/ver10/accesscontrol/wsdl/GetAreaInfo"
+
+// OpGetAreaInfo describes GetAreaInfo. The body element is the WSDL input element.
+var OpGetAreaInfo = soap.Operation{
+	Service: "http://www.onvif.org/ver10/accesscontrol/wsdl",
+	Name:    "GetAreaInfo",
+	Action:  ActionGetAreaInfo,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/accesscontrol/wsdl", Local: "GetAreaInfo"},
+}
 
 // GetAreaInfo is a service portType operation.
 func GetAreaInfo(ctx context.Context, caller soap.Caller, req GetAreaInfoRequest) (*GetAreaInfoResponse, error) {
 	resp := new(GetAreaInfoResponse)
-	err := caller.Call(ctx, "", ActionGetAreaInfo, req, resp)
+	err := caller.Call(ctx, OpGetAreaInfo, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetAreaInfoList is the SOAP action for GetAreaInfoList.
+// ActionGetAreaInfoList is the SOAP action for GetAreaInfoList, as the WSDL binding writes it.
 const ActionGetAreaInfoList = "http://www.onvif.org/ver10/accesscontrol/wsdl/GetAreaInfoList"
+
+// OpGetAreaInfoList describes GetAreaInfoList. The body element is the WSDL input element.
+var OpGetAreaInfoList = soap.Operation{
+	Service: "http://www.onvif.org/ver10/accesscontrol/wsdl",
+	Name:    "GetAreaInfoList",
+	Action:  ActionGetAreaInfoList,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/accesscontrol/wsdl", Local: "GetAreaInfoList"},
+}
 
 // GetAreaInfoList is a service portType operation.
 func GetAreaInfoList(ctx context.Context, caller soap.Caller, req GetAreaInfoListRequest) (*GetAreaInfoListResponse, error) {
 	resp := new(GetAreaInfoListResponse)
-	err := caller.Call(ctx, "", ActionGetAreaInfoList, req, resp)
+	err := caller.Call(ctx, OpGetAreaInfoList, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetAreas is the SOAP action for GetAreas.
+// ActionGetAreas is the SOAP action for GetAreas, as the WSDL binding writes it.
 const ActionGetAreas = "http://www.onvif.org/ver10/accesscontrol/wsdl/GetAreas"
+
+// OpGetAreas describes GetAreas. The body element is the WSDL input element.
+var OpGetAreas = soap.Operation{
+	Service: "http://www.onvif.org/ver10/accesscontrol/wsdl",
+	Name:    "GetAreas",
+	Action:  ActionGetAreas,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/accesscontrol/wsdl", Local: "GetAreas"},
+}
 
 // GetAreas is a service portType operation.
 func GetAreas(ctx context.Context, caller soap.Caller, req GetAreasRequest) (*GetAreasResponse, error) {
 	resp := new(GetAreasResponse)
-	err := caller.Call(ctx, "", ActionGetAreas, req, resp)
+	err := caller.Call(ctx, OpGetAreas, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetAreaList is the SOAP action for GetAreaList.
+// ActionGetAreaList is the SOAP action for GetAreaList, as the WSDL binding writes it.
 const ActionGetAreaList = "http://www.onvif.org/ver10/accesscontrol/wsdl/GetAreaList"
+
+// OpGetAreaList describes GetAreaList. The body element is the WSDL input element.
+var OpGetAreaList = soap.Operation{
+	Service: "http://www.onvif.org/ver10/accesscontrol/wsdl",
+	Name:    "GetAreaList",
+	Action:  ActionGetAreaList,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/accesscontrol/wsdl", Local: "GetAreaList"},
+}
 
 // GetAreaList is a service portType operation.
 func GetAreaList(ctx context.Context, caller soap.Caller, req GetAreaListRequest) (*GetAreaListResponse, error) {
 	resp := new(GetAreaListResponse)
-	err := caller.Call(ctx, "", ActionGetAreaList, req, resp)
+	err := caller.Call(ctx, OpGetAreaList, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionCreateArea is the SOAP action for CreateArea.
+// ActionCreateArea is the SOAP action for CreateArea, as the WSDL binding writes it.
 const ActionCreateArea = "http://www.onvif.org/ver10/accesscontrol/wsdl/CreateArea"
+
+// OpCreateArea describes CreateArea. The body element is the WSDL input element.
+var OpCreateArea = soap.Operation{
+	Service: "http://www.onvif.org/ver10/accesscontrol/wsdl",
+	Name:    "CreateArea",
+	Action:  ActionCreateArea,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/accesscontrol/wsdl", Local: "CreateArea"},
+}
 
 // CreateArea is a service portType operation.
 func CreateArea(ctx context.Context, caller soap.Caller, req CreateAreaRequest) (*CreateAreaResponse, error) {
 	resp := new(CreateAreaResponse)
-	err := caller.Call(ctx, "", ActionCreateArea, req, resp)
+	err := caller.Call(ctx, OpCreateArea, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionSetArea is the SOAP action for SetArea.
+// ActionSetArea is the SOAP action for SetArea, as the WSDL binding writes it.
 const ActionSetArea = "http://www.onvif.org/ver10/accesscontrol/wsdl/SetArea"
+
+// OpSetArea describes SetArea. The body element is the WSDL input element.
+var OpSetArea = soap.Operation{
+	Service: "http://www.onvif.org/ver10/accesscontrol/wsdl",
+	Name:    "SetArea",
+	Action:  ActionSetArea,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/accesscontrol/wsdl", Local: "SetArea"},
+}
 
 // SetArea is a service portType operation.
 func SetArea(ctx context.Context, caller soap.Caller, req SetAreaRequest) (*SetAreaResponse, error) {
 	resp := new(SetAreaResponse)
-	err := caller.Call(ctx, "", ActionSetArea, req, resp)
+	err := caller.Call(ctx, OpSetArea, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionModifyArea is the SOAP action for ModifyArea.
+// ActionModifyArea is the SOAP action for ModifyArea, as the WSDL binding writes it.
 const ActionModifyArea = "http://www.onvif.org/ver10/accesscontrol/wsdl/ModifyArea"
+
+// OpModifyArea describes ModifyArea. The body element is the WSDL input element.
+var OpModifyArea = soap.Operation{
+	Service: "http://www.onvif.org/ver10/accesscontrol/wsdl",
+	Name:    "ModifyArea",
+	Action:  ActionModifyArea,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/accesscontrol/wsdl", Local: "ModifyArea"},
+}
 
 // ModifyArea is a service portType operation.
 func ModifyArea(ctx context.Context, caller soap.Caller, req ModifyAreaRequest) (*ModifyAreaResponse, error) {
 	resp := new(ModifyAreaResponse)
-	err := caller.Call(ctx, "", ActionModifyArea, req, resp)
+	err := caller.Call(ctx, OpModifyArea, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionDeleteArea is the SOAP action for DeleteArea.
+// ActionDeleteArea is the SOAP action for DeleteArea, as the WSDL binding writes it.
 const ActionDeleteArea = "http://www.onvif.org/ver10/accesscontrol/wsdl/DeleteArea"
+
+// OpDeleteArea describes DeleteArea. The body element is the WSDL input element.
+var OpDeleteArea = soap.Operation{
+	Service: "http://www.onvif.org/ver10/accesscontrol/wsdl",
+	Name:    "DeleteArea",
+	Action:  ActionDeleteArea,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/accesscontrol/wsdl", Local: "DeleteArea"},
+}
 
 // DeleteArea is a service portType operation.
 func DeleteArea(ctx context.Context, caller soap.Caller, req DeleteAreaRequest) (*DeleteAreaResponse, error) {
 	resp := new(DeleteAreaResponse)
-	err := caller.Call(ctx, "", ActionDeleteArea, req, resp)
+	err := caller.Call(ctx, OpDeleteArea, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetAccessPointState is the SOAP action for GetAccessPointState.
+// ActionGetAccessPointState is the SOAP action for GetAccessPointState, as the WSDL binding writes it.
 const ActionGetAccessPointState = "http://www.onvif.org/ver10/accesscontrol/wsdl/GetAccessPointState"
+
+// OpGetAccessPointState describes GetAccessPointState. The body element is the WSDL input element.
+var OpGetAccessPointState = soap.Operation{
+	Service: "http://www.onvif.org/ver10/accesscontrol/wsdl",
+	Name:    "GetAccessPointState",
+	Action:  ActionGetAccessPointState,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/accesscontrol/wsdl", Local: "GetAccessPointState"},
+}
 
 // GetAccessPointState is a service portType operation.
 func GetAccessPointState(ctx context.Context, caller soap.Caller, req GetAccessPointStateRequest) (*GetAccessPointStateResponse, error) {
 	resp := new(GetAccessPointStateResponse)
-	err := caller.Call(ctx, "", ActionGetAccessPointState, req, resp)
+	err := caller.Call(ctx, OpGetAccessPointState, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionEnableAccessPoint is the SOAP action for EnableAccessPoint.
+// ActionEnableAccessPoint is the SOAP action for EnableAccessPoint, as the WSDL binding writes it.
 const ActionEnableAccessPoint = "http://www.onvif.org/ver10/accesscontrol/wsdl/EnableAccessPoint"
+
+// OpEnableAccessPoint describes EnableAccessPoint. The body element is the WSDL input element.
+var OpEnableAccessPoint = soap.Operation{
+	Service: "http://www.onvif.org/ver10/accesscontrol/wsdl",
+	Name:    "EnableAccessPoint",
+	Action:  ActionEnableAccessPoint,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/accesscontrol/wsdl", Local: "EnableAccessPoint"},
+}
 
 // EnableAccessPoint is a service portType operation.
 func EnableAccessPoint(ctx context.Context, caller soap.Caller, req EnableAccessPointRequest) (*EnableAccessPointResponse, error) {
 	resp := new(EnableAccessPointResponse)
-	err := caller.Call(ctx, "", ActionEnableAccessPoint, req, resp)
+	err := caller.Call(ctx, OpEnableAccessPoint, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionDisableAccessPoint is the SOAP action for DisableAccessPoint.
+// ActionDisableAccessPoint is the SOAP action for DisableAccessPoint, as the WSDL binding writes it.
 const ActionDisableAccessPoint = "http://www.onvif.org/ver10/accesscontrol/wsdl/DisableAccessPoint"
+
+// OpDisableAccessPoint describes DisableAccessPoint. The body element is the WSDL input element.
+var OpDisableAccessPoint = soap.Operation{
+	Service: "http://www.onvif.org/ver10/accesscontrol/wsdl",
+	Name:    "DisableAccessPoint",
+	Action:  ActionDisableAccessPoint,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/accesscontrol/wsdl", Local: "DisableAccessPoint"},
+}
 
 // DisableAccessPoint is a service portType operation.
 func DisableAccessPoint(ctx context.Context, caller soap.Caller, req DisableAccessPointRequest) (*DisableAccessPointResponse, error) {
 	resp := new(DisableAccessPointResponse)
-	err := caller.Call(ctx, "", ActionDisableAccessPoint, req, resp)
+	err := caller.Call(ctx, OpDisableAccessPoint, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionExternalAuthorization is the SOAP action for ExternalAuthorization.
+// ActionExternalAuthorization is the SOAP action for ExternalAuthorization, as the WSDL binding writes it.
 const ActionExternalAuthorization = "http://www.onvif.org/ver10/accesscontrol/wsdl/ExternalAuthorization"
+
+// OpExternalAuthorization describes ExternalAuthorization. The body element is the WSDL input element.
+var OpExternalAuthorization = soap.Operation{
+	Service: "http://www.onvif.org/ver10/accesscontrol/wsdl",
+	Name:    "ExternalAuthorization",
+	Action:  ActionExternalAuthorization,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/accesscontrol/wsdl", Local: "ExternalAuthorization"},
+}
 
 // ExternalAuthorization is a service portType operation.
 func ExternalAuthorization(ctx context.Context, caller soap.Caller, req ExternalAuthorizationRequest) (*ExternalAuthorizationResponse, error) {
 	resp := new(ExternalAuthorizationResponse)
-	err := caller.Call(ctx, "", ActionExternalAuthorization, req, resp)
+	err := caller.Call(ctx, OpExternalAuthorization, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionFeedback is the SOAP action for Feedback.
+// ActionFeedback is the SOAP action for Feedback, as the WSDL binding writes it.
 const ActionFeedback = "http://www.onvif.org/ver10/accesscontrol/wsdl/Feedback"
+
+// OpFeedback describes Feedback. The body element is the WSDL input element.
+var OpFeedback = soap.Operation{
+	Service: "http://www.onvif.org/ver10/accesscontrol/wsdl",
+	Name:    "Feedback",
+	Action:  ActionFeedback,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/accesscontrol/wsdl", Local: "Feedback"},
+}
 
 // Feedback is a service portType operation.
 func Feedback(ctx context.Context, caller soap.Caller, req FeedbackRequest) (*FeedbackResponse, error) {
 	resp := new(FeedbackResponse)
-	err := caller.Call(ctx, "", ActionFeedback, req, resp)
+	err := caller.Call(ctx, OpFeedback, req, resp)
 	if err != nil {
 		return nil, err
 	}

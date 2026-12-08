@@ -74,6 +74,8 @@ type generator struct {
 	issuesOn   map[string]bool
 	elemRef    map[string]bool
 	simpleMemo map[*node]simpleInfo
+	nsPrefix   map[string]string // namespace URI -> tag prefix
+	prefixNS   map[string]string // tag prefix -> namespace URI
 }
 
 type simpleInfo struct {
@@ -99,6 +101,8 @@ func newGenerator(root string, cat *catalog, services []serviceSpec) *generator 
 		issuesOn:   map[string]bool{},
 		elemRef:    map[string]bool{},
 		simpleMemo: map[*node]simpleInfo{},
+		nsPrefix:   map[string]string{},
+		prefixNS:   map[string]string{},
 	}
 	for _, s := range services {
 		g.svcNS[s.pkg] = s.ns
@@ -287,7 +291,7 @@ func (g *generator) ensureType(ns, local string) error {
 	}
 	g.emitted[key] = true
 	doc := joinDoc(docOf(n), walkedNote(w))
-	frag, imps := renderStruct(name, doc, w.fields, false)
+	frag, imps := renderStruct(name, doc, finish(w), false)
 	g.file(g.pkgOf(ns)).add(frag, imps...)
 	return nil
 }
@@ -348,7 +352,7 @@ func (g *generator) ensureElement(ns, local string) (ref, error) {
 		if issues {
 			doc = joinDoc(doc, "Response value.")
 		}
-		frag, imps := renderStruct(name, doc, w.fields, issues)
+		frag, imps := renderStruct(name, doc, finish(w), issues)
 		g.file(owner).add(frag, imps...)
 	}
 	return ref{expr: name, structLike: true}, nil
@@ -442,7 +446,7 @@ func (g *generator) walkComplex(n *node, inPkg, parent string) (walked, error) {
 		}
 		return walked{}, fmt.Errorf("%s: complexContent without derivation", n.file)
 	}
-	w, err := g.particles(n, inPkg, parent, false)
+	w, err := g.particles(n, inPkg, parent, false, false)
 	if err != nil {
 		return walked{}, err
 	}
@@ -453,54 +457,88 @@ func (g *generator) walkComplex(n *node, inPkg, parent string) (walked, error) {
 }
 
 func mixedField() goField {
+	return textField("string", "xs:string", "Mixed content.", "")
+}
+
+// anyField keeps the elements an xs:any wildcard admits.
+func anyField() goField {
 	return goField{
-		name: "Value",
-		xml:  "Value",
-		expr: "string",
-		tag:  "Value,xs:string",
-		doc:  "Mixed content.",
+		name: "Any",
+		xml:  "",
+		expr: "soap.Any",
+		tag:  ",any",
+		doc:  "Elements the schema wildcard admits, kept as XML.",
+		imp:  soapImport,
 	}
+}
+
+// finish appends the wildcard field when the walked type admits extra
+// elements.
+func finish(w walked) []goField {
+	if !w.any {
+		return w.fields
+	}
+	for _, f := range w.fields {
+		if f.tag == ",any" {
+			return w.fields
+		}
+	}
+	return append(append([]goField{}, w.fields...), anyField())
 }
 
 func (g *generator) walkSimpleDer(der *node, inPkg, parent string) (walked, error) {
 	var w walked
 	if base := der.attr("base"); base != "" {
-		r, err := g.refQName(der, base, inPkg)
+		ns, local, err := der.resolve(base)
 		if err != nil {
 			return walked{}, err
 		}
-		expr := r.expr
-		if r.open && r.structLike {
-			expr = "*" + expr
+		if bn := g.cat.lookupType(ns, local); ns != xsNS && bn != nil && bn.local == "complexType" {
+			// A complex type with simple content: inherit its text and
+			// attributes.
+			bw, err := g.walkType(bn, ns, local, inPkg, g.typeName(ns, local))
+			if err != nil {
+				return walked{}, err
+			}
+			w.fields = append(w.fields, bw.fields...)
+			w.anyAttr = bw.anyAttr
+		} else {
+			r, err := g.refQName(der, base, inPkg)
+			if err != nil {
+				return walked{}, err
+			}
+			w.fields = append(w.fields, textField(r.expr, r.schema, "Simple content.", r.imp))
 		}
-		w.fields = append(w.fields, goField{
-			name: "Value",
-			xml:  "Value",
-			expr: expr,
-			tag:  tagFor("Value", r.schema, false, r.structLike),
-			doc:  "Simple content.",
-			imp:  r.imp,
-		})
 	} else if st := der.child(xsNS, "simpleType"); st != nil {
 		info, err := g.underlying(st, map[*node]bool{})
 		if err != nil {
 			return walked{}, err
 		}
-		w.fields = append(w.fields, goField{
-			name: "Value",
-			xml:  "Value",
-			expr: info.goType,
-			tag:  tagFor("Value", info.schema, false, false),
-			doc:  "Simple content.",
-		})
+		w.fields = append(w.fields, textField(info.goType, info.schema, "Simple content.", ""))
 	}
-	attrs, err := g.particles(der, inPkg, parent, false)
+	attrs, err := g.particles(der, inPkg, parent, false, false)
 	if err != nil {
 		return walked{}, err
 	}
 	w.fields = mergeFields(w.fields, attrs.fields)
-	w.anyAttr = attrs.anyAttr
+	w.anyAttr = w.anyAttr || attrs.anyAttr
 	return w, nil
+}
+
+// textField is the character data of an element with simple or mixed
+// content. The decoder and encoder read it from the chardata tag option.
+func textField(expr, schema, doc, imp string) goField {
+	if schema == "" {
+		schema = "xs:string"
+	}
+	return goField{
+		name: "Value",
+		xml:  "",
+		expr: expr,
+		tag:  ",chardata," + schema,
+		doc:  doc,
+		imp:  imp,
+	}
 }
 
 func (g *generator) walkExtension(ext *node, inPkg, parent string, mixed bool) (walked, error) {
@@ -520,11 +558,7 @@ func (g *generator) walkExtension(ext *node, inPkg, parent string, mixed bool) (
 				if err != nil {
 					return walked{}, err
 				}
-				w.fields = append(w.fields, goField{
-					name: "Value", xml: "Value", expr: r.expr,
-					tag: tagFor("Value", r.schema, false, false),
-					doc: "Simple content.", imp: r.imp,
-				})
+				w.fields = append(w.fields, textField(r.expr, r.schema, "Simple content.", r.imp))
 			} else {
 				baseName := g.typeName(ns, local)
 				bw, err := g.walkType(n, ns, local, inPkg, baseName)
@@ -538,7 +572,7 @@ func (g *generator) walkExtension(ext *node, inPkg, parent string, mixed bool) (
 			}
 		}
 	}
-	own, err := g.particles(ext, inPkg, parent, false)
+	own, err := g.particles(ext, inPkg, parent, false, false)
 	if err != nil {
 		return walked{}, err
 	}
@@ -552,7 +586,7 @@ func (g *generator) walkExtension(ext *node, inPkg, parent string, mixed bool) (
 }
 
 func (g *generator) walkRestriction(rest *node, inPkg, parent string, mixed bool) (walked, error) {
-	own, err := g.particles(rest, inPkg, parent, false)
+	own, err := g.particles(rest, inPkg, parent, false, false)
 	if err != nil {
 		return walked{}, err
 	}
@@ -576,7 +610,7 @@ func (g *generator) walkRestriction(rest *node, inPkg, parent string, mixed bool
 	return own, nil
 }
 
-func (g *generator) particles(n *node, inPkg, parent string, parentRepeat bool) (walked, error) {
+func (g *generator) particles(n *node, inPkg, parent string, parentRepeat, parentOpt bool) (walked, error) {
 	var w walked
 	for _, c := range n.kids {
 		if c.space != xsNS {
@@ -584,7 +618,7 @@ func (g *generator) particles(n *node, inPkg, parent string, parentRepeat bool) 
 		}
 		switch c.local {
 		case "sequence", "all", "choice":
-			inner, err := g.particles(c, inPkg, parent, parentRepeat || repeats(c, false))
+			inner, err := g.particles(c, inPkg, parent, parentRepeat || repeats(c, false), parentOpt || c.local == "choice" || c.attr("minOccurs") == "0")
 			if err != nil {
 				return walked{}, err
 			}
@@ -597,13 +631,13 @@ func (g *generator) particles(n *node, inPkg, parent string, parentRepeat bool) 
 			w.any = w.any || inner.any
 			w.anyAttr = w.anyAttr || inner.anyAttr
 		case "element":
-			f, err := g.elementField(c, inPkg, parent, parentRepeat)
+			f, err := g.elementField(c, inPkg, parent, parentRepeat, parentOpt)
 			if err != nil {
 				return walked{}, err
 			}
 			w.fields = append(w.fields, f)
 		case "attribute":
-			f, ok, err := g.attributeField(c, inPkg)
+			f, ok, err := g.attributeField(c, inPkg, parent)
 			if err != nil {
 				return walked{}, err
 			}
@@ -624,7 +658,7 @@ func (g *generator) particles(n *node, inPkg, parent string, parentRepeat bool) 
 				if gr == nil {
 					return walked{}, fmt.Errorf("%s: group %s:%s is not pinned", c.file, ns, local)
 				}
-				inner, err := g.particles(gr, inPkg, parent, parentRepeat || repeats(c, false))
+				inner, err := g.particles(gr, inPkg, parent, parentRepeat || repeats(c, false), parentOpt || c.attr("minOccurs") == "0")
 				if err != nil {
 					return walked{}, err
 				}
@@ -641,7 +675,7 @@ func (g *generator) particles(n *node, inPkg, parent string, parentRepeat bool) 
 				if gr == nil {
 					return walked{}, fmt.Errorf("%s: attribute group %s:%s is not pinned", c.file, ns, local)
 				}
-				inner, err := g.particles(gr, inPkg, parent, false)
+				inner, err := g.particles(gr, inPkg, parent, false, false)
 				if err != nil {
 					return walked{}, err
 				}
@@ -652,12 +686,13 @@ func (g *generator) particles(n *node, inPkg, parent string, parentRepeat bool) 
 	return w, nil
 }
 
-func (g *generator) elementField(el *node, inPkg, parent string, parentRepeat bool) (goField, error) {
+func (g *generator) elementField(el *node, inPkg, parent string, parentRepeat, parentOpt bool) (goField, error) {
 	slice := repeats(el, parentRepeat)
-	optional := el.attr("minOccurs") == "0"
+	optional := el.attr("minOccurs") == "0" || parentOpt
 	nillable := el.attr("nillable") == "true" || el.attr("nillable") == "1"
 	var r ref
 	var xmlName string
+	var elemNS string
 	localElem := true
 	var err error
 	if refName := el.attr("ref"); refName != "" {
@@ -667,6 +702,7 @@ func (g *generator) elementField(el *node, inPkg, parent string, parentRepeat bo
 			return goField{}, e
 		}
 		xmlName = local
+		elemNS = ns
 		r, err = g.elementRef(ns, local, inPkg)
 		if err != nil {
 			return goField{}, err
@@ -690,19 +726,18 @@ func (g *generator) elementField(el *node, inPkg, parent string, parentRepeat bo
 			return goField{}, err
 		}
 	}
-	expr := r.expr
+	expr := strings.TrimPrefix(r.expr, "*")
 	structLike := r.structLike
 	schema := r.schema
-	if slice {
-		expr = "[]" + strings.TrimPrefix(expr, "*")
+	switch {
+	case slice:
+		expr = "[]" + expr
 		if structLike {
 			schema = ""
 		}
-	} else if (r.open || r.structLike && strings.HasPrefix(r.expr, "*")) && structLike {
-		if !strings.HasPrefix(expr, "*") && r.open {
-			expr = "*" + expr
-		}
-	} else if r.open && structLike {
+	case optional, r.open && structLike, strings.HasPrefix(r.expr, "*"):
+		// An optional element is a pointer, so a set zero is sent and an
+		// unset field is omitted. A recursive reference is a pointer too.
 		expr = "*" + expr
 	}
 	form := ""
@@ -714,17 +749,91 @@ func (g *generator) elementField(el *node, inPkg, parent string, parentRepeat bo
 		if form == "" {
 			form = "unqualified"
 		}
+		if form == "qualified" {
+			elemNS = el.targetNS
+		}
 	}
 	doc := formDoc(localElem, form, optional, nillable)
+	tag := tagFor(xmlName, schema, false, structLike) + ",ns=" + g.prefixFor(elemNS)
 	return goField{
 		name: exportIdent(xmlName),
 		xml:  xmlName,
 		expr: expr,
-		tag:  tagFor(xmlName, schema, false, structLike),
+		tag:  tag,
 		doc:  doc,
 		imp:  r.imp,
 	}, nil
 }
+
+// prefixFor returns the tag prefix that stands for namespace ns. The
+// empty namespace is the empty prefix. The table is written to
+// internal/soap so the encoder can read it.
+func (g *generator) prefixFor(ns string) string {
+	if ns == "" {
+		return ""
+	}
+	if ns == xmlNS {
+		// The xml prefix is bound by definition and never declared.
+		g.nsPrefix[ns] = "xml"
+		g.prefixNS["xml"] = ns
+		return "xml"
+	}
+	if p, ok := g.nsPrefix[ns]; ok {
+		return p
+	}
+	base := wellKnownPrefix[ns]
+	if base == "" {
+		base = strings.ToLower(g.prefixOf(ns))
+	}
+	p := base
+	for i := 2; g.prefixNS[p] != "" || p == "s" || p == "xml" || p == "xmlns"; i++ {
+		p = fmt.Sprintf("%s%d", base, i)
+	}
+	g.nsPrefix[ns] = p
+	g.prefixNS[p] = ns
+	return p
+}
+
+// wellKnownPrefix holds the prefixes ONVIF documents use.
+var wellKnownPrefix = map[string]string{
+	"http://www.onvif.org/ver10/schema":                      "tt",
+	"http://www.onvif.org/ver10/device/wsdl":                 "tds",
+	"http://www.onvif.org/ver10/events/wsdl":                 "tev",
+	"http://www.onvif.org/ver10/media/wsdl":                  "trt",
+	"http://www.onvif.org/ver20/media/wsdl":                  "tr2",
+	"http://www.onvif.org/ver20/ptz/wsdl":                    "tptz",
+	"http://www.onvif.org/ver20/imaging/wsdl":                "timg",
+	"http://www.onvif.org/ver20/analytics/wsdl":              "tan",
+	"http://www.onvif.org/ver10/deviceIO/wsdl":               "tmd",
+	"http://www.onvif.org/ver10/recording/wsdl":              "trc",
+	"http://www.onvif.org/ver10/search/wsdl":                 "tse",
+	"http://www.onvif.org/ver10/replay/wsdl":                 "trp",
+	"http://www.onvif.org/ver10/receiver/wsdl":               "trv",
+	"http://www.onvif.org/ver10/display/wsdl":                "tls",
+	"http://www.onvif.org/ver10/accesscontrol/wsdl":          "tac",
+	"http://www.onvif.org/ver10/doorcontrol/wsdl":            "tdc",
+	"http://www.onvif.org/ver10/accessrules/wsdl":            "tar",
+	"http://www.onvif.org/ver10/credential/wsdl":             "tcr",
+	"http://www.onvif.org/ver10/schedule/wsdl":               "tsc",
+	"http://www.onvif.org/ver10/authenticationbehavior/wsdl": "tab",
+	"http://www.onvif.org/ver10/provisioning/wsdl":           "tpv",
+	"http://www.onvif.org/ver10/actionengine/wsdl":           "tae",
+	"http://www.onvif.org/ver10/appmgmt/wsdl":                "tam",
+	"http://www.onvif.org/ver10/advancedsecurity/wsdl":       "tas",
+	"http://www.onvif.org/ver10/thermal/wsdl":                "tth",
+	"http://www.onvif.org/ver10/uplink/wsdl":                 "tup",
+	"http://www.onvif.org/ver10/pacs":                        "pt",
+	"http://docs.oasis-open.org/wsn/b-2":                     "wsnt",
+	"http://docs.oasis-open.org/wsn/t-1":                     "wstop",
+	"http://docs.oasis-open.org/wsrf/bf-2":                   "wsrfbf",
+	"http://docs.oasis-open.org/wsrf/r-2":                    "wsrfr",
+	"http://www.w3.org/2005/08/addressing":                   "wsa",
+	"http://www.w3.org/2005/05/xmlmime":                      "xmime",
+	"http://www.w3.org/2004/08/xop/include":                  "xop",
+	"http://www.w3.org/2003/05/soap-envelope":                "env",
+}
+
+const xmlNS = "http://www.w3.org/XML/1998/namespace"
 
 func (g *generator) elementRef(ns, local, inPkg string) (ref, error) {
 	el := g.cat.lookupElement(ns, local)
@@ -773,12 +882,12 @@ func (g *generator) anonComplex(ct *node, inPkg, parent, field string) (ref, err
 		return ref{}, err
 	}
 	doc := joinDoc(docOf(ct), walkedNote(w))
-	frag, imps := renderStruct(name, doc, w.fields, false)
+	frag, imps := renderStruct(name, doc, finish(w), false)
 	g.file(inPkg).add(frag, imps...)
 	return ref{expr: name, structLike: true}, nil
 }
 
-func (g *generator) attributeField(a *node, inPkg string) (goField, bool, error) {
+func (g *generator) attributeField(a *node, inPkg, parent string) (goField, bool, error) {
 	if a.attr("use") == "prohibited" {
 		return goField{}, false, nil
 	}
@@ -835,14 +944,33 @@ func (g *generator) attributeField(a *node, inPkg string) (goField, bool, error)
 			return goField{}, false, err
 		}
 	}
+	expr := r.expr
+	// An optional attribute is a pointer. The pan and tilt components of
+	// a PTZ vector are one exception: the schema requires both, but a
+	// pan-only or tilt-only move omits the other, so they are pointers too.
+	if a.attr("use") != "required" || lenientAttr[parent+"@"+local] {
+		expr = "*" + expr
+	}
+	tag := tagFor(local, r.schema, true, r.structLike)
+	if a.attr("ref") != "" {
+		if ns, _, err := a.resolve(a.attr("ref")); err == nil && ns != "" {
+			tag += ",ns=" + g.prefixFor(ns)
+		}
+	}
 	return goField{
 		name: exportIdent(local),
 		xml:  local,
 		attr: true,
-		expr: r.expr,
-		tag:  tagFor(local, r.schema, true, r.structLike),
+		expr: expr,
+		tag:  tag,
 		imp:  r.imp,
 	}, true, nil
+}
+
+// lenientAttr names required attributes that are generated as pointers.
+var lenientAttr = map[string]bool{
+	"Vector2D@x": true,
+	"Vector2D@y": true,
 }
 
 func (g *generator) underlying(n *node, seen map[*node]bool) (simpleInfo, error) {

@@ -10,6 +10,7 @@ package media2
 
 import (
 	"context"
+	"encoding/xml"
 	"github.com/deepch/onvif/internal/soap"
 	"github.com/deepch/onvif/schema"
 )
@@ -17,82 +18,96 @@ import (
 // The schema allows extra elements.
 type AudioClip struct {
 	// Local element form: qualified.
-	Enabled bool `soap:"Enabled,xs:boolean"`
+	Enabled bool `soap:"Enabled,xs:boolean,ns=tr2"`
 	// Local element form: qualified.
-	Name string `soap:"Name,xs:string"`
+	Name string `soap:"Name,xs:string,ns=tr2"`
 	// Local element form: qualified. Optional.
-	AudioOutputToken []schema.ReferenceToken `soap:"AudioOutputToken,xs:string"`
+	AudioOutputToken []schema.ReferenceToken `soap:"AudioOutputToken,xs:string,ns=tr2"`
 	// Local element form: qualified.
-	Type string `soap:"Type,xs:string"`
+	Type string `soap:"Type,xs:string,ns=tr2"`
 	// Local element form: qualified.
-	RepeatCycles int `soap:"RepeatCycles,xs:int"`
+	RepeatCycles int `soap:"RepeatCycles,xs:int,ns=tr2"`
 	// Local element form: qualified. Optional.
-	RepeatInterval int `soap:"RepeatInterval,xs:int"`
+	RepeatInterval *int `soap:"RepeatInterval,xs:int,ns=tr2"`
 	// Local element form: qualified. Optional.
-	AudioOutputLevel int `soap:"AudioOutputLevel,xs:int"`
+	AudioOutputLevel *int `soap:"AudioOutputLevel,xs:int,ns=tr2"`
 	// Local element form: qualified. Optional.
-	ScheduleToken schema.ReferenceToken `soap:"ScheduleToken,xs:string"`
+	ScheduleToken *schema.ReferenceToken `soap:"ScheduleToken,xs:string,ns=tr2"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The schema allows extra elements.
 type TTSCapabilities struct {
-	MaxContentLength int                   `soap:"MaxContentLength,attr,xs:int"`
-	TTSLanguage      schema.StringAttrList `soap:"TTSLanguage,attr,xs:string"`
-	TTSVoiceType     schema.StringAttrList `soap:"TTSVoiceType,attr,xs:string"`
+	MaxContentLength *int                   `soap:"MaxContentLength,attr,xs:int"`
+	TTSLanguage      *schema.StringAttrList `soap:"TTSLanguage,attr,xs:string"`
+	TTSVoiceType     *schema.StringAttrList `soap:"TTSVoiceType,attr,xs:string"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The schema allows extra elements.
 type AudioClipCapabilities struct {
 	// Local element form: qualified. Optional.
-	TTSCapabilities          TTSCapabilities       `soap:"TTSCapabilities"`
-	MaxAudioClipLimit        int                   `soap:"MaxAudioClipLimit,attr,xs:int"`
-	MaxAudioClipSize         float64               `soap:"MaxAudioClipSize,attr,xs:float"`
-	SupportedAudioClipFormat schema.StringAttrList `soap:"SupportedAudioClipFormat,attr,xs:string"`
+	TTSCapabilities          *TTSCapabilities       `soap:"TTSCapabilities,ns=tr2"`
+	MaxAudioClipLimit        *int                   `soap:"MaxAudioClipLimit,attr,xs:int"`
+	MaxAudioClipSize         *float64               `soap:"MaxAudioClipSize,attr,xs:float"`
+	SupportedAudioClipFormat *schema.StringAttrList `soap:"SupportedAudioClipFormat,attr,xs:string"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The schema allows extra elements.
 type ProfileCapabilities struct {
-	MaximumNumberOfProfiles int                   `soap:"MaximumNumberOfProfiles,attr,xs:int"`
-	ConfigurationsSupported schema.StringAttrList `soap:"ConfigurationsSupported,attr,xs:string"`
+	MaximumNumberOfProfiles *int                   `soap:"MaximumNumberOfProfiles,attr,xs:int"`
+	ConfigurationsSupported *schema.StringAttrList `soap:"ConfigurationsSupported,attr,xs:string"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The schema allows extra elements.
 type StreamingCapabilities struct {
-	RTSPStreaming       bool   `soap:"RTSPStreaming,attr,xs:boolean"`
-	RTPMulticast        bool   `soap:"RTPMulticast,attr,xs:boolean"`
-	RTP_RTSP_TCP        bool   `soap:"RTP_RTSP_TCP,attr,xs:boolean"`
-	NonAggregateControl bool   `soap:"NonAggregateControl,attr,xs:boolean"`
-	RTSPWebSocketUri    string `soap:"RTSPWebSocketUri,attr,xs:anyURI"`
-	AutoStartMulticast  bool   `soap:"AutoStartMulticast,attr,xs:boolean"`
-	SecureRTSPStreaming bool   `soap:"SecureRTSPStreaming,attr,xs:boolean"`
+	RTSPStreaming       *bool   `soap:"RTSPStreaming,attr,xs:boolean"`
+	RTPMulticast        *bool   `soap:"RTPMulticast,attr,xs:boolean"`
+	RTP_RTSP_TCP        *bool   `soap:"RTP_RTSP_TCP,attr,xs:boolean"`
+	NonAggregateControl *bool   `soap:"NonAggregateControl,attr,xs:boolean"`
+	RTSPWebSocketUri    *string `soap:"RTSPWebSocketUri,attr,xs:anyURI"`
+	AutoStartMulticast  *bool   `soap:"AutoStartMulticast,attr,xs:boolean"`
+	SecureRTSPStreaming *bool   `soap:"SecureRTSPStreaming,attr,xs:boolean"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The schema allows extra elements.
 type MulticastAudioDecoderCapabilities struct {
-	MulticastAudioDecoder bool `soap:"MulticastAudioDecoder,attr,xs:boolean"`
-	SRTP                  bool `soap:"SRTP,attr,xs:boolean"`
-	IPv6                  bool `soap:"IPv6,attr,xs:boolean"`
+	MulticastAudioDecoder *bool `soap:"MulticastAudioDecoder,attr,xs:boolean"`
+	SRTP                  *bool `soap:"SRTP,attr,xs:boolean"`
+	IPv6                  *bool `soap:"IPv6,attr,xs:boolean"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The schema allows extra elements.
 type Capabilities2 struct {
 	// Local element form: qualified.
-	ProfileCapabilities ProfileCapabilities `soap:"ProfileCapabilities"`
+	ProfileCapabilities ProfileCapabilities `soap:"ProfileCapabilities,ns=tr2"`
 	// Local element form: qualified.
-	StreamingCapabilities StreamingCapabilities `soap:"StreamingCapabilities"`
+	StreamingCapabilities StreamingCapabilities `soap:"StreamingCapabilities,ns=tr2"`
 	// Local element form: qualified. Optional.
-	AudioClipCapabilities AudioClipCapabilities `soap:"AudioClipCapabilities"`
+	AudioClipCapabilities *AudioClipCapabilities `soap:"AudioClipCapabilities,ns=tr2"`
 	// Local element form: qualified. Optional.
-	MulticastAudioDecoderCapabilities MulticastAudioDecoderCapabilities `soap:"MulticastAudioDecoderCapabilities"`
-	SnapshotUri                       bool                              `soap:"SnapshotUri,attr,xs:boolean"`
-	Rotation                          bool                              `soap:"Rotation,attr,xs:boolean"`
-	VideoSourceMode                   bool                              `soap:"VideoSourceMode,attr,xs:boolean"`
-	OSD                               bool                              `soap:"OSD,attr,xs:boolean"`
-	TemporaryOSDText                  bool                              `soap:"TemporaryOSDText,attr,xs:boolean"`
-	Mask                              bool                              `soap:"Mask,attr,xs:boolean"`
-	SourceMask                        bool                              `soap:"SourceMask,attr,xs:boolean"`
-	WebRTC                            int                               `soap:"WebRTC,attr,xs:int"`
-	WebRTC_Codecs                     schema.StringList                 `soap:"WebRTC_codecs,attr,xs:string"`
+	MulticastAudioDecoderCapabilities *MulticastAudioDecoderCapabilities `soap:"MulticastAudioDecoderCapabilities,ns=tr2"`
+	SnapshotUri                       *bool                              `soap:"SnapshotUri,attr,xs:boolean"`
+	Rotation                          *bool                              `soap:"Rotation,attr,xs:boolean"`
+	VideoSourceMode                   *bool                              `soap:"VideoSourceMode,attr,xs:boolean"`
+	OSD                               *bool                              `soap:"OSD,attr,xs:boolean"`
+	TemporaryOSDText                  *bool                              `soap:"TemporaryOSDText,attr,xs:boolean"`
+	Mask                              *bool                              `soap:"Mask,attr,xs:boolean"`
+	SourceMask                        *bool                              `soap:"SourceMask,attr,xs:boolean"`
+	WebRTC                            *int                               `soap:"WebRTC,attr,xs:int"`
+	WebRTC_Codecs                     *schema.StringList                 `soap:"WebRTC_codecs,attr,xs:string"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // Restricts xs:string. Values: All, VideoSource, VideoEncoder, AudioSource, AudioEncoder, AudioOutput, AudioDecoder, Metadata, Analytics, PTZ, Receiver.
@@ -100,104 +115,116 @@ type ConfigurationEnumeration string
 
 type ConfigurationRef struct {
 	// Local element form: qualified.
-	Type string `soap:"Type,xs:string"`
+	Type string `soap:"Type,xs:string,ns=tr2"`
 	// Local element form: qualified. Optional.
-	Token schema.ReferenceToken `soap:"Token,xs:string"`
+	Token *schema.ReferenceToken `soap:"Token,xs:string,ns=tr2"`
 }
 
 // The schema allows extra elements.
 type ReceiverConfiguration struct {
 	// Local element form: qualified.
-	Mode schema.ReceiverMode `soap:"Mode,xs:string"`
+	Mode schema.ReceiverMode `soap:"Mode,xs:string,ns=tt"`
 	// Local element form: qualified.
-	MediaUri string `soap:"MediaUri,xs:anyURI"`
+	MediaUri string `soap:"MediaUri,xs:anyURI,ns=tt"`
 	// Local element form: qualified.
-	StreamSetup schema.StreamSetup    `soap:"StreamSetup"`
-	Token       schema.ReferenceToken `soap:"token,attr,xs:string"`
+	StreamSetup schema.StreamSetup     `soap:"StreamSetup,ns=tt"`
+	Token       *schema.ReferenceToken `soap:"token,attr,xs:string"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // A set of media configurations. The schema allows extra elements.
 type ConfigurationSet struct {
 	// Local element form: qualified. Optional.
-	VideoSource schema.VideoSourceConfiguration `soap:"VideoSource"`
+	VideoSource *schema.VideoSourceConfiguration `soap:"VideoSource,ns=tr2"`
 	// Local element form: qualified. Optional.
-	AudioSource schema.AudioSourceConfiguration `soap:"AudioSource"`
+	AudioSource *schema.AudioSourceConfiguration `soap:"AudioSource,ns=tr2"`
 	// Local element form: qualified. Optional.
-	VideoEncoder schema.VideoEncoder2Configuration `soap:"VideoEncoder"`
+	VideoEncoder *schema.VideoEncoder2Configuration `soap:"VideoEncoder,ns=tr2"`
 	// Local element form: qualified. Optional.
-	AudioEncoder schema.AudioEncoder2Configuration `soap:"AudioEncoder"`
+	AudioEncoder *schema.AudioEncoder2Configuration `soap:"AudioEncoder,ns=tr2"`
 	// Local element form: qualified. Optional.
-	Analytics schema.VideoAnalyticsConfiguration `soap:"Analytics"`
+	Analytics *schema.VideoAnalyticsConfiguration `soap:"Analytics,ns=tr2"`
 	// Local element form: qualified. Optional.
-	PTZ schema.PTZConfiguration `soap:"PTZ"`
+	PTZ *schema.PTZConfiguration `soap:"PTZ,ns=tr2"`
 	// Local element form: qualified. Optional.
-	Metadata schema.MetadataConfiguration `soap:"Metadata"`
+	Metadata *schema.MetadataConfiguration `soap:"Metadata,ns=tr2"`
 	// Local element form: qualified. Optional.
-	AudioOutput schema.AudioOutputConfiguration `soap:"AudioOutput"`
+	AudioOutput *schema.AudioOutputConfiguration `soap:"AudioOutput,ns=tr2"`
 	// Local element form: qualified. Optional.
-	AudioDecoder schema.AudioDecoderConfiguration `soap:"AudioDecoder"`
+	AudioDecoder *schema.AudioDecoderConfiguration `soap:"AudioDecoder,ns=tr2"`
 	// Local element form: qualified. Optional.
-	Receiver ReceiverConfiguration `soap:"Receiver"`
+	Receiver *ReceiverConfiguration `soap:"Receiver,ns=tr2"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The schema allows extra elements.
 type EncoderInstance struct {
 	// Local element form: qualified.
-	Encoding string `soap:"Encoding,xs:string"`
+	Encoding string `soap:"Encoding,xs:string,ns=tr2"`
 	// Local element form: qualified.
-	Number int `soap:"Number,xs:int"`
+	Number int `soap:"Number,xs:int,ns=tr2"`
 }
 
 // The schema allows extra elements.
 type EncoderInstanceInfo struct {
 	// Local element form: qualified. Optional.
-	Codec []EncoderInstance `soap:"Codec"`
+	Codec []EncoderInstance `soap:"Codec,ns=tr2"`
 	// Local element form: qualified.
-	Total int `soap:"Total,xs:int"`
+	Total int `soap:"Total,xs:int,ns=tr2"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The schema allows extra elements.
 type GetAudioClipsResponseItem struct {
 	// Local element form: qualified.
-	Token schema.ReferenceToken `soap:"Token,xs:string"`
+	Token schema.ReferenceToken `soap:"Token,xs:string,ns=tr2"`
 	// Local element form: qualified.
-	Configuration AudioClip `soap:"Configuration"`
+	Configuration AudioClip `soap:"Configuration,ns=tr2"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 type GetConfiguration struct {
 	// Local element form: qualified. Optional.
-	ConfigurationToken schema.ReferenceToken `soap:"ConfigurationToken,xs:string"`
+	ConfigurationToken *schema.ReferenceToken `soap:"ConfigurationToken,xs:string,ns=tr2"`
 	// Local element form: qualified. Optional.
-	ProfileToken schema.ReferenceToken `soap:"ProfileToken,xs:string"`
+	ProfileToken *schema.ReferenceToken `soap:"ProfileToken,xs:string,ns=tr2"`
 }
 
 // The schema allows extra elements.
 type Mask struct {
 	// Local element form: qualified.
-	ConfigurationToken schema.ReferenceToken `soap:"ConfigurationToken,xs:string"`
+	ConfigurationToken schema.ReferenceToken `soap:"ConfigurationToken,xs:string,ns=tr2"`
 	// Local element form: qualified.
-	Polygon schema.Polygon `soap:"Polygon"`
+	Polygon schema.Polygon `soap:"Polygon,ns=tr2"`
 	// Local element form: qualified.
-	Type string `soap:"Type,xs:string"`
+	Type string `soap:"Type,xs:string,ns=tr2"`
 	// Local element form: qualified. Optional.
-	Color schema.Color `soap:"Color"`
+	Color *schema.Color `soap:"Color,ns=tr2"`
 	// Local element form: qualified.
-	Enabled bool                  `soap:"Enabled,xs:boolean"`
-	Token   schema.ReferenceToken `soap:"token,attr,xs:string"`
+	Enabled bool                   `soap:"Enabled,xs:boolean,ns=tr2"`
+	Token   *schema.ReferenceToken `soap:"token,attr,xs:string"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The schema allows extra elements.
 type MaskOptions struct {
 	// Local element form: qualified.
-	MaxMasks int `soap:"MaxMasks,xs:int"`
+	MaxMasks int `soap:"MaxMasks,xs:int,ns=tr2"`
 	// Local element form: qualified.
-	MaxPoints int `soap:"MaxPoints,xs:int"`
+	MaxPoints int `soap:"MaxPoints,xs:int,ns=tr2"`
 	// Local element form: qualified.
-	Types []string `soap:"Types,xs:string"`
+	Types []string `soap:"Types,xs:string,ns=tr2"`
 	// Local element form: qualified.
-	Color           schema.ColorOptions `soap:"Color"`
-	RectangleOnly   bool                `soap:"RectangleOnly,attr,xs:boolean"`
-	SingleColorOnly bool                `soap:"SingleColorOnly,attr,xs:boolean"`
+	Color           schema.ColorOptions `soap:"Color,ns=tr2"`
+	RectangleOnly   *bool               `soap:"RectangleOnly,attr,xs:boolean"`
+	SingleColorOnly *bool               `soap:"SingleColorOnly,attr,xs:boolean"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // Restricts xs:string. Values: Color, Pixelated, Blurred.
@@ -206,25 +233,27 @@ type MaskType string
 // A media profile consists of a set of media configurations. The schema allows extra elements.
 type MediaProfile struct {
 	// Local element form: qualified.
-	Name schema.Name `soap:"Name,xs:string"`
+	Name schema.Name `soap:"Name,xs:string,ns=tr2"`
 	// Local element form: qualified. Optional.
-	Configurations ConfigurationSet      `soap:"Configurations"`
+	Configurations *ConfigurationSet     `soap:"Configurations,ns=tr2"`
 	Token          schema.ReferenceToken `soap:"token,attr,xs:string"`
-	Fixed          bool                  `soap:"fixed,attr,xs:boolean"`
+	Fixed          *bool                 `soap:"fixed,attr,xs:boolean"`
 }
 
 // The schema allows extra elements.
 type PlayingAudioClips struct {
 	// Local element form: qualified.
-	Token schema.ReferenceToken `soap:"Token,xs:string"`
+	Token schema.ReferenceToken `soap:"Token,xs:string,ns=tr2"`
 	// Local element form: qualified.
-	Name string `soap:"Name,xs:string"`
+	Name string `soap:"Name,xs:string,ns=tr2"`
 	// Local element form: qualified.
-	AudioOutputToken []schema.ReferenceToken `soap:"AudioOutputToken,xs:string"`
+	AudioOutputToken []schema.ReferenceToken `soap:"AudioOutputToken,xs:string,ns=tr2"`
 	// Local element form: qualified.
-	AudioOutputLevel int `soap:"AudioOutputLevel,xs:int"`
+	AudioOutputLevel int `soap:"AudioOutputLevel,xs:int,ns=tr2"`
 	// Local element form: qualified.
-	RepeatsLeft int `soap:"RepeatsLeft,xs:int"`
+	RepeatsLeft int `soap:"RepeatsLeft,xs:int,ns=tr2"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 type SetConfigurationResponse struct {
@@ -232,7 +261,7 @@ type SetConfigurationResponse struct {
 
 type StartStopMulticastStreaming struct {
 	// Local element form: qualified.
-	ProfileToken schema.ReferenceToken `soap:"ProfileToken,xs:string"`
+	ProfileToken schema.ReferenceToken `soap:"ProfileToken,xs:string,ns=tr2"`
 }
 
 // Restricts xs:string. Values: audio/vnd.wave;codec=1, audio/vnd.wave;codec=7, audio/mpeg, audio/ogg;codecs=opus, audio/ogg;codecs=vorbis, audio/ogg;codecs=flac, audio/ogg;codecs=speex.
@@ -241,11 +270,13 @@ type SupportedAudioClipFormat string
 // The schema allows extra elements.
 type TTSAudio struct {
 	// Local element form: qualified.
-	Content string `soap:"Content,xs:string"`
+	Content string `soap:"Content,xs:string,ns=tr2"`
 	// Local element form: qualified.
-	Language string `soap:"Language,xs:string"`
+	Language string `soap:"Language,xs:string,ns=tr2"`
 	// Local element form: qualified.
-	VoiceType string `soap:"VoiceType,xs:string"`
+	VoiceType string `soap:"VoiceType,xs:string,ns=tr2"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // Restricts xs:string. Values: male, female.
@@ -257,62 +288,66 @@ type TransportProtocol string
 // The schema allows extra elements.
 type VideoSourceMode struct {
 	// Local element form: qualified.
-	MaxFramerate float64 `soap:"MaxFramerate,xs:float"`
+	MaxFramerate float64 `soap:"MaxFramerate,xs:float,ns=tr2"`
 	// Local element form: qualified.
-	MaxResolution schema.VideoResolution `soap:"MaxResolution"`
+	MaxResolution schema.VideoResolution `soap:"MaxResolution,ns=tr2"`
 	// Local element form: qualified.
-	Encodings schema.StringList `soap:"Encodings,xs:string"`
+	Encodings schema.StringList `soap:"Encodings,xs:string,ns=tr2"`
 	// Local element form: qualified.
-	Reboot bool `soap:"Reboot,xs:boolean"`
+	Reboot bool `soap:"Reboot,xs:boolean,ns=tr2"`
 	// Local element form: qualified. Optional.
-	Description schema.Description    `soap:"Description,xs:string"`
+	Description *schema.Description   `soap:"Description,xs:string,ns=tr2"`
 	Token       schema.ReferenceToken `soap:"token,attr,xs:string"`
-	Enabled     bool                  `soap:"Enabled,attr,xs:boolean"`
+	Enabled     *bool                 `soap:"Enabled,attr,xs:boolean"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The schema allows extra elements.
 type WebRTCConfiguration struct {
 	// Local element form: qualified.
-	SignalingServer string `soap:"SignalingServer,xs:anyURI"`
+	SignalingServer string `soap:"SignalingServer,xs:anyURI,ns=tr2"`
 	// Local element form: qualified. Optional.
-	CertPathValidationPolicyID string `soap:"CertPathValidationPolicyID,xs:string"`
+	CertPathValidationPolicyID *string `soap:"CertPathValidationPolicyID,xs:string,ns=tr2"`
 	// Local element form: qualified.
-	AuthorizationServer schema.ReferenceToken `soap:"AuthorizationServer,xs:string"`
+	AuthorizationServer schema.ReferenceToken `soap:"AuthorizationServer,xs:string,ns=tr2"`
 	// Local element form: qualified.
-	DefaultProfile schema.ReferenceToken `soap:"DefaultProfile,xs:string"`
+	DefaultProfile schema.ReferenceToken `soap:"DefaultProfile,xs:string,ns=tr2"`
 	// Local element form: qualified.
-	Enabled bool `soap:"Enabled,xs:boolean"`
+	Enabled bool `soap:"Enabled,xs:boolean,ns=tr2"`
 	// Local element form: qualified. Optional.
-	Connected bool `soap:"Connected,xs:boolean"`
+	Connected *bool `soap:"Connected,xs:boolean,ns=tr2"`
 	// Local element form: qualified. Optional.
-	Error string `soap:"Error,xs:string"`
+	Error *string `soap:"Error,xs:string,ns=tr2"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 type AddAudioClipRequest struct {
 	// Local element form: qualified. Optional.
-	Token schema.ReferenceToken `soap:"Token,xs:string"`
+	Token *schema.ReferenceToken `soap:"Token,xs:string,ns=tr2"`
 	// Local element form: qualified.
-	Configuration AudioClip `soap:"Configuration"`
+	Configuration AudioClip `soap:"Configuration,ns=tr2"`
 }
 
 // Response value.
 type AddAudioClipResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	Token schema.ReferenceToken `soap:"Token,xs:string"`
+	Token schema.ReferenceToken `soap:"Token,xs:string,ns=tr2"`
 	// Local element form: qualified.
-	UploadUri string `soap:"UploadUri,xs:anyURI"`
+	UploadUri string `soap:"UploadUri,xs:anyURI,ns=tr2"`
 	// Local element form: qualified.
-	ExpiryTime string `soap:"ExpiryTime,xs:dateTime"`
+	ExpiryTime string `soap:"ExpiryTime,xs:dateTime,ns=tr2"`
 }
 
 type AddConfigurationRequest struct {
 	// Local element form: qualified.
-	ProfileToken schema.ReferenceToken `soap:"ProfileToken,xs:string"`
+	ProfileToken schema.ReferenceToken `soap:"ProfileToken,xs:string,ns=tr2"`
 	// Local element form: qualified. Optional.
-	Name schema.Name `soap:"Name,xs:string"`
+	Name *schema.Name `soap:"Name,xs:string,ns=tr2"`
 	// Local element form: qualified. Optional.
-	Configuration []ConfigurationRef `soap:"Configuration"`
+	Configuration []ConfigurationRef `soap:"Configuration,ns=tr2"`
 }
 
 // Response value.
@@ -322,61 +357,61 @@ type AddConfigurationResponse struct {
 
 type AddTTSAudioClipRequest struct {
 	// Local element form: qualified. Optional.
-	Token schema.ReferenceToken `soap:"Token,xs:string"`
+	Token *schema.ReferenceToken `soap:"Token,xs:string,ns=tr2"`
 	// Local element form: qualified.
-	Configuration AudioClip `soap:"Configuration"`
+	Configuration AudioClip `soap:"Configuration,ns=tr2"`
 	// Local element form: qualified.
-	TTSConfiguration TTSAudio `soap:"TTSConfiguration"`
+	TTSConfiguration TTSAudio `soap:"TTSConfiguration,ns=tr2"`
 }
 
 // Response value.
 type AddTTSAudioClipResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	Token schema.ReferenceToken `soap:"Token,xs:string"`
+	Token schema.ReferenceToken `soap:"Token,xs:string,ns=tr2"`
 }
 
 type CreateMaskRequest struct {
 	// Local element form: qualified.
-	Mask Mask `soap:"Mask"`
+	Mask Mask `soap:"Mask,ns=tr2"`
 }
 
 // Response value.
 type CreateMaskResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	Token schema.ReferenceToken `soap:"Token,xs:string"`
+	Token schema.ReferenceToken `soap:"Token,xs:string,ns=tr2"`
 }
 
 type CreateOSDRequest struct {
 	// Local element form: qualified.
-	OSD schema.OSDConfiguration `soap:"OSD"`
+	OSD schema.OSDConfiguration `soap:"OSD,ns=tr2"`
 }
 
 // Response value.
 type CreateOSDResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	OSDToken schema.ReferenceToken `soap:"OSDToken,xs:string"`
+	OSDToken schema.ReferenceToken `soap:"OSDToken,xs:string,ns=tr2"`
 }
 
 type CreateProfileRequest struct {
 	// Local element form: qualified.
-	Name schema.Name `soap:"Name,xs:string"`
+	Name schema.Name `soap:"Name,xs:string,ns=tr2"`
 	// Local element form: qualified. Optional.
-	Configuration []ConfigurationRef `soap:"Configuration"`
+	Configuration []ConfigurationRef `soap:"Configuration,ns=tr2"`
 }
 
 // Response value.
 type CreateProfileResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	Token schema.ReferenceToken `soap:"Token,xs:string"`
+	Token schema.ReferenceToken `soap:"Token,xs:string,ns=tr2"`
 }
 
 type DeleteAudioClipRequest struct {
 	// Local element form: qualified.
-	Token schema.ReferenceToken `soap:"Token,xs:string"`
+	Token schema.ReferenceToken `soap:"Token,xs:string,ns=tr2"`
 }
 
 // Response value.
@@ -386,17 +421,17 @@ type DeleteAudioClipResponse struct {
 
 type DeleteMaskRequest struct {
 	// Local element form: qualified.
-	Token schema.ReferenceToken `soap:"Token,xs:string"`
+	Token schema.ReferenceToken `soap:"Token,xs:string,ns=tr2"`
 }
 
 type DeleteOSDRequest struct {
 	// Local element form: qualified.
-	OSDToken schema.ReferenceToken `soap:"OSDToken,xs:string"`
+	OSDToken schema.ReferenceToken `soap:"OSDToken,xs:string,ns=tr2"`
 }
 
 type DeleteProfileRequest struct {
 	// Local element form: qualified.
-	Token schema.ReferenceToken `soap:"Token,xs:string"`
+	Token schema.ReferenceToken `soap:"Token,xs:string,ns=tr2"`
 }
 
 // Response value.
@@ -408,165 +443,165 @@ type DeleteProfileResponse struct {
 type GetAnalyticsConfigurationsResponse struct {
 	soap.Issues
 	// Local element form: qualified. Optional.
-	Configurations []schema.VideoAnalyticsConfiguration `soap:"Configurations"`
+	Configurations []schema.VideoAnalyticsConfiguration `soap:"Configurations,ns=tr2"`
 }
 
 type GetAudioClipsRequest struct {
 	// Local element form: qualified. Optional.
-	Token schema.ReferenceToken `soap:"Token,xs:string"`
+	Token *schema.ReferenceToken `soap:"Token,xs:string,ns=tr2"`
 }
 
 // Response value.
 type GetAudioClipsResponse struct {
 	soap.Issues
 	// Local element form: qualified. Optional.
-	AudioClipItem []GetAudioClipsResponseItem `soap:"AudioClipItem"`
+	AudioClipItem []GetAudioClipsResponseItem `soap:"AudioClipItem,ns=tr2"`
 }
 
 // Response value.
 type GetAudioDecoderConfigurationOptionsResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	Options []schema.AudioEncoder2ConfigurationOptions `soap:"Options"`
+	Options []schema.AudioEncoder2ConfigurationOptions `soap:"Options,ns=tr2"`
 }
 
 // Response value.
 type GetAudioDecoderConfigurationsResponse struct {
 	soap.Issues
 	// Local element form: qualified. Optional.
-	Configurations []schema.AudioDecoderConfiguration `soap:"Configurations"`
+	Configurations []schema.AudioDecoderConfiguration `soap:"Configurations,ns=tr2"`
 }
 
 // Response value.
 type GetAudioEncoderConfigurationOptionsResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	Options []schema.AudioEncoder2ConfigurationOptions `soap:"Options"`
+	Options []schema.AudioEncoder2ConfigurationOptions `soap:"Options,ns=tr2"`
 }
 
 // Response value.
 type GetAudioEncoderConfigurationsResponse struct {
 	soap.Issues
 	// Local element form: qualified. Optional.
-	Configurations []schema.AudioEncoder2Configuration `soap:"Configurations"`
+	Configurations []schema.AudioEncoder2Configuration `soap:"Configurations,ns=tr2"`
 }
 
 // Response value.
 type GetAudioOutputConfigurationOptionsResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	Options schema.AudioOutputConfigurationOptions `soap:"Options"`
+	Options schema.AudioOutputConfigurationOptions `soap:"Options,ns=tr2"`
 }
 
 // Response value.
 type GetAudioOutputConfigurationsResponse struct {
 	soap.Issues
 	// Local element form: qualified. Optional.
-	Configurations []schema.AudioOutputConfiguration `soap:"Configurations"`
+	Configurations []schema.AudioOutputConfiguration `soap:"Configurations,ns=tr2"`
 }
 
 // Response value.
 type GetAudioSourceConfigurationOptionsResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	Options schema.AudioSourceConfigurationOptions `soap:"Options"`
+	Options schema.AudioSourceConfigurationOptions `soap:"Options,ns=tr2"`
 }
 
 // Response value.
 type GetAudioSourceConfigurationsResponse struct {
 	soap.Issues
 	// Local element form: qualified. Optional.
-	Configurations []schema.AudioSourceConfiguration `soap:"Configurations"`
+	Configurations []schema.AudioSourceConfiguration `soap:"Configurations,ns=tr2"`
 }
 
 type GetMaskOptionsRequest struct {
 	// Local element form: qualified.
-	ConfigurationToken schema.ReferenceToken `soap:"ConfigurationToken,xs:string"`
+	ConfigurationToken schema.ReferenceToken `soap:"ConfigurationToken,xs:string,ns=tr2"`
 }
 
 // Response value.
 type GetMaskOptionsResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	Options MaskOptions `soap:"Options"`
+	Options MaskOptions `soap:"Options,ns=tr2"`
 }
 
 type GetMasksRequest struct {
 	// Local element form: qualified. Optional.
-	Token schema.ReferenceToken `soap:"Token,xs:string"`
+	Token *schema.ReferenceToken `soap:"Token,xs:string,ns=tr2"`
 	// Local element form: qualified. Optional.
-	ConfigurationToken schema.ReferenceToken `soap:"ConfigurationToken,xs:string"`
+	ConfigurationToken *schema.ReferenceToken `soap:"ConfigurationToken,xs:string,ns=tr2"`
 }
 
 // Response value.
 type GetMasksResponse struct {
 	soap.Issues
 	// Local element form: qualified. Optional.
-	Masks []Mask `soap:"Masks"`
+	Masks []Mask `soap:"Masks,ns=tr2"`
 }
 
 // Response value.
 type GetMetadataConfigurationOptionsResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	Options schema.MetadataConfigurationOptions `soap:"Options"`
+	Options schema.MetadataConfigurationOptions `soap:"Options,ns=tr2"`
 }
 
 // Response value.
 type GetMetadataConfigurationsResponse struct {
 	soap.Issues
 	// Local element form: qualified. Optional.
-	Configurations []schema.MetadataConfiguration `soap:"Configurations"`
+	Configurations []schema.MetadataConfiguration `soap:"Configurations,ns=tr2"`
 }
 
 type GetMulticastAudioDecoderConfigurationOptionsRequest struct {
 	// Local element form: qualified. Optional.
-	ConfigurationToken schema.ReferenceToken `soap:"ConfigurationToken,xs:string"`
+	ConfigurationToken *schema.ReferenceToken `soap:"ConfigurationToken,xs:string,ns=tr2"`
 }
 
 // Response value.
 type GetMulticastAudioDecoderConfigurationOptionsResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	Options []schema.MulticastAudioDecoderConfigurationOptions `soap:"Options"`
+	Options []schema.MulticastAudioDecoderConfigurationOptions `soap:"Options,ns=tr2"`
 }
 
 type GetMulticastAudioDecoderConfigurationsRequest struct {
 	// Local element form: qualified. Optional.
-	ConfigurationToken schema.ReferenceToken `soap:"ConfigurationToken,xs:string"`
+	ConfigurationToken *schema.ReferenceToken `soap:"ConfigurationToken,xs:string,ns=tr2"`
 }
 
 // Response value.
 type GetMulticastAudioDecoderConfigurationsResponse struct {
 	soap.Issues
 	// Local element form: qualified. Optional.
-	Configurations []schema.MulticastAudioDecoderConfiguration `soap:"Configurations"`
+	Configurations []schema.MulticastAudioDecoderConfiguration `soap:"Configurations,ns=tr2"`
 }
 
 type GetOSDOptionsRequest struct {
 	// Local element form: qualified.
-	ConfigurationToken schema.ReferenceToken `soap:"ConfigurationToken,xs:string"`
+	ConfigurationToken schema.ReferenceToken `soap:"ConfigurationToken,xs:string,ns=tr2"`
 }
 
 // Response value.
 type GetOSDOptionsResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	OSDOptions schema.OSDConfigurationOptions `soap:"OSDOptions"`
+	OSDOptions schema.OSDConfigurationOptions `soap:"OSDOptions,ns=tr2"`
 }
 
 type GetOSDsRequest struct {
 	// Local element form: qualified. Optional.
-	OSDToken schema.ReferenceToken `soap:"OSDToken,xs:string"`
+	OSDToken *schema.ReferenceToken `soap:"OSDToken,xs:string,ns=tr2"`
 	// Local element form: qualified. Optional.
-	ConfigurationToken schema.ReferenceToken `soap:"ConfigurationToken,xs:string"`
+	ConfigurationToken *schema.ReferenceToken `soap:"ConfigurationToken,xs:string,ns=tr2"`
 }
 
 // Response value.
 type GetOSDsResponse struct {
 	soap.Issues
 	// Local element form: qualified. Optional.
-	OSDs []schema.OSDConfiguration `soap:"OSDs"`
+	OSDs []schema.OSDConfiguration `soap:"OSDs,ns=tr2"`
 }
 
 type GetPlayingAudioClipsRequest struct {
@@ -576,21 +611,21 @@ type GetPlayingAudioClipsRequest struct {
 type GetPlayingAudioClipsResponse struct {
 	soap.Issues
 	// Local element form: qualified. Optional.
-	PlayingAudioClips []PlayingAudioClips `soap:"PlayingAudioClips"`
+	PlayingAudioClips []PlayingAudioClips `soap:"PlayingAudioClips,ns=tr2"`
 }
 
 type GetProfilesRequest struct {
 	// Local element form: qualified. Optional.
-	Token schema.ReferenceToken `soap:"Token,xs:string"`
+	Token *schema.ReferenceToken `soap:"Token,xs:string,ns=tr2"`
 	// Local element form: qualified. Optional.
-	Type []string `soap:"Type,xs:string"`
+	Type []string `soap:"Type,xs:string,ns=tr2"`
 }
 
 // Response value.
 type GetProfilesResponse struct {
 	soap.Issues
 	// Local element form: qualified. Optional.
-	Profiles []MediaProfile `soap:"Profiles"`
+	Profiles []MediaProfile `soap:"Profiles,ns=tr2"`
 }
 
 type GetServiceCapabilitiesRequest struct {
@@ -600,85 +635,85 @@ type GetServiceCapabilitiesRequest struct {
 type GetServiceCapabilitiesResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	Capabilities Capabilities2 `soap:"Capabilities"`
+	Capabilities Capabilities2 `soap:"Capabilities,ns=tr2"`
 }
 
 type GetSnapshotUriRequest struct {
 	// Local element form: qualified.
-	ProfileToken schema.ReferenceToken `soap:"ProfileToken,xs:string"`
+	ProfileToken schema.ReferenceToken `soap:"ProfileToken,xs:string,ns=tr2"`
 }
 
 // Response value.
 type GetSnapshotUriResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	Uri string `soap:"Uri,xs:anyURI"`
+	Uri string `soap:"Uri,xs:anyURI,ns=tr2"`
 }
 
 type GetStreamUriRequest struct {
 	// Local element form: qualified.
-	Protocol string `soap:"Protocol,xs:string"`
+	Protocol string `soap:"Protocol,xs:string,ns=tr2"`
 	// Local element form: qualified.
-	ProfileToken schema.ReferenceToken `soap:"ProfileToken,xs:string"`
+	ProfileToken schema.ReferenceToken `soap:"ProfileToken,xs:string,ns=tr2"`
 }
 
 // Response value.
 type GetStreamUriResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	Uri string `soap:"Uri,xs:anyURI"`
+	Uri string `soap:"Uri,xs:anyURI,ns=tr2"`
 }
 
 // Response value.
 type GetVideoEncoderConfigurationOptionsResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	Options []schema.VideoEncoder2ConfigurationOptions `soap:"Options"`
+	Options []schema.VideoEncoder2ConfigurationOptions `soap:"Options,ns=tr2"`
 }
 
 // Response value.
 type GetVideoEncoderConfigurationsResponse struct {
 	soap.Issues
 	// Local element form: qualified. Optional.
-	Configurations []schema.VideoEncoder2Configuration `soap:"Configurations"`
+	Configurations []schema.VideoEncoder2Configuration `soap:"Configurations,ns=tr2"`
 }
 
 type GetVideoEncoderInstancesRequest struct {
 	// Local element form: qualified.
-	ConfigurationToken schema.ReferenceToken `soap:"ConfigurationToken,xs:string"`
+	ConfigurationToken schema.ReferenceToken `soap:"ConfigurationToken,xs:string,ns=tr2"`
 }
 
 // Response value.
 type GetVideoEncoderInstancesResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	Info EncoderInstanceInfo `soap:"Info"`
+	Info EncoderInstanceInfo `soap:"Info,ns=tr2"`
 }
 
 // Response value.
 type GetVideoSourceConfigurationOptionsResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	Options schema.VideoSourceConfigurationOptions `soap:"Options"`
+	Options schema.VideoSourceConfigurationOptions `soap:"Options,ns=tr2"`
 }
 
 // Response value.
 type GetVideoSourceConfigurationsResponse struct {
 	soap.Issues
 	// Local element form: qualified. Optional.
-	Configurations []schema.VideoSourceConfiguration `soap:"Configurations"`
+	Configurations []schema.VideoSourceConfiguration `soap:"Configurations,ns=tr2"`
 }
 
 type GetVideoSourceModesRequest struct {
 	// Local element form: qualified.
-	VideoSourceToken schema.ReferenceToken `soap:"VideoSourceToken,xs:string"`
+	VideoSourceToken schema.ReferenceToken `soap:"VideoSourceToken,xs:string,ns=tr2"`
 }
 
 // Response value.
 type GetVideoSourceModesResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	VideoSourceModes []VideoSourceMode `soap:"VideoSourceModes"`
+	VideoSourceModes []VideoSourceMode `soap:"VideoSourceModes,ns=tr2"`
 }
 
 type GetWebRTCConfigurationsRequest struct {
@@ -688,18 +723,18 @@ type GetWebRTCConfigurationsRequest struct {
 type GetWebRTCConfigurationsResponse struct {
 	soap.Issues
 	// Local element form: qualified. Optional.
-	WebRTCConfiguration []WebRTCConfiguration `soap:"WebRTCConfiguration"`
+	WebRTCConfiguration []WebRTCConfiguration `soap:"WebRTCConfiguration,ns=tr2"`
 }
 
 type PlayAudioClipRequest struct {
 	// Local element form: qualified.
-	Token schema.ReferenceToken `soap:"Token,xs:string"`
+	Token schema.ReferenceToken `soap:"Token,xs:string,ns=tr2"`
 	// Local element form: qualified. Optional.
-	AudioOutputToken []schema.ReferenceToken `soap:"AudioOutputToken,xs:string"`
+	AudioOutputToken []schema.ReferenceToken `soap:"AudioOutputToken,xs:string,ns=tr2"`
 	// Local element form: qualified.
-	Play bool `soap:"Play,xs:boolean"`
+	Play bool `soap:"Play,xs:boolean,ns=tr2"`
 	// Local element form: qualified. Optional.
-	RepeatCycles int `soap:"RepeatCycles,xs:int"`
+	RepeatCycles *int `soap:"RepeatCycles,xs:int,ns=tr2"`
 }
 
 // Response value.
@@ -709,9 +744,9 @@ type PlayAudioClipResponse struct {
 
 type RemoveConfigurationRequest struct {
 	// Local element form: qualified.
-	ProfileToken schema.ReferenceToken `soap:"ProfileToken,xs:string"`
+	ProfileToken schema.ReferenceToken `soap:"ProfileToken,xs:string,ns=tr2"`
 	// Local element form: qualified.
-	Configuration []ConfigurationRef `soap:"Configuration"`
+	Configuration []ConfigurationRef `soap:"Configuration,ns=tr2"`
 }
 
 // Response value.
@@ -721,9 +756,9 @@ type RemoveConfigurationResponse struct {
 
 type SetAudioClipRequest struct {
 	// Local element form: qualified.
-	Token schema.ReferenceToken `soap:"Token,xs:string"`
+	Token schema.ReferenceToken `soap:"Token,xs:string,ns=tr2"`
 	// Local element form: qualified.
-	Configuration AudioClip `soap:"Configuration"`
+	Configuration AudioClip `soap:"Configuration,ns=tr2"`
 }
 
 // Response value.
@@ -733,52 +768,52 @@ type SetAudioClipResponse struct {
 
 type SetAudioDecoderConfigurationRequest struct {
 	// Local element form: qualified.
-	Configuration schema.AudioDecoderConfiguration `soap:"Configuration"`
+	Configuration schema.AudioDecoderConfiguration `soap:"Configuration,ns=tr2"`
 }
 
 type SetAudioEncoderConfigurationRequest struct {
 	// Local element form: qualified.
-	Configuration schema.AudioEncoder2Configuration `soap:"Configuration"`
+	Configuration schema.AudioEncoder2Configuration `soap:"Configuration,ns=tr2"`
 }
 
 type SetAudioOutputConfigurationRequest struct {
 	// Local element form: qualified.
-	Configuration schema.AudioOutputConfiguration `soap:"Configuration"`
+	Configuration schema.AudioOutputConfiguration `soap:"Configuration,ns=tr2"`
 }
 
 type SetAudioSourceConfigurationRequest struct {
 	// Local element form: qualified.
-	Configuration schema.AudioSourceConfiguration `soap:"Configuration"`
+	Configuration schema.AudioSourceConfiguration `soap:"Configuration,ns=tr2"`
 }
 
 type SetEQPresetConfiguration struct {
 	// Local element form: qualified.
-	Configuration schema.EQPreset `soap:"Configuration"`
+	Configuration schema.EQPreset `soap:"Configuration,ns=tr2"`
 }
 
 type SetMaskRequest struct {
 	// Local element form: qualified.
-	Mask Mask `soap:"Mask"`
+	Mask Mask `soap:"Mask,ns=tr2"`
 }
 
 type SetMetadataConfigurationRequest struct {
 	// Local element form: qualified.
-	Configuration schema.MetadataConfiguration `soap:"Configuration"`
+	Configuration schema.MetadataConfiguration `soap:"Configuration,ns=tr2"`
 }
 
 type SetMulticastAudioDecoderConfigurationRequest struct {
 	// Local element form: qualified.
-	Configuration schema.MulticastAudioDecoderConfiguration `soap:"Configuration"`
+	Configuration schema.MulticastAudioDecoderConfiguration `soap:"Configuration,ns=tr2"`
 }
 
 type SetOSDRequest struct {
 	// Local element form: qualified.
-	OSD schema.OSDConfiguration `soap:"OSD"`
+	OSD schema.OSDConfiguration `soap:"OSD,ns=tr2"`
 }
 
 type SetSynchronizationPointRequest struct {
 	// Local element form: qualified.
-	ProfileToken schema.ReferenceToken `soap:"ProfileToken,xs:string"`
+	ProfileToken schema.ReferenceToken `soap:"ProfileToken,xs:string,ns=tr2"`
 }
 
 // Response value.
@@ -788,31 +823,31 @@ type SetSynchronizationPointResponse struct {
 
 type SetVideoEncoderConfigurationRequest struct {
 	// Local element form: qualified.
-	Configuration schema.VideoEncoder2Configuration `soap:"Configuration"`
+	Configuration schema.VideoEncoder2Configuration `soap:"Configuration,ns=tr2"`
 }
 
 type SetVideoSourceConfigurationRequest struct {
 	// Local element form: qualified.
-	Configuration schema.VideoSourceConfiguration `soap:"Configuration"`
+	Configuration schema.VideoSourceConfiguration `soap:"Configuration,ns=tr2"`
 }
 
 type SetVideoSourceModeRequest struct {
 	// Local element form: qualified.
-	VideoSourceToken schema.ReferenceToken `soap:"VideoSourceToken,xs:string"`
+	VideoSourceToken schema.ReferenceToken `soap:"VideoSourceToken,xs:string,ns=tr2"`
 	// Local element form: qualified.
-	VideoSourceModeToken schema.ReferenceToken `soap:"VideoSourceModeToken,xs:string"`
+	VideoSourceModeToken schema.ReferenceToken `soap:"VideoSourceModeToken,xs:string,ns=tr2"`
 }
 
 // Response value.
 type SetVideoSourceModeResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	Reboot bool `soap:"Reboot,xs:boolean"`
+	Reboot bool `soap:"Reboot,xs:boolean,ns=tr2"`
 }
 
 type SetWebRTCConfigurationsRequest struct {
 	// Local element form: qualified. Optional.
-	WebRTCConfiguration []WebRTCConfiguration `soap:"WebRTCConfiguration"`
+	WebRTCConfiguration []WebRTCConfiguration `soap:"WebRTCConfiguration,ns=tr2"`
 }
 
 // Response value.
@@ -820,182 +855,294 @@ type SetWebRTCConfigurationsResponse struct {
 	soap.Issues
 }
 
-// ActionGetServiceCapabilities is the SOAP action for GetServiceCapabilities.
+// ActionGetServiceCapabilities is the SOAP action for GetServiceCapabilities, as the WSDL binding writes it.
 const ActionGetServiceCapabilities = "http://www.onvif.org/ver20/media/wsdl/GetServiceCapabilities"
+
+// OpGetServiceCapabilities describes GetServiceCapabilities. The body element is the WSDL input element.
+var OpGetServiceCapabilities = soap.Operation{
+	Service: "http://www.onvif.org/ver20/media/wsdl",
+	Name:    "GetServiceCapabilities",
+	Action:  ActionGetServiceCapabilities,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver20/media/wsdl", Local: "GetServiceCapabilities"},
+}
 
 // GetServiceCapabilities is a service portType operation.
 func GetServiceCapabilities(ctx context.Context, caller soap.Caller, req GetServiceCapabilitiesRequest) (*GetServiceCapabilitiesResponse, error) {
 	resp := new(GetServiceCapabilitiesResponse)
-	err := caller.Call(ctx, "", ActionGetServiceCapabilities, req, resp)
+	err := caller.Call(ctx, OpGetServiceCapabilities, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionCreateProfile is the SOAP action for CreateProfile.
+// ActionCreateProfile is the SOAP action for CreateProfile, as the WSDL binding writes it.
 const ActionCreateProfile = "http://www.onvif.org/ver20/media/wsdl/CreateProfile"
+
+// OpCreateProfile describes CreateProfile. The body element is the WSDL input element.
+var OpCreateProfile = soap.Operation{
+	Service: "http://www.onvif.org/ver20/media/wsdl",
+	Name:    "CreateProfile",
+	Action:  ActionCreateProfile,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver20/media/wsdl", Local: "CreateProfile"},
+}
 
 // CreateProfile is a service portType operation.
 func CreateProfile(ctx context.Context, caller soap.Caller, req CreateProfileRequest) (*CreateProfileResponse, error) {
 	resp := new(CreateProfileResponse)
-	err := caller.Call(ctx, "", ActionCreateProfile, req, resp)
+	err := caller.Call(ctx, OpCreateProfile, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetProfiles is the SOAP action for GetProfiles.
+// ActionGetProfiles is the SOAP action for GetProfiles, as the WSDL binding writes it.
 const ActionGetProfiles = "http://www.onvif.org/ver20/media/wsdl/GetProfiles"
+
+// OpGetProfiles describes GetProfiles. The body element is the WSDL input element.
+var OpGetProfiles = soap.Operation{
+	Service: "http://www.onvif.org/ver20/media/wsdl",
+	Name:    "GetProfiles",
+	Action:  ActionGetProfiles,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver20/media/wsdl", Local: "GetProfiles"},
+}
 
 // GetProfiles is a service portType operation.
 func GetProfiles(ctx context.Context, caller soap.Caller, req GetProfilesRequest) (*GetProfilesResponse, error) {
 	resp := new(GetProfilesResponse)
-	err := caller.Call(ctx, "", ActionGetProfiles, req, resp)
+	err := caller.Call(ctx, OpGetProfiles, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionAddConfiguration is the SOAP action for AddConfiguration.
+// ActionAddConfiguration is the SOAP action for AddConfiguration, as the WSDL binding writes it.
 const ActionAddConfiguration = "http://www.onvif.org/ver20/media/wsdl/AddConfiguration"
+
+// OpAddConfiguration describes AddConfiguration. The body element is the WSDL input element.
+var OpAddConfiguration = soap.Operation{
+	Service: "http://www.onvif.org/ver20/media/wsdl",
+	Name:    "AddConfiguration",
+	Action:  ActionAddConfiguration,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver20/media/wsdl", Local: "AddConfiguration"},
+}
 
 // AddConfiguration is a service portType operation.
 func AddConfiguration(ctx context.Context, caller soap.Caller, req AddConfigurationRequest) (*AddConfigurationResponse, error) {
 	resp := new(AddConfigurationResponse)
-	err := caller.Call(ctx, "", ActionAddConfiguration, req, resp)
+	err := caller.Call(ctx, OpAddConfiguration, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionRemoveConfiguration is the SOAP action for RemoveConfiguration.
+// ActionRemoveConfiguration is the SOAP action for RemoveConfiguration, as the WSDL binding writes it.
 const ActionRemoveConfiguration = "http://www.onvif.org/ver20/media/wsdl/RemoveConfiguration"
+
+// OpRemoveConfiguration describes RemoveConfiguration. The body element is the WSDL input element.
+var OpRemoveConfiguration = soap.Operation{
+	Service: "http://www.onvif.org/ver20/media/wsdl",
+	Name:    "RemoveConfiguration",
+	Action:  ActionRemoveConfiguration,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver20/media/wsdl", Local: "RemoveConfiguration"},
+}
 
 // RemoveConfiguration is a service portType operation.
 func RemoveConfiguration(ctx context.Context, caller soap.Caller, req RemoveConfigurationRequest) (*RemoveConfigurationResponse, error) {
 	resp := new(RemoveConfigurationResponse)
-	err := caller.Call(ctx, "", ActionRemoveConfiguration, req, resp)
+	err := caller.Call(ctx, OpRemoveConfiguration, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionDeleteProfile is the SOAP action for DeleteProfile.
+// ActionDeleteProfile is the SOAP action for DeleteProfile, as the WSDL binding writes it.
 const ActionDeleteProfile = "http://www.onvif.org/ver20/media/wsdl/DeleteProfile"
+
+// OpDeleteProfile describes DeleteProfile. The body element is the WSDL input element.
+var OpDeleteProfile = soap.Operation{
+	Service: "http://www.onvif.org/ver20/media/wsdl",
+	Name:    "DeleteProfile",
+	Action:  ActionDeleteProfile,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver20/media/wsdl", Local: "DeleteProfile"},
+}
 
 // DeleteProfile is a service portType operation.
 func DeleteProfile(ctx context.Context, caller soap.Caller, req DeleteProfileRequest) (*DeleteProfileResponse, error) {
 	resp := new(DeleteProfileResponse)
-	err := caller.Call(ctx, "", ActionDeleteProfile, req, resp)
+	err := caller.Call(ctx, OpDeleteProfile, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetVideoSourceConfigurations is the SOAP action for GetVideoSourceConfigurations.
+// ActionGetVideoSourceConfigurations is the SOAP action for GetVideoSourceConfigurations, as the WSDL binding writes it.
 const ActionGetVideoSourceConfigurations = "http://www.onvif.org/ver20/media/wsdl/GetVideoSourceConfigurations"
+
+// OpGetVideoSourceConfigurations describes GetVideoSourceConfigurations. The body element is the WSDL input element.
+var OpGetVideoSourceConfigurations = soap.Operation{
+	Service: "http://www.onvif.org/ver20/media/wsdl",
+	Name:    "GetVideoSourceConfigurations",
+	Action:  ActionGetVideoSourceConfigurations,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver20/media/wsdl", Local: "GetVideoSourceConfigurations"},
+}
 
 // GetVideoSourceConfigurations is a service portType operation.
 func GetVideoSourceConfigurations(ctx context.Context, caller soap.Caller, req GetConfiguration) (*GetVideoSourceConfigurationsResponse, error) {
 	resp := new(GetVideoSourceConfigurationsResponse)
-	err := caller.Call(ctx, "", ActionGetVideoSourceConfigurations, req, resp)
+	err := caller.Call(ctx, OpGetVideoSourceConfigurations, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetVideoEncoderConfigurations is the SOAP action for GetVideoEncoderConfigurations.
+// ActionGetVideoEncoderConfigurations is the SOAP action for GetVideoEncoderConfigurations, as the WSDL binding writes it.
 const ActionGetVideoEncoderConfigurations = "http://www.onvif.org/ver20/media/wsdl/GetVideoEncoderConfigurations"
+
+// OpGetVideoEncoderConfigurations describes GetVideoEncoderConfigurations. The body element is the WSDL input element.
+var OpGetVideoEncoderConfigurations = soap.Operation{
+	Service: "http://www.onvif.org/ver20/media/wsdl",
+	Name:    "GetVideoEncoderConfigurations",
+	Action:  ActionGetVideoEncoderConfigurations,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver20/media/wsdl", Local: "GetVideoEncoderConfigurations"},
+}
 
 // GetVideoEncoderConfigurations is a service portType operation.
 func GetVideoEncoderConfigurations(ctx context.Context, caller soap.Caller, req GetConfiguration) (*GetVideoEncoderConfigurationsResponse, error) {
 	resp := new(GetVideoEncoderConfigurationsResponse)
-	err := caller.Call(ctx, "", ActionGetVideoEncoderConfigurations, req, resp)
+	err := caller.Call(ctx, OpGetVideoEncoderConfigurations, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetAudioSourceConfigurations is the SOAP action for GetAudioSourceConfigurations.
+// ActionGetAudioSourceConfigurations is the SOAP action for GetAudioSourceConfigurations, as the WSDL binding writes it.
 const ActionGetAudioSourceConfigurations = "http://www.onvif.org/ver20/media/wsdl/GetAudioSourceConfigurations/"
+
+// OpGetAudioSourceConfigurations describes GetAudioSourceConfigurations. The body element is the WSDL input element.
+var OpGetAudioSourceConfigurations = soap.Operation{
+	Service: "http://www.onvif.org/ver20/media/wsdl",
+	Name:    "GetAudioSourceConfigurations",
+	Action:  ActionGetAudioSourceConfigurations,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver20/media/wsdl", Local: "GetAudioSourceConfigurations"},
+}
 
 // GetAudioSourceConfigurations is a service portType operation.
 func GetAudioSourceConfigurations(ctx context.Context, caller soap.Caller, req GetConfiguration) (*GetAudioSourceConfigurationsResponse, error) {
 	resp := new(GetAudioSourceConfigurationsResponse)
-	err := caller.Call(ctx, "", ActionGetAudioSourceConfigurations, req, resp)
+	err := caller.Call(ctx, OpGetAudioSourceConfigurations, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetAudioEncoderConfigurations is the SOAP action for GetAudioEncoderConfigurations.
+// ActionGetAudioEncoderConfigurations is the SOAP action for GetAudioEncoderConfigurations, as the WSDL binding writes it.
 const ActionGetAudioEncoderConfigurations = "http://www.onvif.org/ver20/media/wsdl/GetAudioEncoderConfigurations"
+
+// OpGetAudioEncoderConfigurations describes GetAudioEncoderConfigurations. The body element is the WSDL input element.
+var OpGetAudioEncoderConfigurations = soap.Operation{
+	Service: "http://www.onvif.org/ver20/media/wsdl",
+	Name:    "GetAudioEncoderConfigurations",
+	Action:  ActionGetAudioEncoderConfigurations,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver20/media/wsdl", Local: "GetAudioEncoderConfigurations"},
+}
 
 // GetAudioEncoderConfigurations is a service portType operation.
 func GetAudioEncoderConfigurations(ctx context.Context, caller soap.Caller, req GetConfiguration) (*GetAudioEncoderConfigurationsResponse, error) {
 	resp := new(GetAudioEncoderConfigurationsResponse)
-	err := caller.Call(ctx, "", ActionGetAudioEncoderConfigurations, req, resp)
+	err := caller.Call(ctx, OpGetAudioEncoderConfigurations, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetAnalyticsConfigurations is the SOAP action for GetAnalyticsConfigurations.
+// ActionGetAnalyticsConfigurations is the SOAP action for GetAnalyticsConfigurations, as the WSDL binding writes it.
 const ActionGetAnalyticsConfigurations = "http://www.onvif.org/ver20/media/wsdl/GetAnalyticsConfigurations"
+
+// OpGetAnalyticsConfigurations describes GetAnalyticsConfigurations. The body element is the WSDL input element.
+var OpGetAnalyticsConfigurations = soap.Operation{
+	Service: "http://www.onvif.org/ver20/media/wsdl",
+	Name:    "GetAnalyticsConfigurations",
+	Action:  ActionGetAnalyticsConfigurations,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver20/media/wsdl", Local: "GetAnalyticsConfigurations"},
+}
 
 // GetAnalyticsConfigurations is a service portType operation.
 func GetAnalyticsConfigurations(ctx context.Context, caller soap.Caller, req GetConfiguration) (*GetAnalyticsConfigurationsResponse, error) {
 	resp := new(GetAnalyticsConfigurationsResponse)
-	err := caller.Call(ctx, "", ActionGetAnalyticsConfigurations, req, resp)
+	err := caller.Call(ctx, OpGetAnalyticsConfigurations, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetMetadataConfigurations is the SOAP action for GetMetadataConfigurations.
+// ActionGetMetadataConfigurations is the SOAP action for GetMetadataConfigurations, as the WSDL binding writes it.
 const ActionGetMetadataConfigurations = "http://www.onvif.org/ver20/media/wsdl/GetMetadataConfigurations"
+
+// OpGetMetadataConfigurations describes GetMetadataConfigurations. The body element is the WSDL input element.
+var OpGetMetadataConfigurations = soap.Operation{
+	Service: "http://www.onvif.org/ver20/media/wsdl",
+	Name:    "GetMetadataConfigurations",
+	Action:  ActionGetMetadataConfigurations,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver20/media/wsdl", Local: "GetMetadataConfigurations"},
+}
 
 // GetMetadataConfigurations is a service portType operation.
 func GetMetadataConfigurations(ctx context.Context, caller soap.Caller, req GetConfiguration) (*GetMetadataConfigurationsResponse, error) {
 	resp := new(GetMetadataConfigurationsResponse)
-	err := caller.Call(ctx, "", ActionGetMetadataConfigurations, req, resp)
+	err := caller.Call(ctx, OpGetMetadataConfigurations, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetAudioOutputConfigurations is the SOAP action for GetAudioOutputConfigurations.
+// ActionGetAudioOutputConfigurations is the SOAP action for GetAudioOutputConfigurations, as the WSDL binding writes it.
 const ActionGetAudioOutputConfigurations = "http://www.onvif.org/ver20/media/wsdl/GetAudioOutputConfigurations"
+
+// OpGetAudioOutputConfigurations describes GetAudioOutputConfigurations. The body element is the WSDL input element.
+var OpGetAudioOutputConfigurations = soap.Operation{
+	Service: "http://www.onvif.org/ver20/media/wsdl",
+	Name:    "GetAudioOutputConfigurations",
+	Action:  ActionGetAudioOutputConfigurations,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver20/media/wsdl", Local: "GetAudioOutputConfigurations"},
+}
 
 // GetAudioOutputConfigurations is a service portType operation.
 func GetAudioOutputConfigurations(ctx context.Context, caller soap.Caller, req GetConfiguration) (*GetAudioOutputConfigurationsResponse, error) {
 	resp := new(GetAudioOutputConfigurationsResponse)
-	err := caller.Call(ctx, "", ActionGetAudioOutputConfigurations, req, resp)
+	err := caller.Call(ctx, OpGetAudioOutputConfigurations, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetAudioDecoderConfigurations is the SOAP action for GetAudioDecoderConfigurations.
+// ActionGetAudioDecoderConfigurations is the SOAP action for GetAudioDecoderConfigurations, as the WSDL binding writes it.
 const ActionGetAudioDecoderConfigurations = "http://www.onvif.org/ver20/media/wsdl/GetAudioDecoderConfigurations"
+
+// OpGetAudioDecoderConfigurations describes GetAudioDecoderConfigurations. The body element is the WSDL input element.
+var OpGetAudioDecoderConfigurations = soap.Operation{
+	Service: "http://www.onvif.org/ver20/media/wsdl",
+	Name:    "GetAudioDecoderConfigurations",
+	Action:  ActionGetAudioDecoderConfigurations,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver20/media/wsdl", Local: "GetAudioDecoderConfigurations"},
+}
 
 // GetAudioDecoderConfigurations is a service portType operation.
 func GetAudioDecoderConfigurations(ctx context.Context, caller soap.Caller, req GetConfiguration) (*GetAudioDecoderConfigurationsResponse, error) {
 	resp := new(GetAudioDecoderConfigurationsResponse)
-	err := caller.Call(ctx, "", ActionGetAudioDecoderConfigurations, req, resp)
+	err := caller.Call(ctx, OpGetAudioDecoderConfigurations, req, resp)
 	if err != nil {
 		return nil, err
 	}
@@ -1007,13 +1154,21 @@ type SetVideoSourceConfigurationResponse struct {
 	soap.Issues
 }
 
-// ActionSetVideoSourceConfiguration is the SOAP action for SetVideoSourceConfiguration.
+// ActionSetVideoSourceConfiguration is the SOAP action for SetVideoSourceConfiguration, as the WSDL binding writes it.
 const ActionSetVideoSourceConfiguration = "http://www.onvif.org/ver20/media/wsdl/SetVideoSourceConfiguration"
+
+// OpSetVideoSourceConfiguration describes SetVideoSourceConfiguration. The body element is the WSDL input element.
+var OpSetVideoSourceConfiguration = soap.Operation{
+	Service: "http://www.onvif.org/ver20/media/wsdl",
+	Name:    "SetVideoSourceConfiguration",
+	Action:  ActionSetVideoSourceConfiguration,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver20/media/wsdl", Local: "SetVideoSourceConfiguration"},
+}
 
 // SetVideoSourceConfiguration is a service portType operation.
 func SetVideoSourceConfiguration(ctx context.Context, caller soap.Caller, req SetVideoSourceConfigurationRequest) (*SetVideoSourceConfigurationResponse, error) {
 	resp := new(SetVideoSourceConfigurationResponse)
-	err := caller.Call(ctx, "", ActionSetVideoSourceConfiguration, req, resp)
+	err := caller.Call(ctx, OpSetVideoSourceConfiguration, req, resp)
 	if err != nil {
 		return nil, err
 	}
@@ -1025,13 +1180,21 @@ type SetVideoEncoderConfigurationResponse struct {
 	soap.Issues
 }
 
-// ActionSetVideoEncoderConfiguration is the SOAP action for SetVideoEncoderConfiguration.
+// ActionSetVideoEncoderConfiguration is the SOAP action for SetVideoEncoderConfiguration, as the WSDL binding writes it.
 const ActionSetVideoEncoderConfiguration = "http://www.onvif.org/ver20/media/wsdl/SetVideoEncoderConfiguration"
+
+// OpSetVideoEncoderConfiguration describes SetVideoEncoderConfiguration. The body element is the WSDL input element.
+var OpSetVideoEncoderConfiguration = soap.Operation{
+	Service: "http://www.onvif.org/ver20/media/wsdl",
+	Name:    "SetVideoEncoderConfiguration",
+	Action:  ActionSetVideoEncoderConfiguration,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver20/media/wsdl", Local: "SetVideoEncoderConfiguration"},
+}
 
 // SetVideoEncoderConfiguration is a service portType operation.
 func SetVideoEncoderConfiguration(ctx context.Context, caller soap.Caller, req SetVideoEncoderConfigurationRequest) (*SetVideoEncoderConfigurationResponse, error) {
 	resp := new(SetVideoEncoderConfigurationResponse)
-	err := caller.Call(ctx, "", ActionSetVideoEncoderConfiguration, req, resp)
+	err := caller.Call(ctx, OpSetVideoEncoderConfiguration, req, resp)
 	if err != nil {
 		return nil, err
 	}
@@ -1043,13 +1206,21 @@ type SetAudioSourceConfigurationResponse struct {
 	soap.Issues
 }
 
-// ActionSetAudioSourceConfiguration is the SOAP action for SetAudioSourceConfiguration.
+// ActionSetAudioSourceConfiguration is the SOAP action for SetAudioSourceConfiguration, as the WSDL binding writes it.
 const ActionSetAudioSourceConfiguration = "http://www.onvif.org/ver20/media/wsdl/SetAudioSourceConfiguration"
+
+// OpSetAudioSourceConfiguration describes SetAudioSourceConfiguration. The body element is the WSDL input element.
+var OpSetAudioSourceConfiguration = soap.Operation{
+	Service: "http://www.onvif.org/ver20/media/wsdl",
+	Name:    "SetAudioSourceConfiguration",
+	Action:  ActionSetAudioSourceConfiguration,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver20/media/wsdl", Local: "SetAudioSourceConfiguration"},
+}
 
 // SetAudioSourceConfiguration is a service portType operation.
 func SetAudioSourceConfiguration(ctx context.Context, caller soap.Caller, req SetAudioSourceConfigurationRequest) (*SetAudioSourceConfigurationResponse, error) {
 	resp := new(SetAudioSourceConfigurationResponse)
-	err := caller.Call(ctx, "", ActionSetAudioSourceConfiguration, req, resp)
+	err := caller.Call(ctx, OpSetAudioSourceConfiguration, req, resp)
 	if err != nil {
 		return nil, err
 	}
@@ -1061,13 +1232,21 @@ type SetAudioEncoderConfigurationResponse struct {
 	soap.Issues
 }
 
-// ActionSetAudioEncoderConfiguration is the SOAP action for SetAudioEncoderConfiguration.
+// ActionSetAudioEncoderConfiguration is the SOAP action for SetAudioEncoderConfiguration, as the WSDL binding writes it.
 const ActionSetAudioEncoderConfiguration = "http://www.onvif.org/ver20/media/wsdl/SetAudioEncoderConfiguration"
+
+// OpSetAudioEncoderConfiguration describes SetAudioEncoderConfiguration. The body element is the WSDL input element.
+var OpSetAudioEncoderConfiguration = soap.Operation{
+	Service: "http://www.onvif.org/ver20/media/wsdl",
+	Name:    "SetAudioEncoderConfiguration",
+	Action:  ActionSetAudioEncoderConfiguration,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver20/media/wsdl", Local: "SetAudioEncoderConfiguration"},
+}
 
 // SetAudioEncoderConfiguration is a service portType operation.
 func SetAudioEncoderConfiguration(ctx context.Context, caller soap.Caller, req SetAudioEncoderConfigurationRequest) (*SetAudioEncoderConfigurationResponse, error) {
 	resp := new(SetAudioEncoderConfigurationResponse)
-	err := caller.Call(ctx, "", ActionSetAudioEncoderConfiguration, req, resp)
+	err := caller.Call(ctx, OpSetAudioEncoderConfiguration, req, resp)
 	if err != nil {
 		return nil, err
 	}
@@ -1079,13 +1258,21 @@ type SetMetadataConfigurationResponse struct {
 	soap.Issues
 }
 
-// ActionSetMetadataConfiguration is the SOAP action for SetMetadataConfiguration.
+// ActionSetMetadataConfiguration is the SOAP action for SetMetadataConfiguration, as the WSDL binding writes it.
 const ActionSetMetadataConfiguration = "http://www.onvif.org/ver20/media/wsdl/SetMetadataConfiguration"
+
+// OpSetMetadataConfiguration describes SetMetadataConfiguration. The body element is the WSDL input element.
+var OpSetMetadataConfiguration = soap.Operation{
+	Service: "http://www.onvif.org/ver20/media/wsdl",
+	Name:    "SetMetadataConfiguration",
+	Action:  ActionSetMetadataConfiguration,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver20/media/wsdl", Local: "SetMetadataConfiguration"},
+}
 
 // SetMetadataConfiguration is a service portType operation.
 func SetMetadataConfiguration(ctx context.Context, caller soap.Caller, req SetMetadataConfigurationRequest) (*SetMetadataConfigurationResponse, error) {
 	resp := new(SetMetadataConfigurationResponse)
-	err := caller.Call(ctx, "", ActionSetMetadataConfiguration, req, resp)
+	err := caller.Call(ctx, OpSetMetadataConfiguration, req, resp)
 	if err != nil {
 		return nil, err
 	}
@@ -1097,13 +1284,21 @@ type SetAudioOutputConfigurationResponse struct {
 	soap.Issues
 }
 
-// ActionSetAudioOutputConfiguration is the SOAP action for SetAudioOutputConfiguration.
+// ActionSetAudioOutputConfiguration is the SOAP action for SetAudioOutputConfiguration, as the WSDL binding writes it.
 const ActionSetAudioOutputConfiguration = "http://www.onvif.org/ver20/media/wsdl/SetAudioOutputConfiguration"
+
+// OpSetAudioOutputConfiguration describes SetAudioOutputConfiguration. The body element is the WSDL input element.
+var OpSetAudioOutputConfiguration = soap.Operation{
+	Service: "http://www.onvif.org/ver20/media/wsdl",
+	Name:    "SetAudioOutputConfiguration",
+	Action:  ActionSetAudioOutputConfiguration,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver20/media/wsdl", Local: "SetAudioOutputConfiguration"},
+}
 
 // SetAudioOutputConfiguration is a service portType operation.
 func SetAudioOutputConfiguration(ctx context.Context, caller soap.Caller, req SetAudioOutputConfigurationRequest) (*SetAudioOutputConfigurationResponse, error) {
 	resp := new(SetAudioOutputConfigurationResponse)
-	err := caller.Call(ctx, "", ActionSetAudioOutputConfiguration, req, resp)
+	err := caller.Call(ctx, OpSetAudioOutputConfiguration, req, resp)
 	if err != nil {
 		return nil, err
 	}
@@ -1115,104 +1310,168 @@ type SetAudioDecoderConfigurationResponse struct {
 	soap.Issues
 }
 
-// ActionSetAudioDecoderConfiguration is the SOAP action for SetAudioDecoderConfiguration.
+// ActionSetAudioDecoderConfiguration is the SOAP action for SetAudioDecoderConfiguration, as the WSDL binding writes it.
 const ActionSetAudioDecoderConfiguration = "http://www.onvif.org/ver20/media/wsdl/SetAudioDecoderConfiguration"
+
+// OpSetAudioDecoderConfiguration describes SetAudioDecoderConfiguration. The body element is the WSDL input element.
+var OpSetAudioDecoderConfiguration = soap.Operation{
+	Service: "http://www.onvif.org/ver20/media/wsdl",
+	Name:    "SetAudioDecoderConfiguration",
+	Action:  ActionSetAudioDecoderConfiguration,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver20/media/wsdl", Local: "SetAudioDecoderConfiguration"},
+}
 
 // SetAudioDecoderConfiguration is a service portType operation.
 func SetAudioDecoderConfiguration(ctx context.Context, caller soap.Caller, req SetAudioDecoderConfigurationRequest) (*SetAudioDecoderConfigurationResponse, error) {
 	resp := new(SetAudioDecoderConfigurationResponse)
-	err := caller.Call(ctx, "", ActionSetAudioDecoderConfiguration, req, resp)
+	err := caller.Call(ctx, OpSetAudioDecoderConfiguration, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetVideoSourceConfigurationOptions is the SOAP action for GetVideoSourceConfigurationOptions.
+// ActionGetVideoSourceConfigurationOptions is the SOAP action for GetVideoSourceConfigurationOptions, as the WSDL binding writes it.
 const ActionGetVideoSourceConfigurationOptions = "http://www.onvif.org/ver20/media/wsdl/GetVideoSourceConfigurationOptions/"
+
+// OpGetVideoSourceConfigurationOptions describes GetVideoSourceConfigurationOptions. The body element is the WSDL input element.
+var OpGetVideoSourceConfigurationOptions = soap.Operation{
+	Service: "http://www.onvif.org/ver20/media/wsdl",
+	Name:    "GetVideoSourceConfigurationOptions",
+	Action:  ActionGetVideoSourceConfigurationOptions,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver20/media/wsdl", Local: "GetVideoSourceConfigurationOptions"},
+}
 
 // GetVideoSourceConfigurationOptions is a service portType operation.
 func GetVideoSourceConfigurationOptions(ctx context.Context, caller soap.Caller, req GetConfiguration) (*GetVideoSourceConfigurationOptionsResponse, error) {
 	resp := new(GetVideoSourceConfigurationOptionsResponse)
-	err := caller.Call(ctx, "", ActionGetVideoSourceConfigurationOptions, req, resp)
+	err := caller.Call(ctx, OpGetVideoSourceConfigurationOptions, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetVideoEncoderConfigurationOptions is the SOAP action for GetVideoEncoderConfigurationOptions.
+// ActionGetVideoEncoderConfigurationOptions is the SOAP action for GetVideoEncoderConfigurationOptions, as the WSDL binding writes it.
 const ActionGetVideoEncoderConfigurationOptions = "http://www.onvif.org/ver20/media/wsdl/GetVideoEncoderConfigurationOptions"
+
+// OpGetVideoEncoderConfigurationOptions describes GetVideoEncoderConfigurationOptions. The body element is the WSDL input element.
+var OpGetVideoEncoderConfigurationOptions = soap.Operation{
+	Service: "http://www.onvif.org/ver20/media/wsdl",
+	Name:    "GetVideoEncoderConfigurationOptions",
+	Action:  ActionGetVideoEncoderConfigurationOptions,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver20/media/wsdl", Local: "GetVideoEncoderConfigurationOptions"},
+}
 
 // GetVideoEncoderConfigurationOptions is a service portType operation.
 func GetVideoEncoderConfigurationOptions(ctx context.Context, caller soap.Caller, req GetConfiguration) (*GetVideoEncoderConfigurationOptionsResponse, error) {
 	resp := new(GetVideoEncoderConfigurationOptionsResponse)
-	err := caller.Call(ctx, "", ActionGetVideoEncoderConfigurationOptions, req, resp)
+	err := caller.Call(ctx, OpGetVideoEncoderConfigurationOptions, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetAudioSourceConfigurationOptions is the SOAP action for GetAudioSourceConfigurationOptions.
+// ActionGetAudioSourceConfigurationOptions is the SOAP action for GetAudioSourceConfigurationOptions, as the WSDL binding writes it.
 const ActionGetAudioSourceConfigurationOptions = "http://www.onvif.org/ver20/media/wsdl/GetAudioSourceConfigurationOptions"
+
+// OpGetAudioSourceConfigurationOptions describes GetAudioSourceConfigurationOptions. The body element is the WSDL input element.
+var OpGetAudioSourceConfigurationOptions = soap.Operation{
+	Service: "http://www.onvif.org/ver20/media/wsdl",
+	Name:    "GetAudioSourceConfigurationOptions",
+	Action:  ActionGetAudioSourceConfigurationOptions,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver20/media/wsdl", Local: "GetAudioSourceConfigurationOptions"},
+}
 
 // GetAudioSourceConfigurationOptions is a service portType operation.
 func GetAudioSourceConfigurationOptions(ctx context.Context, caller soap.Caller, req GetConfiguration) (*GetAudioSourceConfigurationOptionsResponse, error) {
 	resp := new(GetAudioSourceConfigurationOptionsResponse)
-	err := caller.Call(ctx, "", ActionGetAudioSourceConfigurationOptions, req, resp)
+	err := caller.Call(ctx, OpGetAudioSourceConfigurationOptions, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetAudioEncoderConfigurationOptions is the SOAP action for GetAudioEncoderConfigurationOptions.
+// ActionGetAudioEncoderConfigurationOptions is the SOAP action for GetAudioEncoderConfigurationOptions, as the WSDL binding writes it.
 const ActionGetAudioEncoderConfigurationOptions = "http://www.onvif.org/ver20/media/wsdl/GetAudioEncoderConfigurationOptions"
+
+// OpGetAudioEncoderConfigurationOptions describes GetAudioEncoderConfigurationOptions. The body element is the WSDL input element.
+var OpGetAudioEncoderConfigurationOptions = soap.Operation{
+	Service: "http://www.onvif.org/ver20/media/wsdl",
+	Name:    "GetAudioEncoderConfigurationOptions",
+	Action:  ActionGetAudioEncoderConfigurationOptions,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver20/media/wsdl", Local: "GetAudioEncoderConfigurationOptions"},
+}
 
 // GetAudioEncoderConfigurationOptions is a service portType operation.
 func GetAudioEncoderConfigurationOptions(ctx context.Context, caller soap.Caller, req GetConfiguration) (*GetAudioEncoderConfigurationOptionsResponse, error) {
 	resp := new(GetAudioEncoderConfigurationOptionsResponse)
-	err := caller.Call(ctx, "", ActionGetAudioEncoderConfigurationOptions, req, resp)
+	err := caller.Call(ctx, OpGetAudioEncoderConfigurationOptions, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetMetadataConfigurationOptions is the SOAP action for GetMetadataConfigurationOptions.
+// ActionGetMetadataConfigurationOptions is the SOAP action for GetMetadataConfigurationOptions, as the WSDL binding writes it.
 const ActionGetMetadataConfigurationOptions = "http://www.onvif.org/ver20/media/wsdl/GetMetadataConfigurationOptions"
+
+// OpGetMetadataConfigurationOptions describes GetMetadataConfigurationOptions. The body element is the WSDL input element.
+var OpGetMetadataConfigurationOptions = soap.Operation{
+	Service: "http://www.onvif.org/ver20/media/wsdl",
+	Name:    "GetMetadataConfigurationOptions",
+	Action:  ActionGetMetadataConfigurationOptions,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver20/media/wsdl", Local: "GetMetadataConfigurationOptions"},
+}
 
 // GetMetadataConfigurationOptions is a service portType operation.
 func GetMetadataConfigurationOptions(ctx context.Context, caller soap.Caller, req GetConfiguration) (*GetMetadataConfigurationOptionsResponse, error) {
 	resp := new(GetMetadataConfigurationOptionsResponse)
-	err := caller.Call(ctx, "", ActionGetMetadataConfigurationOptions, req, resp)
+	err := caller.Call(ctx, OpGetMetadataConfigurationOptions, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetAudioOutputConfigurationOptions is the SOAP action for GetAudioOutputConfigurationOptions.
+// ActionGetAudioOutputConfigurationOptions is the SOAP action for GetAudioOutputConfigurationOptions, as the WSDL binding writes it.
 const ActionGetAudioOutputConfigurationOptions = "http://www.onvif.org/ver20/media/wsdl/GetAudioOutputConfigurationOptions"
+
+// OpGetAudioOutputConfigurationOptions describes GetAudioOutputConfigurationOptions. The body element is the WSDL input element.
+var OpGetAudioOutputConfigurationOptions = soap.Operation{
+	Service: "http://www.onvif.org/ver20/media/wsdl",
+	Name:    "GetAudioOutputConfigurationOptions",
+	Action:  ActionGetAudioOutputConfigurationOptions,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver20/media/wsdl", Local: "GetAudioOutputConfigurationOptions"},
+}
 
 // GetAudioOutputConfigurationOptions is a service portType operation.
 func GetAudioOutputConfigurationOptions(ctx context.Context, caller soap.Caller, req GetConfiguration) (*GetAudioOutputConfigurationOptionsResponse, error) {
 	resp := new(GetAudioOutputConfigurationOptionsResponse)
-	err := caller.Call(ctx, "", ActionGetAudioOutputConfigurationOptions, req, resp)
+	err := caller.Call(ctx, OpGetAudioOutputConfigurationOptions, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetAudioDecoderConfigurationOptions is the SOAP action for GetAudioDecoderConfigurationOptions.
+// ActionGetAudioDecoderConfigurationOptions is the SOAP action for GetAudioDecoderConfigurationOptions, as the WSDL binding writes it.
 const ActionGetAudioDecoderConfigurationOptions = "http://www.onvif.org/ver20/media/wsdl/GetAudioDecoderConfigurationOptions"
+
+// OpGetAudioDecoderConfigurationOptions describes GetAudioDecoderConfigurationOptions. The body element is the WSDL input element.
+var OpGetAudioDecoderConfigurationOptions = soap.Operation{
+	Service: "http://www.onvif.org/ver20/media/wsdl",
+	Name:    "GetAudioDecoderConfigurationOptions",
+	Action:  ActionGetAudioDecoderConfigurationOptions,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver20/media/wsdl", Local: "GetAudioDecoderConfigurationOptions"},
+}
 
 // GetAudioDecoderConfigurationOptions is a service portType operation.
 func GetAudioDecoderConfigurationOptions(ctx context.Context, caller soap.Caller, req GetConfiguration) (*GetAudioDecoderConfigurationOptionsResponse, error) {
 	resp := new(GetAudioDecoderConfigurationOptionsResponse)
-	err := caller.Call(ctx, "", ActionGetAudioDecoderConfigurationOptions, req, resp)
+	err := caller.Call(ctx, OpGetAudioDecoderConfigurationOptions, req, resp)
 	if err != nil {
 		return nil, err
 	}
@@ -1224,39 +1483,63 @@ type SetEQPresetConfigurationResponse struct {
 	soap.Issues
 }
 
-// ActionSetEQPreset is the SOAP action for SetEQPreset.
+// ActionSetEQPreset is the SOAP action for SetEQPreset, as the WSDL binding writes it.
 const ActionSetEQPreset = "http://www.onvif.org/ver20/media/wsdl/SetEQPreset"
+
+// OpSetEQPreset describes SetEQPreset. The body element is the WSDL input element.
+var OpSetEQPreset = soap.Operation{
+	Service: "http://www.onvif.org/ver20/media/wsdl",
+	Name:    "SetEQPreset",
+	Action:  ActionSetEQPreset,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver20/media/wsdl", Local: "SetEQPresetConfiguration"},
+}
 
 // SetEQPreset is a service portType operation.
 func SetEQPreset(ctx context.Context, caller soap.Caller, req SetEQPresetConfiguration) (*SetEQPresetConfigurationResponse, error) {
 	resp := new(SetEQPresetConfigurationResponse)
-	err := caller.Call(ctx, "", ActionSetEQPreset, req, resp)
+	err := caller.Call(ctx, OpSetEQPreset, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetVideoEncoderInstances is the SOAP action for GetVideoEncoderInstances.
+// ActionGetVideoEncoderInstances is the SOAP action for GetVideoEncoderInstances, as the WSDL binding writes it.
 const ActionGetVideoEncoderInstances = "http://www.onvif.org/ver20/media/wsdl/GetVideoEncoderInstances"
+
+// OpGetVideoEncoderInstances describes GetVideoEncoderInstances. The body element is the WSDL input element.
+var OpGetVideoEncoderInstances = soap.Operation{
+	Service: "http://www.onvif.org/ver20/media/wsdl",
+	Name:    "GetVideoEncoderInstances",
+	Action:  ActionGetVideoEncoderInstances,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver20/media/wsdl", Local: "GetVideoEncoderInstances"},
+}
 
 // GetVideoEncoderInstances is a service portType operation.
 func GetVideoEncoderInstances(ctx context.Context, caller soap.Caller, req GetVideoEncoderInstancesRequest) (*GetVideoEncoderInstancesResponse, error) {
 	resp := new(GetVideoEncoderInstancesResponse)
-	err := caller.Call(ctx, "", ActionGetVideoEncoderInstances, req, resp)
+	err := caller.Call(ctx, OpGetVideoEncoderInstances, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetStreamUri is the SOAP action for GetStreamUri.
+// ActionGetStreamUri is the SOAP action for GetStreamUri, as the WSDL binding writes it.
 const ActionGetStreamUri = "http://www.onvif.org/ver20/media/wsdl/GetStreamUri"
+
+// OpGetStreamUri describes GetStreamUri. The body element is the WSDL input element.
+var OpGetStreamUri = soap.Operation{
+	Service: "http://www.onvif.org/ver20/media/wsdl",
+	Name:    "GetStreamUri",
+	Action:  ActionGetStreamUri,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver20/media/wsdl", Local: "GetStreamUri"},
+}
 
 // GetStreamUri is a service portType operation.
 func GetStreamUri(ctx context.Context, caller soap.Caller, req GetStreamUriRequest) (*GetStreamUriResponse, error) {
 	resp := new(GetStreamUriResponse)
-	err := caller.Call(ctx, "", ActionGetStreamUri, req, resp)
+	err := caller.Call(ctx, OpGetStreamUri, req, resp)
 	if err != nil {
 		return nil, err
 	}
@@ -1268,13 +1551,21 @@ type StartMulticastStreamingResponse struct {
 	soap.Issues
 }
 
-// ActionStartMulticastStreaming is the SOAP action for StartMulticastStreaming.
+// ActionStartMulticastStreaming is the SOAP action for StartMulticastStreaming, as the WSDL binding writes it.
 const ActionStartMulticastStreaming = "http://www.onvif.org/ver20/media/wsdl/StartMulticastStreaming"
+
+// OpStartMulticastStreaming describes StartMulticastStreaming. The body element is the WSDL input element.
+var OpStartMulticastStreaming = soap.Operation{
+	Service: "http://www.onvif.org/ver20/media/wsdl",
+	Name:    "StartMulticastStreaming",
+	Action:  ActionStartMulticastStreaming,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver20/media/wsdl", Local: "StartMulticastStreaming"},
+}
 
 // StartMulticastStreaming is a service portType operation.
 func StartMulticastStreaming(ctx context.Context, caller soap.Caller, req StartStopMulticastStreaming) (*StartMulticastStreamingResponse, error) {
 	resp := new(StartMulticastStreamingResponse)
-	err := caller.Call(ctx, "", ActionStartMulticastStreaming, req, resp)
+	err := caller.Call(ctx, OpStartMulticastStreaming, req, resp)
 	if err != nil {
 		return nil, err
 	}
@@ -1286,91 +1577,147 @@ type StopMulticastStreamingResponse struct {
 	soap.Issues
 }
 
-// ActionStopMulticastStreaming is the SOAP action for StopMulticastStreaming.
+// ActionStopMulticastStreaming is the SOAP action for StopMulticastStreaming, as the WSDL binding writes it.
 const ActionStopMulticastStreaming = "http://www.onvif.org/ver20/media/wsdl/StopMulticastStreaming"
+
+// OpStopMulticastStreaming describes StopMulticastStreaming. The body element is the WSDL input element.
+var OpStopMulticastStreaming = soap.Operation{
+	Service: "http://www.onvif.org/ver20/media/wsdl",
+	Name:    "StopMulticastStreaming",
+	Action:  ActionStopMulticastStreaming,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver20/media/wsdl", Local: "StopMulticastStreaming"},
+}
 
 // StopMulticastStreaming is a service portType operation.
 func StopMulticastStreaming(ctx context.Context, caller soap.Caller, req StartStopMulticastStreaming) (*StopMulticastStreamingResponse, error) {
 	resp := new(StopMulticastStreamingResponse)
-	err := caller.Call(ctx, "", ActionStopMulticastStreaming, req, resp)
+	err := caller.Call(ctx, OpStopMulticastStreaming, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionSetSynchronizationPoint is the SOAP action for SetSynchronizationPoint.
+// ActionSetSynchronizationPoint is the SOAP action for SetSynchronizationPoint, as the WSDL binding writes it.
 const ActionSetSynchronizationPoint = "http://www.onvif.org/ver20/media/wsdl/SetSynchronizationPoint"
+
+// OpSetSynchronizationPoint describes SetSynchronizationPoint. The body element is the WSDL input element.
+var OpSetSynchronizationPoint = soap.Operation{
+	Service: "http://www.onvif.org/ver20/media/wsdl",
+	Name:    "SetSynchronizationPoint",
+	Action:  ActionSetSynchronizationPoint,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver20/media/wsdl", Local: "SetSynchronizationPoint"},
+}
 
 // SetSynchronizationPoint is a service portType operation.
 func SetSynchronizationPoint(ctx context.Context, caller soap.Caller, req SetSynchronizationPointRequest) (*SetSynchronizationPointResponse, error) {
 	resp := new(SetSynchronizationPointResponse)
-	err := caller.Call(ctx, "", ActionSetSynchronizationPoint, req, resp)
+	err := caller.Call(ctx, OpSetSynchronizationPoint, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetSnapshotUri is the SOAP action for GetSnapshotUri.
+// ActionGetSnapshotUri is the SOAP action for GetSnapshotUri, as the WSDL binding writes it.
 const ActionGetSnapshotUri = "http://www.onvif.org/ver20/media/wsdl/GetSnapshotUri"
+
+// OpGetSnapshotUri describes GetSnapshotUri. The body element is the WSDL input element.
+var OpGetSnapshotUri = soap.Operation{
+	Service: "http://www.onvif.org/ver20/media/wsdl",
+	Name:    "GetSnapshotUri",
+	Action:  ActionGetSnapshotUri,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver20/media/wsdl", Local: "GetSnapshotUri"},
+}
 
 // GetSnapshotUri is a service portType operation.
 func GetSnapshotUri(ctx context.Context, caller soap.Caller, req GetSnapshotUriRequest) (*GetSnapshotUriResponse, error) {
 	resp := new(GetSnapshotUriResponse)
-	err := caller.Call(ctx, "", ActionGetSnapshotUri, req, resp)
+	err := caller.Call(ctx, OpGetSnapshotUri, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetVideoSourceModes is the SOAP action for GetVideoSourceModes.
+// ActionGetVideoSourceModes is the SOAP action for GetVideoSourceModes, as the WSDL binding writes it.
 const ActionGetVideoSourceModes = "http://www.onvif.org/ver20/media/wsdl/GetVideoSourceModes"
+
+// OpGetVideoSourceModes describes GetVideoSourceModes. The body element is the WSDL input element.
+var OpGetVideoSourceModes = soap.Operation{
+	Service: "http://www.onvif.org/ver20/media/wsdl",
+	Name:    "GetVideoSourceModes",
+	Action:  ActionGetVideoSourceModes,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver20/media/wsdl", Local: "GetVideoSourceModes"},
+}
 
 // GetVideoSourceModes is a service portType operation.
 func GetVideoSourceModes(ctx context.Context, caller soap.Caller, req GetVideoSourceModesRequest) (*GetVideoSourceModesResponse, error) {
 	resp := new(GetVideoSourceModesResponse)
-	err := caller.Call(ctx, "", ActionGetVideoSourceModes, req, resp)
+	err := caller.Call(ctx, OpGetVideoSourceModes, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionSetVideoSourceMode is the SOAP action for SetVideoSourceMode.
+// ActionSetVideoSourceMode is the SOAP action for SetVideoSourceMode, as the WSDL binding writes it.
 const ActionSetVideoSourceMode = "http://www.onvif.org/ver20/media/wsdl/SetVideoSourceMode"
+
+// OpSetVideoSourceMode describes SetVideoSourceMode. The body element is the WSDL input element.
+var OpSetVideoSourceMode = soap.Operation{
+	Service: "http://www.onvif.org/ver20/media/wsdl",
+	Name:    "SetVideoSourceMode",
+	Action:  ActionSetVideoSourceMode,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver20/media/wsdl", Local: "SetVideoSourceMode"},
+}
 
 // SetVideoSourceMode is a service portType operation.
 func SetVideoSourceMode(ctx context.Context, caller soap.Caller, req SetVideoSourceModeRequest) (*SetVideoSourceModeResponse, error) {
 	resp := new(SetVideoSourceModeResponse)
-	err := caller.Call(ctx, "", ActionSetVideoSourceMode, req, resp)
+	err := caller.Call(ctx, OpSetVideoSourceMode, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetOSDs is the SOAP action for GetOSDs.
+// ActionGetOSDs is the SOAP action for GetOSDs, as the WSDL binding writes it.
 const ActionGetOSDs = "http://www.onvif.org/ver20/media/wsdl/GetOSDs"
+
+// OpGetOSDs describes GetOSDs. The body element is the WSDL input element.
+var OpGetOSDs = soap.Operation{
+	Service: "http://www.onvif.org/ver20/media/wsdl",
+	Name:    "GetOSDs",
+	Action:  ActionGetOSDs,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver20/media/wsdl", Local: "GetOSDs"},
+}
 
 // GetOSDs is a service portType operation.
 func GetOSDs(ctx context.Context, caller soap.Caller, req GetOSDsRequest) (*GetOSDsResponse, error) {
 	resp := new(GetOSDsResponse)
-	err := caller.Call(ctx, "", ActionGetOSDs, req, resp)
+	err := caller.Call(ctx, OpGetOSDs, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetOSDOptions is the SOAP action for GetOSDOptions.
+// ActionGetOSDOptions is the SOAP action for GetOSDOptions, as the WSDL binding writes it.
 const ActionGetOSDOptions = "http://www.onvif.org/ver20/media/wsdl/GetOSDOptions"
+
+// OpGetOSDOptions describes GetOSDOptions. The body element is the WSDL input element.
+var OpGetOSDOptions = soap.Operation{
+	Service: "http://www.onvif.org/ver20/media/wsdl",
+	Name:    "GetOSDOptions",
+	Action:  ActionGetOSDOptions,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver20/media/wsdl", Local: "GetOSDOptions"},
+}
 
 // GetOSDOptions is a service portType operation.
 func GetOSDOptions(ctx context.Context, caller soap.Caller, req GetOSDOptionsRequest) (*GetOSDOptionsResponse, error) {
 	resp := new(GetOSDOptionsResponse)
-	err := caller.Call(ctx, "", ActionGetOSDOptions, req, resp)
+	err := caller.Call(ctx, OpGetOSDOptions, req, resp)
 	if err != nil {
 		return nil, err
 	}
@@ -1382,26 +1729,42 @@ type SetOSDResponse struct {
 	soap.Issues
 }
 
-// ActionSetOSD is the SOAP action for SetOSD.
+// ActionSetOSD is the SOAP action for SetOSD, as the WSDL binding writes it.
 const ActionSetOSD = "http://www.onvif.org/ver20/media/wsdl/SetOSD"
+
+// OpSetOSD describes SetOSD. The body element is the WSDL input element.
+var OpSetOSD = soap.Operation{
+	Service: "http://www.onvif.org/ver20/media/wsdl",
+	Name:    "SetOSD",
+	Action:  ActionSetOSD,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver20/media/wsdl", Local: "SetOSD"},
+}
 
 // SetOSD is a service portType operation.
 func SetOSD(ctx context.Context, caller soap.Caller, req SetOSDRequest) (*SetOSDResponse, error) {
 	resp := new(SetOSDResponse)
-	err := caller.Call(ctx, "", ActionSetOSD, req, resp)
+	err := caller.Call(ctx, OpSetOSD, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionCreateOSD is the SOAP action for CreateOSD.
+// ActionCreateOSD is the SOAP action for CreateOSD, as the WSDL binding writes it.
 const ActionCreateOSD = "http://www.onvif.org/ver20/media/wsdl/CreateOSD"
+
+// OpCreateOSD describes CreateOSD. The body element is the WSDL input element.
+var OpCreateOSD = soap.Operation{
+	Service: "http://www.onvif.org/ver20/media/wsdl",
+	Name:    "CreateOSD",
+	Action:  ActionCreateOSD,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver20/media/wsdl", Local: "CreateOSD"},
+}
 
 // CreateOSD is a service portType operation.
 func CreateOSD(ctx context.Context, caller soap.Caller, req CreateOSDRequest) (*CreateOSDResponse, error) {
 	resp := new(CreateOSDResponse)
-	err := caller.Call(ctx, "", ActionCreateOSD, req, resp)
+	err := caller.Call(ctx, OpCreateOSD, req, resp)
 	if err != nil {
 		return nil, err
 	}
@@ -1413,39 +1776,63 @@ type DeleteOSDResponse struct {
 	soap.Issues
 }
 
-// ActionDeleteOSD is the SOAP action for DeleteOSD.
+// ActionDeleteOSD is the SOAP action for DeleteOSD, as the WSDL binding writes it.
 const ActionDeleteOSD = "http://www.onvif.org/ver20/media/wsdl/DeleteOSD"
+
+// OpDeleteOSD describes DeleteOSD. The body element is the WSDL input element.
+var OpDeleteOSD = soap.Operation{
+	Service: "http://www.onvif.org/ver20/media/wsdl",
+	Name:    "DeleteOSD",
+	Action:  ActionDeleteOSD,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver20/media/wsdl", Local: "DeleteOSD"},
+}
 
 // DeleteOSD is a service portType operation.
 func DeleteOSD(ctx context.Context, caller soap.Caller, req DeleteOSDRequest) (*DeleteOSDResponse, error) {
 	resp := new(DeleteOSDResponse)
-	err := caller.Call(ctx, "", ActionDeleteOSD, req, resp)
+	err := caller.Call(ctx, OpDeleteOSD, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetMasks is the SOAP action for GetMasks.
+// ActionGetMasks is the SOAP action for GetMasks, as the WSDL binding writes it.
 const ActionGetMasks = "http://www.onvif.org/ver20/media/wsdl/GetMasks"
+
+// OpGetMasks describes GetMasks. The body element is the WSDL input element.
+var OpGetMasks = soap.Operation{
+	Service: "http://www.onvif.org/ver20/media/wsdl",
+	Name:    "GetMasks",
+	Action:  ActionGetMasks,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver20/media/wsdl", Local: "GetMasks"},
+}
 
 // GetMasks is a service portType operation.
 func GetMasks(ctx context.Context, caller soap.Caller, req GetMasksRequest) (*GetMasksResponse, error) {
 	resp := new(GetMasksResponse)
-	err := caller.Call(ctx, "", ActionGetMasks, req, resp)
+	err := caller.Call(ctx, OpGetMasks, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetMaskOptions is the SOAP action for GetMaskOptions.
+// ActionGetMaskOptions is the SOAP action for GetMaskOptions, as the WSDL binding writes it.
 const ActionGetMaskOptions = "http://www.onvif.org/ver20/media/wsdl/GetMaskOptions"
+
+// OpGetMaskOptions describes GetMaskOptions. The body element is the WSDL input element.
+var OpGetMaskOptions = soap.Operation{
+	Service: "http://www.onvif.org/ver20/media/wsdl",
+	Name:    "GetMaskOptions",
+	Action:  ActionGetMaskOptions,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver20/media/wsdl", Local: "GetMaskOptions"},
+}
 
 // GetMaskOptions is a service portType operation.
 func GetMaskOptions(ctx context.Context, caller soap.Caller, req GetMaskOptionsRequest) (*GetMaskOptionsResponse, error) {
 	resp := new(GetMaskOptionsResponse)
-	err := caller.Call(ctx, "", ActionGetMaskOptions, req, resp)
+	err := caller.Call(ctx, OpGetMaskOptions, req, resp)
 	if err != nil {
 		return nil, err
 	}
@@ -1457,26 +1844,42 @@ type SetMaskResponse struct {
 	soap.Issues
 }
 
-// ActionSetMask is the SOAP action for SetMask.
+// ActionSetMask is the SOAP action for SetMask, as the WSDL binding writes it.
 const ActionSetMask = "http://www.onvif.org/ver20/media/wsdl/SetMask"
+
+// OpSetMask describes SetMask. The body element is the WSDL input element.
+var OpSetMask = soap.Operation{
+	Service: "http://www.onvif.org/ver20/media/wsdl",
+	Name:    "SetMask",
+	Action:  ActionSetMask,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver20/media/wsdl", Local: "SetMask"},
+}
 
 // SetMask is a service portType operation.
 func SetMask(ctx context.Context, caller soap.Caller, req SetMaskRequest) (*SetMaskResponse, error) {
 	resp := new(SetMaskResponse)
-	err := caller.Call(ctx, "", ActionSetMask, req, resp)
+	err := caller.Call(ctx, OpSetMask, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionCreateMask is the SOAP action for CreateMask.
+// ActionCreateMask is the SOAP action for CreateMask, as the WSDL binding writes it.
 const ActionCreateMask = "http://www.onvif.org/ver20/media/wsdl/CreateMask"
+
+// OpCreateMask describes CreateMask. The body element is the WSDL input element.
+var OpCreateMask = soap.Operation{
+	Service: "http://www.onvif.org/ver20/media/wsdl",
+	Name:    "CreateMask",
+	Action:  ActionCreateMask,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver20/media/wsdl", Local: "CreateMask"},
+}
 
 // CreateMask is a service portType operation.
 func CreateMask(ctx context.Context, caller soap.Caller, req CreateMaskRequest) (*CreateMaskResponse, error) {
 	resp := new(CreateMaskResponse)
-	err := caller.Call(ctx, "", ActionCreateMask, req, resp)
+	err := caller.Call(ctx, OpCreateMask, req, resp)
 	if err != nil {
 		return nil, err
 	}
@@ -1488,156 +1891,252 @@ type DeleteMaskResponse struct {
 	soap.Issues
 }
 
-// ActionDeleteMask is the SOAP action for DeleteMask.
+// ActionDeleteMask is the SOAP action for DeleteMask, as the WSDL binding writes it.
 const ActionDeleteMask = "http://www.onvif.org/ver20/media/wsdl/DeleteMask"
+
+// OpDeleteMask describes DeleteMask. The body element is the WSDL input element.
+var OpDeleteMask = soap.Operation{
+	Service: "http://www.onvif.org/ver20/media/wsdl",
+	Name:    "DeleteMask",
+	Action:  ActionDeleteMask,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver20/media/wsdl", Local: "DeleteMask"},
+}
 
 // DeleteMask is a service portType operation.
 func DeleteMask(ctx context.Context, caller soap.Caller, req DeleteMaskRequest) (*DeleteMaskResponse, error) {
 	resp := new(DeleteMaskResponse)
-	err := caller.Call(ctx, "", ActionDeleteMask, req, resp)
+	err := caller.Call(ctx, OpDeleteMask, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetWebRTCConfigurations is the SOAP action for GetWebRTCConfigurations.
+// ActionGetWebRTCConfigurations is the SOAP action for GetWebRTCConfigurations, as the WSDL binding writes it.
 const ActionGetWebRTCConfigurations = "http://www.onvif.org/ver20/media/wsdl/GetWebRTCConfigurations"
+
+// OpGetWebRTCConfigurations describes GetWebRTCConfigurations. The body element is the WSDL input element.
+var OpGetWebRTCConfigurations = soap.Operation{
+	Service: "http://www.onvif.org/ver20/media/wsdl",
+	Name:    "GetWebRTCConfigurations",
+	Action:  ActionGetWebRTCConfigurations,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver20/media/wsdl", Local: "GetWebRTCConfigurations"},
+}
 
 // GetWebRTCConfigurations is a service portType operation.
 func GetWebRTCConfigurations(ctx context.Context, caller soap.Caller, req GetWebRTCConfigurationsRequest) (*GetWebRTCConfigurationsResponse, error) {
 	resp := new(GetWebRTCConfigurationsResponse)
-	err := caller.Call(ctx, "", ActionGetWebRTCConfigurations, req, resp)
+	err := caller.Call(ctx, OpGetWebRTCConfigurations, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionSetWebRTCConfigurations is the SOAP action for SetWebRTCConfigurations.
+// ActionSetWebRTCConfigurations is the SOAP action for SetWebRTCConfigurations, as the WSDL binding writes it.
 const ActionSetWebRTCConfigurations = "http://www.onvif.org/ver20/media/wsdl/SetWebRTCConfigurations"
+
+// OpSetWebRTCConfigurations describes SetWebRTCConfigurations. The body element is the WSDL input element.
+var OpSetWebRTCConfigurations = soap.Operation{
+	Service: "http://www.onvif.org/ver20/media/wsdl",
+	Name:    "SetWebRTCConfigurations",
+	Action:  ActionSetWebRTCConfigurations,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver20/media/wsdl", Local: "SetWebRTCConfigurations"},
+}
 
 // SetWebRTCConfigurations is a service portType operation.
 func SetWebRTCConfigurations(ctx context.Context, caller soap.Caller, req SetWebRTCConfigurationsRequest) (*SetWebRTCConfigurationsResponse, error) {
 	resp := new(SetWebRTCConfigurationsResponse)
-	err := caller.Call(ctx, "", ActionSetWebRTCConfigurations, req, resp)
+	err := caller.Call(ctx, OpSetWebRTCConfigurations, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetAudioClips is the SOAP action for GetAudioClips.
+// ActionGetAudioClips is the SOAP action for GetAudioClips, as the WSDL binding writes it.
 const ActionGetAudioClips = "http://www.onvif.org/ver20/media/wsdl/GetAudioClips"
+
+// OpGetAudioClips describes GetAudioClips. The body element is the WSDL input element.
+var OpGetAudioClips = soap.Operation{
+	Service: "http://www.onvif.org/ver20/media/wsdl",
+	Name:    "GetAudioClips",
+	Action:  ActionGetAudioClips,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver20/media/wsdl", Local: "GetAudioClips"},
+}
 
 // GetAudioClips is a service portType operation.
 func GetAudioClips(ctx context.Context, caller soap.Caller, req GetAudioClipsRequest) (*GetAudioClipsResponse, error) {
 	resp := new(GetAudioClipsResponse)
-	err := caller.Call(ctx, "", ActionGetAudioClips, req, resp)
+	err := caller.Call(ctx, OpGetAudioClips, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionAddAudioClip is the SOAP action for AddAudioClip.
+// ActionAddAudioClip is the SOAP action for AddAudioClip, as the WSDL binding writes it.
 const ActionAddAudioClip = "http://www.onvif.org/ver20/media/wsdl/AddAudioClip"
+
+// OpAddAudioClip describes AddAudioClip. The body element is the WSDL input element.
+var OpAddAudioClip = soap.Operation{
+	Service: "http://www.onvif.org/ver20/media/wsdl",
+	Name:    "AddAudioClip",
+	Action:  ActionAddAudioClip,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver20/media/wsdl", Local: "AddAudioClip"},
+}
 
 // AddAudioClip is a service portType operation.
 func AddAudioClip(ctx context.Context, caller soap.Caller, req AddAudioClipRequest) (*AddAudioClipResponse, error) {
 	resp := new(AddAudioClipResponse)
-	err := caller.Call(ctx, "", ActionAddAudioClip, req, resp)
+	err := caller.Call(ctx, OpAddAudioClip, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionAddTTSAudioClip is the SOAP action for AddTTSAudioClip.
+// ActionAddTTSAudioClip is the SOAP action for AddTTSAudioClip, as the WSDL binding writes it.
 const ActionAddTTSAudioClip = "http://www.onvif.org/ver20/media/wsdl/AddTTSAudioClip"
+
+// OpAddTTSAudioClip describes AddTTSAudioClip. The body element is the WSDL input element.
+var OpAddTTSAudioClip = soap.Operation{
+	Service: "http://www.onvif.org/ver20/media/wsdl",
+	Name:    "AddTTSAudioClip",
+	Action:  ActionAddTTSAudioClip,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver20/media/wsdl", Local: "AddTTSAudioClip"},
+}
 
 // AddTTSAudioClip is a service portType operation.
 func AddTTSAudioClip(ctx context.Context, caller soap.Caller, req AddTTSAudioClipRequest) (*AddTTSAudioClipResponse, error) {
 	resp := new(AddTTSAudioClipResponse)
-	err := caller.Call(ctx, "", ActionAddTTSAudioClip, req, resp)
+	err := caller.Call(ctx, OpAddTTSAudioClip, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionSetAudioClip is the SOAP action for SetAudioClip.
+// ActionSetAudioClip is the SOAP action for SetAudioClip, as the WSDL binding writes it.
 const ActionSetAudioClip = "http://www.onvif.org/ver20/media/wsdl/SetAudioClip"
+
+// OpSetAudioClip describes SetAudioClip. The body element is the WSDL input element.
+var OpSetAudioClip = soap.Operation{
+	Service: "http://www.onvif.org/ver20/media/wsdl",
+	Name:    "SetAudioClip",
+	Action:  ActionSetAudioClip,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver20/media/wsdl", Local: "SetAudioClip"},
+}
 
 // SetAudioClip is a service portType operation.
 func SetAudioClip(ctx context.Context, caller soap.Caller, req SetAudioClipRequest) (*SetAudioClipResponse, error) {
 	resp := new(SetAudioClipResponse)
-	err := caller.Call(ctx, "", ActionSetAudioClip, req, resp)
+	err := caller.Call(ctx, OpSetAudioClip, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionDeleteAudioClip is the SOAP action for DeleteAudioClip.
+// ActionDeleteAudioClip is the SOAP action for DeleteAudioClip, as the WSDL binding writes it.
 const ActionDeleteAudioClip = "http://www.onvif.org/ver20/media/wsdl/DeleteAudioClip"
+
+// OpDeleteAudioClip describes DeleteAudioClip. The body element is the WSDL input element.
+var OpDeleteAudioClip = soap.Operation{
+	Service: "http://www.onvif.org/ver20/media/wsdl",
+	Name:    "DeleteAudioClip",
+	Action:  ActionDeleteAudioClip,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver20/media/wsdl", Local: "DeleteAudioClip"},
+}
 
 // DeleteAudioClip is a service portType operation.
 func DeleteAudioClip(ctx context.Context, caller soap.Caller, req DeleteAudioClipRequest) (*DeleteAudioClipResponse, error) {
 	resp := new(DeleteAudioClipResponse)
-	err := caller.Call(ctx, "", ActionDeleteAudioClip, req, resp)
+	err := caller.Call(ctx, OpDeleteAudioClip, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionPlayAudioClip is the SOAP action for PlayAudioClip.
+// ActionPlayAudioClip is the SOAP action for PlayAudioClip, as the WSDL binding writes it.
 const ActionPlayAudioClip = "http://www.onvif.org/ver20/media/wsdl/PlayAudioClip"
+
+// OpPlayAudioClip describes PlayAudioClip. The body element is the WSDL input element.
+var OpPlayAudioClip = soap.Operation{
+	Service: "http://www.onvif.org/ver20/media/wsdl",
+	Name:    "PlayAudioClip",
+	Action:  ActionPlayAudioClip,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver20/media/wsdl", Local: "PlayAudioClip"},
+}
 
 // PlayAudioClip is a service portType operation.
 func PlayAudioClip(ctx context.Context, caller soap.Caller, req PlayAudioClipRequest) (*PlayAudioClipResponse, error) {
 	resp := new(PlayAudioClipResponse)
-	err := caller.Call(ctx, "", ActionPlayAudioClip, req, resp)
+	err := caller.Call(ctx, OpPlayAudioClip, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetPlayingAudioClips is the SOAP action for GetPlayingAudioClips.
+// ActionGetPlayingAudioClips is the SOAP action for GetPlayingAudioClips, as the WSDL binding writes it.
 const ActionGetPlayingAudioClips = "http://www.onvif.org/ver20/media/wsdl/GetPlayingAudioClips"
+
+// OpGetPlayingAudioClips describes GetPlayingAudioClips. The body element is the WSDL input element.
+var OpGetPlayingAudioClips = soap.Operation{
+	Service: "http://www.onvif.org/ver20/media/wsdl",
+	Name:    "GetPlayingAudioClips",
+	Action:  ActionGetPlayingAudioClips,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver20/media/wsdl", Local: "GetPlayingAudioClips"},
+}
 
 // GetPlayingAudioClips is a service portType operation.
 func GetPlayingAudioClips(ctx context.Context, caller soap.Caller, req GetPlayingAudioClipsRequest) (*GetPlayingAudioClipsResponse, error) {
 	resp := new(GetPlayingAudioClipsResponse)
-	err := caller.Call(ctx, "", ActionGetPlayingAudioClips, req, resp)
+	err := caller.Call(ctx, OpGetPlayingAudioClips, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetMulticastAudioDecoderConfigurations is the SOAP action for GetMulticastAudioDecoderConfigurations.
+// ActionGetMulticastAudioDecoderConfigurations is the SOAP action for GetMulticastAudioDecoderConfigurations, as the WSDL binding writes it.
 const ActionGetMulticastAudioDecoderConfigurations = "http://www.onvif.org/ver20/media/wsdl/GetMulticastAudioDecoderConfigurations"
+
+// OpGetMulticastAudioDecoderConfigurations describes GetMulticastAudioDecoderConfigurations. The body element is the WSDL input element.
+var OpGetMulticastAudioDecoderConfigurations = soap.Operation{
+	Service: "http://www.onvif.org/ver20/media/wsdl",
+	Name:    "GetMulticastAudioDecoderConfigurations",
+	Action:  ActionGetMulticastAudioDecoderConfigurations,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver20/media/wsdl", Local: "GetMulticastAudioDecoderConfigurations"},
+}
 
 // GetMulticastAudioDecoderConfigurations is a service portType operation.
 func GetMulticastAudioDecoderConfigurations(ctx context.Context, caller soap.Caller, req GetMulticastAudioDecoderConfigurationsRequest) (*GetMulticastAudioDecoderConfigurationsResponse, error) {
 	resp := new(GetMulticastAudioDecoderConfigurationsResponse)
-	err := caller.Call(ctx, "", ActionGetMulticastAudioDecoderConfigurations, req, resp)
+	err := caller.Call(ctx, OpGetMulticastAudioDecoderConfigurations, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetMulticastAudioDecoderConfigurationOptions is the SOAP action for GetMulticastAudioDecoderConfigurationOptions.
+// ActionGetMulticastAudioDecoderConfigurationOptions is the SOAP action for GetMulticastAudioDecoderConfigurationOptions, as the WSDL binding writes it.
 const ActionGetMulticastAudioDecoderConfigurationOptions = "http://www.onvif.org/ver20/media/wsdl/GetMulticastAudioDecoderConfigurationOptions"
+
+// OpGetMulticastAudioDecoderConfigurationOptions describes GetMulticastAudioDecoderConfigurationOptions. The body element is the WSDL input element.
+var OpGetMulticastAudioDecoderConfigurationOptions = soap.Operation{
+	Service: "http://www.onvif.org/ver20/media/wsdl",
+	Name:    "GetMulticastAudioDecoderConfigurationOptions",
+	Action:  ActionGetMulticastAudioDecoderConfigurationOptions,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver20/media/wsdl", Local: "GetMulticastAudioDecoderConfigurationOptions"},
+}
 
 // GetMulticastAudioDecoderConfigurationOptions is a service portType operation.
 func GetMulticastAudioDecoderConfigurationOptions(ctx context.Context, caller soap.Caller, req GetMulticastAudioDecoderConfigurationOptionsRequest) (*GetMulticastAudioDecoderConfigurationOptionsResponse, error) {
 	resp := new(GetMulticastAudioDecoderConfigurationOptionsResponse)
-	err := caller.Call(ctx, "", ActionGetMulticastAudioDecoderConfigurationOptions, req, resp)
+	err := caller.Call(ctx, OpGetMulticastAudioDecoderConfigurationOptions, req, resp)
 	if err != nil {
 		return nil, err
 	}
@@ -1649,13 +2148,21 @@ type SetMulticastAudioDecoderConfigurationResponse struct {
 	soap.Issues
 }
 
-// ActionSetMulticastAudioDecoderConfiguration is the SOAP action for SetMulticastAudioDecoderConfiguration.
+// ActionSetMulticastAudioDecoderConfiguration is the SOAP action for SetMulticastAudioDecoderConfiguration, as the WSDL binding writes it.
 const ActionSetMulticastAudioDecoderConfiguration = "http://www.onvif.org/ver20/media/wsdl/SetMulticastAudioDecoderConfiguration"
+
+// OpSetMulticastAudioDecoderConfiguration describes SetMulticastAudioDecoderConfiguration. The body element is the WSDL input element.
+var OpSetMulticastAudioDecoderConfiguration = soap.Operation{
+	Service: "http://www.onvif.org/ver20/media/wsdl",
+	Name:    "SetMulticastAudioDecoderConfiguration",
+	Action:  ActionSetMulticastAudioDecoderConfiguration,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver20/media/wsdl", Local: "SetMulticastAudioDecoderConfiguration"},
+}
 
 // SetMulticastAudioDecoderConfiguration is a service portType operation.
 func SetMulticastAudioDecoderConfiguration(ctx context.Context, caller soap.Caller, req SetMulticastAudioDecoderConfigurationRequest) (*SetMulticastAudioDecoderConfigurationResponse, error) {
 	resp := new(SetMulticastAudioDecoderConfigurationResponse)
-	err := caller.Call(ctx, "", ActionSetMulticastAudioDecoderConfiguration, req, resp)
+	err := caller.Call(ctx, OpSetMulticastAudioDecoderConfiguration, req, resp)
 	if err != nil {
 		return nil, err
 	}

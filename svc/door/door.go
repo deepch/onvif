@@ -10,82 +10,91 @@ package door
 
 import (
 	"context"
+	"encoding/xml"
 	"github.com/deepch/onvif/internal/soap"
 	"github.com/deepch/onvif/schema"
 )
 
 // Extension for the AccessDoor command. The schema allows extra elements.
 type AccessDoorExtension struct {
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // Used as extension base.
 type DoorInfoBase struct {
 	Token schema.PacsReferenceToken `soap:"token,attr,xs:string"`
 	// Local element form: qualified.
-	Name schema.PacsName `soap:"Name,xs:string"`
+	Name schema.PacsName `soap:"Name,xs:string,ns=tdc"`
 	// Local element form: qualified. Optional.
-	Description schema.PacsDescription `soap:"Description,xs:string"`
+	Description *schema.PacsDescription `soap:"Description,xs:string,ns=tdc"`
 }
 
 // DoorCapabilities reflect optional functionality of a particular physical entity. Different door instances may have different set of capabilities. This... The schema allows extra elements.
 type DoorCapabilities struct {
-	Access               bool `soap:"Access,attr,xs:boolean"`
-	AccessTimingOverride bool `soap:"AccessTimingOverride,attr,xs:boolean"`
-	Lock                 bool `soap:"Lock,attr,xs:boolean"`
-	Unlock               bool `soap:"Unlock,attr,xs:boolean"`
-	Block                bool `soap:"Block,attr,xs:boolean"`
-	DoubleLock           bool `soap:"DoubleLock,attr,xs:boolean"`
-	LockDown             bool `soap:"LockDown,attr,xs:boolean"`
-	LockOpen             bool `soap:"LockOpen,attr,xs:boolean"`
-	DoorMonitor          bool `soap:"DoorMonitor,attr,xs:boolean"`
-	LockMonitor          bool `soap:"LockMonitor,attr,xs:boolean"`
-	DoubleLockMonitor    bool `soap:"DoubleLockMonitor,attr,xs:boolean"`
-	Alarm                bool `soap:"Alarm,attr,xs:boolean"`
-	Tamper               bool `soap:"Tamper,attr,xs:boolean"`
-	Fault                bool `soap:"Fault,attr,xs:boolean"`
+	Access               *bool `soap:"Access,attr,xs:boolean"`
+	AccessTimingOverride *bool `soap:"AccessTimingOverride,attr,xs:boolean"`
+	Lock                 *bool `soap:"Lock,attr,xs:boolean"`
+	Unlock               *bool `soap:"Unlock,attr,xs:boolean"`
+	Block                *bool `soap:"Block,attr,xs:boolean"`
+	DoubleLock           *bool `soap:"DoubleLock,attr,xs:boolean"`
+	LockDown             *bool `soap:"LockDown,attr,xs:boolean"`
+	LockOpen             *bool `soap:"LockOpen,attr,xs:boolean"`
+	DoorMonitor          *bool `soap:"DoorMonitor,attr,xs:boolean"`
+	LockMonitor          *bool `soap:"LockMonitor,attr,xs:boolean"`
+	DoubleLockMonitor    *bool `soap:"DoubleLockMonitor,attr,xs:boolean"`
+	Alarm                *bool `soap:"Alarm,attr,xs:boolean"`
+	Tamper               *bool `soap:"Tamper,attr,xs:boolean"`
+	Fault                *bool `soap:"Fault,attr,xs:boolean"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The schema allows extra elements.
 type TimingsExtension struct {
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // A structure defining times such as how long the door is unlocked when accessed, extended grant time, etc. The schema allows extra elements.
 type Timings struct {
 	// Local element form: qualified.
-	ReleaseTime string `soap:"ReleaseTime,xs:duration"`
+	ReleaseTime string `soap:"ReleaseTime,xs:duration,ns=tdc"`
 	// Local element form: qualified.
-	OpenTime string `soap:"OpenTime,xs:duration"`
+	OpenTime string `soap:"OpenTime,xs:duration,ns=tdc"`
 	// Local element form: qualified. Optional.
-	ExtendedReleaseTime string `soap:"ExtendedReleaseTime,xs:duration"`
+	ExtendedReleaseTime *string `soap:"ExtendedReleaseTime,xs:duration,ns=tdc"`
 	// Local element form: qualified. Optional.
-	DelayTimeBeforeRelock string `soap:"DelayTimeBeforeRelock,xs:duration"`
+	DelayTimeBeforeRelock *string `soap:"DelayTimeBeforeRelock,xs:duration,ns=tdc"`
 	// Local element form: qualified. Optional.
-	ExtendedOpenTime string `soap:"ExtendedOpenTime,xs:duration"`
+	ExtendedOpenTime *string `soap:"ExtendedOpenTime,xs:duration,ns=tdc"`
 	// Local element form: qualified. Optional.
-	PreAlarmTime string `soap:"PreAlarmTime,xs:duration"`
+	PreAlarmTime *string `soap:"PreAlarmTime,xs:duration,ns=tdc"`
 	// Local element form: qualified. Optional.
-	Extension TimingsExtension `soap:"Extension"`
+	Extension *TimingsExtension `soap:"Extension,ns=tdc"`
 }
 
 // The schema allows extra elements.
 type DoorExtension struct {
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The door structure shall include all properties of the DoorInfo structure and also a timings structure. The schema allows extra elements.
 type Door struct {
 	Token schema.PacsReferenceToken `soap:"token,attr,xs:string"`
 	// Local element form: qualified.
-	Name schema.PacsName `soap:"Name,xs:string"`
+	Name schema.PacsName `soap:"Name,xs:string,ns=tdc"`
 	// Local element form: qualified. Optional.
-	Description schema.PacsDescription `soap:"Description,xs:string"`
+	Description *schema.PacsDescription `soap:"Description,xs:string,ns=tdc"`
 	// Local element form: qualified.
-	Capabilities DoorCapabilities `soap:"Capabilities"`
+	Capabilities DoorCapabilities `soap:"Capabilities,ns=tdc"`
 	// Local element form: qualified.
-	DoorType schema.PacsName `soap:"DoorType,xs:string"`
+	DoorType schema.PacsName `soap:"DoorType,xs:string,ns=tdc"`
 	// Local element form: qualified.
-	Timings Timings `soap:"Timings"`
+	Timings Timings `soap:"Timings,ns=tdc"`
 	// Local element form: qualified. Optional.
-	Extension DoorExtension `soap:"Extension"`
+	Extension *DoorExtension `soap:"Extension,ns=tdc"`
 }
 
 // Describes the state of a Door with regard to alarms. Restricts xs:string. Values: Normal, DoorForcedOpen, DoorOpenTooLong.
@@ -97,20 +106,24 @@ type DoorFaultState string
 // Fault information for a Door. This can be extended with optional attributes in the future. The schema allows extra elements.
 type DoorFault struct {
 	// Local element form: qualified. Optional.
-	Reason string `soap:"Reason,xs:string"`
+	Reason *string `soap:"Reason,xs:string,ns=tdc"`
 	// Local element form: qualified.
-	State DoorFaultState `soap:"State,xs:string"`
+	State DoorFaultState `soap:"State,xs:string,ns=tdc"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The DoorInfo type represents the Door as a physical object. The structure contains information and capabilities of a specific door instance. An ONVIF compliant... The schema allows extra elements.
 type DoorInfo struct {
 	Token schema.PacsReferenceToken `soap:"token,attr,xs:string"`
 	// Local element form: qualified.
-	Name schema.PacsName `soap:"Name,xs:string"`
+	Name schema.PacsName `soap:"Name,xs:string,ns=tdc"`
 	// Local element form: qualified. Optional.
-	Description schema.PacsDescription `soap:"Description,xs:string"`
+	Description *schema.PacsDescription `soap:"Description,xs:string,ns=tdc"`
 	// Local element form: qualified.
-	Capabilities DoorCapabilities `soap:"Capabilities"`
+	Capabilities DoorCapabilities `soap:"Capabilities,ns=tdc"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The DoorMode describe the mode of operation from a logical perspective. Setting a door mode reflects the intent to set a door in a physical state. Restricts xs:string. Values: Unknown, Locked, Unlocked, Accessed, Blocked, LockedDown, LockedOpen, DoubleLocked.
@@ -128,50 +141,56 @@ type DoorTamperState string
 // Tampering information for a Door. The schema allows extra elements.
 type DoorTamper struct {
 	// Local element form: qualified. Optional.
-	Reason string `soap:"Reason,xs:string"`
+	Reason *string `soap:"Reason,xs:string,ns=tdc"`
 	// Local element form: qualified.
-	State DoorTamperState `soap:"State,xs:string"`
+	State DoorTamperState `soap:"State,xs:string,ns=tdc"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The DoorState structure contains current aggregate runtime status of Door. The schema allows extra elements.
 type DoorState struct {
 	// Local element form: qualified. Optional.
-	DoorPhysicalState DoorPhysicalState `soap:"DoorPhysicalState,xs:string"`
+	DoorPhysicalState *DoorPhysicalState `soap:"DoorPhysicalState,xs:string,ns=tdc"`
 	// Local element form: qualified. Optional.
-	LockPhysicalState LockPhysicalState `soap:"LockPhysicalState,xs:string"`
+	LockPhysicalState *LockPhysicalState `soap:"LockPhysicalState,xs:string,ns=tdc"`
 	// Local element form: qualified. Optional.
-	DoubleLockPhysicalState LockPhysicalState `soap:"DoubleLockPhysicalState,xs:string"`
+	DoubleLockPhysicalState *LockPhysicalState `soap:"DoubleLockPhysicalState,xs:string,ns=tdc"`
 	// Local element form: qualified. Optional.
-	Alarm DoorAlarmState `soap:"Alarm,xs:string"`
+	Alarm *DoorAlarmState `soap:"Alarm,xs:string,ns=tdc"`
 	// Local element form: qualified. Optional.
-	Tamper DoorTamper `soap:"Tamper"`
+	Tamper *DoorTamper `soap:"Tamper,ns=tdc"`
 	// Local element form: qualified. Optional.
-	Fault DoorFault `soap:"Fault"`
+	Fault *DoorFault `soap:"Fault,ns=tdc"`
 	// Local element form: qualified.
-	DoorMode DoorMode `soap:"DoorMode,xs:string"`
+	DoorMode DoorMode `soap:"DoorMode,xs:string,ns=tdc"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // ServiceCapabilities structure reflects optional functionality of a service. The information is static and does not change during device operation. The... The schema allows extra elements.
 type ServiceCapabilities struct {
-	MaxLimit                     uint32 `soap:"MaxLimit,attr,xs:unsignedInt"`
-	MaxDoors                     uint32 `soap:"MaxDoors,attr,xs:unsignedInt"`
-	ClientSuppliedTokenSupported bool   `soap:"ClientSuppliedTokenSupported,attr,xs:boolean"`
-	DoorManagementSupported      bool   `soap:"DoorManagementSupported,attr,xs:boolean"`
+	MaxLimit                     uint32  `soap:"MaxLimit,attr,xs:unsignedInt"`
+	MaxDoors                     *uint32 `soap:"MaxDoors,attr,xs:unsignedInt"`
+	ClientSuppliedTokenSupported *bool   `soap:"ClientSuppliedTokenSupported,attr,xs:boolean"`
+	DoorManagementSupported      *bool   `soap:"DoorManagementSupported,attr,xs:boolean"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 type AccessDoorRequest struct {
 	// Local element form: qualified.
-	Token schema.PacsReferenceToken `soap:"Token,xs:string"`
+	Token schema.PacsReferenceToken `soap:"Token,xs:string,ns=tdc"`
 	// Local element form: qualified. Optional.
-	UseExtendedTime bool `soap:"UseExtendedTime,xs:boolean"`
+	UseExtendedTime *bool `soap:"UseExtendedTime,xs:boolean,ns=tdc"`
 	// Local element form: qualified. Optional.
-	AccessTime string `soap:"AccessTime,xs:duration"`
+	AccessTime *string `soap:"AccessTime,xs:duration,ns=tdc"`
 	// Local element form: qualified. Optional.
-	OpenTooLongTime string `soap:"OpenTooLongTime,xs:duration"`
+	OpenTooLongTime *string `soap:"OpenTooLongTime,xs:duration,ns=tdc"`
 	// Local element form: qualified. Optional.
-	PreAlarmTime string `soap:"PreAlarmTime,xs:duration"`
+	PreAlarmTime *string `soap:"PreAlarmTime,xs:duration,ns=tdc"`
 	// Local element form: qualified. Optional.
-	Extension AccessDoorExtension `soap:"Extension"`
+	Extension *AccessDoorExtension `soap:"Extension,ns=tdc"`
 }
 
 // Response value.
@@ -181,7 +200,7 @@ type AccessDoorResponse struct {
 
 type BlockDoorRequest struct {
 	// Local element form: qualified.
-	Token schema.PacsReferenceToken `soap:"Token,xs:string"`
+	Token schema.PacsReferenceToken `soap:"Token,xs:string,ns=tdc"`
 }
 
 // Response value.
@@ -191,19 +210,19 @@ type BlockDoorResponse struct {
 
 type CreateDoorRequest struct {
 	// Local element form: qualified.
-	Door Door `soap:"Door"`
+	Door Door `soap:"Door,ns=tdc"`
 }
 
 // Response value.
 type CreateDoorResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	Token schema.PacsReferenceToken `soap:"Token,xs:string"`
+	Token schema.PacsReferenceToken `soap:"Token,xs:string,ns=tdc"`
 }
 
 type DeleteDoorRequest struct {
 	// Local element form: qualified.
-	Token schema.PacsReferenceToken `soap:"Token,xs:string"`
+	Token schema.PacsReferenceToken `soap:"Token,xs:string,ns=tdc"`
 }
 
 // Response value.
@@ -213,7 +232,7 @@ type DeleteDoorResponse struct {
 
 type DoubleLockDoorRequest struct {
 	// Local element form: qualified.
-	Token schema.PacsReferenceToken `soap:"Token,xs:string"`
+	Token schema.PacsReferenceToken `soap:"Token,xs:string,ns=tdc"`
 }
 
 // Response value.
@@ -223,70 +242,70 @@ type DoubleLockDoorResponse struct {
 
 type GetDoorInfoRequest struct {
 	// Local element form: qualified.
-	Token []schema.PacsReferenceToken `soap:"Token,xs:string"`
+	Token []schema.PacsReferenceToken `soap:"Token,xs:string,ns=tdc"`
 }
 
 type GetDoorInfoListRequest struct {
 	// Local element form: qualified. Optional.
-	Limit int `soap:"Limit,xs:int"`
+	Limit *int `soap:"Limit,xs:int,ns=tdc"`
 	// Local element form: qualified. Optional.
-	StartReference string `soap:"StartReference,xs:string"`
+	StartReference *string `soap:"StartReference,xs:string,ns=tdc"`
 }
 
 // Response value.
 type GetDoorInfoListResponse struct {
 	soap.Issues
 	// Local element form: qualified. Optional.
-	NextStartReference string `soap:"NextStartReference,xs:string"`
+	NextStartReference *string `soap:"NextStartReference,xs:string,ns=tdc"`
 	// Local element form: qualified. Optional.
-	DoorInfo []DoorInfo `soap:"DoorInfo"`
+	DoorInfo []DoorInfo `soap:"DoorInfo,ns=tdc"`
 }
 
 // Response value.
 type GetDoorInfoResponse struct {
 	soap.Issues
 	// Local element form: qualified. Optional.
-	DoorInfo []DoorInfo `soap:"DoorInfo"`
+	DoorInfo []DoorInfo `soap:"DoorInfo,ns=tdc"`
 }
 
 type GetDoorListRequest struct {
 	// Local element form: qualified. Optional.
-	Limit int `soap:"Limit,xs:int"`
+	Limit *int `soap:"Limit,xs:int,ns=tdc"`
 	// Local element form: qualified. Optional.
-	StartReference string `soap:"StartReference,xs:string"`
+	StartReference *string `soap:"StartReference,xs:string,ns=tdc"`
 }
 
 // Response value.
 type GetDoorListResponse struct {
 	soap.Issues
 	// Local element form: qualified. Optional.
-	NextStartReference string `soap:"NextStartReference,xs:string"`
+	NextStartReference *string `soap:"NextStartReference,xs:string,ns=tdc"`
 	// Local element form: qualified. Optional.
-	Door []Door `soap:"Door"`
+	Door []Door `soap:"Door,ns=tdc"`
 }
 
 type GetDoorStateRequest struct {
 	// Local element form: qualified.
-	Token schema.PacsReferenceToken `soap:"Token,xs:string"`
+	Token schema.PacsReferenceToken `soap:"Token,xs:string,ns=tdc"`
 }
 
 // Response value.
 type GetDoorStateResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	DoorState DoorState `soap:"DoorState"`
+	DoorState DoorState `soap:"DoorState,ns=tdc"`
 }
 
 type GetDoorsRequest struct {
 	// Local element form: qualified.
-	Token []schema.PacsReferenceToken `soap:"Token,xs:string"`
+	Token []schema.PacsReferenceToken `soap:"Token,xs:string,ns=tdc"`
 }
 
 // Response value.
 type GetDoorsResponse struct {
 	soap.Issues
 	// Local element form: qualified. Optional.
-	Door []Door `soap:"Door"`
+	Door []Door `soap:"Door,ns=tdc"`
 }
 
 type GetServiceCapabilitiesRequest struct {
@@ -296,12 +315,12 @@ type GetServiceCapabilitiesRequest struct {
 type GetServiceCapabilitiesResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	Capabilities ServiceCapabilities `soap:"Capabilities"`
+	Capabilities ServiceCapabilities `soap:"Capabilities,ns=tdc"`
 }
 
 type LockDoorRequest struct {
 	// Local element form: qualified.
-	Token schema.PacsReferenceToken `soap:"Token,xs:string"`
+	Token schema.PacsReferenceToken `soap:"Token,xs:string,ns=tdc"`
 }
 
 // Response value.
@@ -311,7 +330,7 @@ type LockDoorResponse struct {
 
 type LockDownDoorRequest struct {
 	// Local element form: qualified.
-	Token schema.PacsReferenceToken `soap:"Token,xs:string"`
+	Token schema.PacsReferenceToken `soap:"Token,xs:string,ns=tdc"`
 }
 
 // Response value.
@@ -321,7 +340,7 @@ type LockDownDoorResponse struct {
 
 type LockDownReleaseDoorRequest struct {
 	// Local element form: qualified.
-	Token schema.PacsReferenceToken `soap:"Token,xs:string"`
+	Token schema.PacsReferenceToken `soap:"Token,xs:string,ns=tdc"`
 }
 
 // Response value.
@@ -331,7 +350,7 @@ type LockDownReleaseDoorResponse struct {
 
 type LockOpenDoorRequest struct {
 	// Local element form: qualified.
-	Token schema.PacsReferenceToken `soap:"Token,xs:string"`
+	Token schema.PacsReferenceToken `soap:"Token,xs:string,ns=tdc"`
 }
 
 // Response value.
@@ -341,7 +360,7 @@ type LockOpenDoorResponse struct {
 
 type LockOpenReleaseDoorRequest struct {
 	// Local element form: qualified.
-	Token schema.PacsReferenceToken `soap:"Token,xs:string"`
+	Token schema.PacsReferenceToken `soap:"Token,xs:string,ns=tdc"`
 }
 
 // Response value.
@@ -351,7 +370,7 @@ type LockOpenReleaseDoorResponse struct {
 
 type ModifyDoorRequest struct {
 	// Local element form: qualified.
-	Door Door `soap:"Door"`
+	Door Door `soap:"Door,ns=tdc"`
 }
 
 // Response value.
@@ -361,7 +380,7 @@ type ModifyDoorResponse struct {
 
 type SetDoorRequest struct {
 	// Local element form: qualified.
-	Door Door `soap:"Door"`
+	Door Door `soap:"Door,ns=tdc"`
 }
 
 // Response value.
@@ -371,7 +390,7 @@ type SetDoorResponse struct {
 
 type UnlockDoorRequest struct {
 	// Local element form: qualified.
-	Token schema.PacsReferenceToken `soap:"Token,xs:string"`
+	Token schema.PacsReferenceToken `soap:"Token,xs:string,ns=tdc"`
 }
 
 // Response value.
@@ -379,247 +398,399 @@ type UnlockDoorResponse struct {
 	soap.Issues
 }
 
-// ActionGetServiceCapabilities is the SOAP action for GetServiceCapabilities.
+// ActionGetServiceCapabilities is the SOAP action for GetServiceCapabilities, as the WSDL binding writes it.
 const ActionGetServiceCapabilities = "http://www.onvif.org/ver10/doorcontrol/wsdl/GetServiceCapabilities"
+
+// OpGetServiceCapabilities describes GetServiceCapabilities. The body element is the WSDL input element.
+var OpGetServiceCapabilities = soap.Operation{
+	Service: "http://www.onvif.org/ver10/doorcontrol/wsdl",
+	Name:    "GetServiceCapabilities",
+	Action:  ActionGetServiceCapabilities,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/doorcontrol/wsdl", Local: "GetServiceCapabilities"},
+}
 
 // GetServiceCapabilities is a service portType operation.
 func GetServiceCapabilities(ctx context.Context, caller soap.Caller, req GetServiceCapabilitiesRequest) (*GetServiceCapabilitiesResponse, error) {
 	resp := new(GetServiceCapabilitiesResponse)
-	err := caller.Call(ctx, "", ActionGetServiceCapabilities, req, resp)
+	err := caller.Call(ctx, OpGetServiceCapabilities, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetDoorInfoList is the SOAP action for GetDoorInfoList.
+// ActionGetDoorInfoList is the SOAP action for GetDoorInfoList, as the WSDL binding writes it.
 const ActionGetDoorInfoList = "http://www.onvif.org/ver10/doorcontrol/wsdl/GetDoorInfoList"
+
+// OpGetDoorInfoList describes GetDoorInfoList. The body element is the WSDL input element.
+var OpGetDoorInfoList = soap.Operation{
+	Service: "http://www.onvif.org/ver10/doorcontrol/wsdl",
+	Name:    "GetDoorInfoList",
+	Action:  ActionGetDoorInfoList,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/doorcontrol/wsdl", Local: "GetDoorInfoList"},
+}
 
 // GetDoorInfoList is a service portType operation.
 func GetDoorInfoList(ctx context.Context, caller soap.Caller, req GetDoorInfoListRequest) (*GetDoorInfoListResponse, error) {
 	resp := new(GetDoorInfoListResponse)
-	err := caller.Call(ctx, "", ActionGetDoorInfoList, req, resp)
+	err := caller.Call(ctx, OpGetDoorInfoList, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetDoorInfo is the SOAP action for GetDoorInfo.
+// ActionGetDoorInfo is the SOAP action for GetDoorInfo, as the WSDL binding writes it.
 const ActionGetDoorInfo = "http://www.onvif.org/ver10/doorcontrol/wsdl/GetDoorInfo"
+
+// OpGetDoorInfo describes GetDoorInfo. The body element is the WSDL input element.
+var OpGetDoorInfo = soap.Operation{
+	Service: "http://www.onvif.org/ver10/doorcontrol/wsdl",
+	Name:    "GetDoorInfo",
+	Action:  ActionGetDoorInfo,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/doorcontrol/wsdl", Local: "GetDoorInfo"},
+}
 
 // GetDoorInfo is a service portType operation.
 func GetDoorInfo(ctx context.Context, caller soap.Caller, req GetDoorInfoRequest) (*GetDoorInfoResponse, error) {
 	resp := new(GetDoorInfoResponse)
-	err := caller.Call(ctx, "", ActionGetDoorInfo, req, resp)
+	err := caller.Call(ctx, OpGetDoorInfo, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetDoorList is the SOAP action for GetDoorList.
+// ActionGetDoorList is the SOAP action for GetDoorList, as the WSDL binding writes it.
 const ActionGetDoorList = "http://www.onvif.org/ver10/doorcontrol/wsdl/GetDoorList"
+
+// OpGetDoorList describes GetDoorList. The body element is the WSDL input element.
+var OpGetDoorList = soap.Operation{
+	Service: "http://www.onvif.org/ver10/doorcontrol/wsdl",
+	Name:    "GetDoorList",
+	Action:  ActionGetDoorList,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/doorcontrol/wsdl", Local: "GetDoorList"},
+}
 
 // GetDoorList is a service portType operation.
 func GetDoorList(ctx context.Context, caller soap.Caller, req GetDoorListRequest) (*GetDoorListResponse, error) {
 	resp := new(GetDoorListResponse)
-	err := caller.Call(ctx, "", ActionGetDoorList, req, resp)
+	err := caller.Call(ctx, OpGetDoorList, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetDoors is the SOAP action for GetDoors.
+// ActionGetDoors is the SOAP action for GetDoors, as the WSDL binding writes it.
 const ActionGetDoors = "http://www.onvif.org/ver10/doorcontrol/wsdl/GetDoors"
+
+// OpGetDoors describes GetDoors. The body element is the WSDL input element.
+var OpGetDoors = soap.Operation{
+	Service: "http://www.onvif.org/ver10/doorcontrol/wsdl",
+	Name:    "GetDoors",
+	Action:  ActionGetDoors,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/doorcontrol/wsdl", Local: "GetDoors"},
+}
 
 // GetDoors is a service portType operation.
 func GetDoors(ctx context.Context, caller soap.Caller, req GetDoorsRequest) (*GetDoorsResponse, error) {
 	resp := new(GetDoorsResponse)
-	err := caller.Call(ctx, "", ActionGetDoors, req, resp)
+	err := caller.Call(ctx, OpGetDoors, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionCreateDoor is the SOAP action for CreateDoor.
+// ActionCreateDoor is the SOAP action for CreateDoor, as the WSDL binding writes it.
 const ActionCreateDoor = "http://www.onvif.org/ver10/doorcontrol/wsdl/CreateDoor"
+
+// OpCreateDoor describes CreateDoor. The body element is the WSDL input element.
+var OpCreateDoor = soap.Operation{
+	Service: "http://www.onvif.org/ver10/doorcontrol/wsdl",
+	Name:    "CreateDoor",
+	Action:  ActionCreateDoor,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/doorcontrol/wsdl", Local: "CreateDoor"},
+}
 
 // CreateDoor is a service portType operation.
 func CreateDoor(ctx context.Context, caller soap.Caller, req CreateDoorRequest) (*CreateDoorResponse, error) {
 	resp := new(CreateDoorResponse)
-	err := caller.Call(ctx, "", ActionCreateDoor, req, resp)
+	err := caller.Call(ctx, OpCreateDoor, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionSetDoor is the SOAP action for SetDoor.
+// ActionSetDoor is the SOAP action for SetDoor, as the WSDL binding writes it.
 const ActionSetDoor = "http://www.onvif.org/ver10/doorcontrol/wsdl/SetDoor"
+
+// OpSetDoor describes SetDoor. The body element is the WSDL input element.
+var OpSetDoor = soap.Operation{
+	Service: "http://www.onvif.org/ver10/doorcontrol/wsdl",
+	Name:    "SetDoor",
+	Action:  ActionSetDoor,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/doorcontrol/wsdl", Local: "SetDoor"},
+}
 
 // SetDoor is a service portType operation.
 func SetDoor(ctx context.Context, caller soap.Caller, req SetDoorRequest) (*SetDoorResponse, error) {
 	resp := new(SetDoorResponse)
-	err := caller.Call(ctx, "", ActionSetDoor, req, resp)
+	err := caller.Call(ctx, OpSetDoor, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionModifyDoor is the SOAP action for ModifyDoor.
+// ActionModifyDoor is the SOAP action for ModifyDoor, as the WSDL binding writes it.
 const ActionModifyDoor = "http://www.onvif.org/ver10/doorcontrol/wsdl/ModifyDoor"
+
+// OpModifyDoor describes ModifyDoor. The body element is the WSDL input element.
+var OpModifyDoor = soap.Operation{
+	Service: "http://www.onvif.org/ver10/doorcontrol/wsdl",
+	Name:    "ModifyDoor",
+	Action:  ActionModifyDoor,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/doorcontrol/wsdl", Local: "ModifyDoor"},
+}
 
 // ModifyDoor is a service portType operation.
 func ModifyDoor(ctx context.Context, caller soap.Caller, req ModifyDoorRequest) (*ModifyDoorResponse, error) {
 	resp := new(ModifyDoorResponse)
-	err := caller.Call(ctx, "", ActionModifyDoor, req, resp)
+	err := caller.Call(ctx, OpModifyDoor, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionDeleteDoor is the SOAP action for DeleteDoor.
+// ActionDeleteDoor is the SOAP action for DeleteDoor, as the WSDL binding writes it.
 const ActionDeleteDoor = "http://www.onvif.org/ver10/doorcontrol/wsdl/DeleteDoor"
+
+// OpDeleteDoor describes DeleteDoor. The body element is the WSDL input element.
+var OpDeleteDoor = soap.Operation{
+	Service: "http://www.onvif.org/ver10/doorcontrol/wsdl",
+	Name:    "DeleteDoor",
+	Action:  ActionDeleteDoor,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/doorcontrol/wsdl", Local: "DeleteDoor"},
+}
 
 // DeleteDoor is a service portType operation.
 func DeleteDoor(ctx context.Context, caller soap.Caller, req DeleteDoorRequest) (*DeleteDoorResponse, error) {
 	resp := new(DeleteDoorResponse)
-	err := caller.Call(ctx, "", ActionDeleteDoor, req, resp)
+	err := caller.Call(ctx, OpDeleteDoor, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetDoorState is the SOAP action for GetDoorState.
+// ActionGetDoorState is the SOAP action for GetDoorState, as the WSDL binding writes it.
 const ActionGetDoorState = "http://www.onvif.org/ver10/doorcontrol/wsdl/GetDoorState"
+
+// OpGetDoorState describes GetDoorState. The body element is the WSDL input element.
+var OpGetDoorState = soap.Operation{
+	Service: "http://www.onvif.org/ver10/doorcontrol/wsdl",
+	Name:    "GetDoorState",
+	Action:  ActionGetDoorState,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/doorcontrol/wsdl", Local: "GetDoorState"},
+}
 
 // GetDoorState is a service portType operation.
 func GetDoorState(ctx context.Context, caller soap.Caller, req GetDoorStateRequest) (*GetDoorStateResponse, error) {
 	resp := new(GetDoorStateResponse)
-	err := caller.Call(ctx, "", ActionGetDoorState, req, resp)
+	err := caller.Call(ctx, OpGetDoorState, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionAccessDoor is the SOAP action for AccessDoor.
+// ActionAccessDoor is the SOAP action for AccessDoor, as the WSDL binding writes it.
 const ActionAccessDoor = "http://www.onvif.org/ver10/doorcontrol/wsdl/AccessDoor"
+
+// OpAccessDoor describes AccessDoor. The body element is the WSDL input element.
+var OpAccessDoor = soap.Operation{
+	Service: "http://www.onvif.org/ver10/doorcontrol/wsdl",
+	Name:    "AccessDoor",
+	Action:  ActionAccessDoor,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/doorcontrol/wsdl", Local: "AccessDoor"},
+}
 
 // AccessDoor is a service portType operation.
 func AccessDoor(ctx context.Context, caller soap.Caller, req AccessDoorRequest) (*AccessDoorResponse, error) {
 	resp := new(AccessDoorResponse)
-	err := caller.Call(ctx, "", ActionAccessDoor, req, resp)
+	err := caller.Call(ctx, OpAccessDoor, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionLockDoor is the SOAP action for LockDoor.
+// ActionLockDoor is the SOAP action for LockDoor, as the WSDL binding writes it.
 const ActionLockDoor = "http://www.onvif.org/ver10/doorcontrol/wsdl/LockDoor"
+
+// OpLockDoor describes LockDoor. The body element is the WSDL input element.
+var OpLockDoor = soap.Operation{
+	Service: "http://www.onvif.org/ver10/doorcontrol/wsdl",
+	Name:    "LockDoor",
+	Action:  ActionLockDoor,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/doorcontrol/wsdl", Local: "LockDoor"},
+}
 
 // LockDoor is a service portType operation.
 func LockDoor(ctx context.Context, caller soap.Caller, req LockDoorRequest) (*LockDoorResponse, error) {
 	resp := new(LockDoorResponse)
-	err := caller.Call(ctx, "", ActionLockDoor, req, resp)
+	err := caller.Call(ctx, OpLockDoor, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionUnlockDoor is the SOAP action for UnlockDoor.
+// ActionUnlockDoor is the SOAP action for UnlockDoor, as the WSDL binding writes it.
 const ActionUnlockDoor = "http://www.onvif.org/ver10/doorcontrol/wsdl/UnlockDoor"
+
+// OpUnlockDoor describes UnlockDoor. The body element is the WSDL input element.
+var OpUnlockDoor = soap.Operation{
+	Service: "http://www.onvif.org/ver10/doorcontrol/wsdl",
+	Name:    "UnlockDoor",
+	Action:  ActionUnlockDoor,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/doorcontrol/wsdl", Local: "UnlockDoor"},
+}
 
 // UnlockDoor is a service portType operation.
 func UnlockDoor(ctx context.Context, caller soap.Caller, req UnlockDoorRequest) (*UnlockDoorResponse, error) {
 	resp := new(UnlockDoorResponse)
-	err := caller.Call(ctx, "", ActionUnlockDoor, req, resp)
+	err := caller.Call(ctx, OpUnlockDoor, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionBlockDoor is the SOAP action for BlockDoor.
+// ActionBlockDoor is the SOAP action for BlockDoor, as the WSDL binding writes it.
 const ActionBlockDoor = "http://www.onvif.org/ver10/doorcontrol/wsdl/BlockDoor"
+
+// OpBlockDoor describes BlockDoor. The body element is the WSDL input element.
+var OpBlockDoor = soap.Operation{
+	Service: "http://www.onvif.org/ver10/doorcontrol/wsdl",
+	Name:    "BlockDoor",
+	Action:  ActionBlockDoor,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/doorcontrol/wsdl", Local: "BlockDoor"},
+}
 
 // BlockDoor is a service portType operation.
 func BlockDoor(ctx context.Context, caller soap.Caller, req BlockDoorRequest) (*BlockDoorResponse, error) {
 	resp := new(BlockDoorResponse)
-	err := caller.Call(ctx, "", ActionBlockDoor, req, resp)
+	err := caller.Call(ctx, OpBlockDoor, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionLockDownDoor is the SOAP action for LockDownDoor.
+// ActionLockDownDoor is the SOAP action for LockDownDoor, as the WSDL binding writes it.
 const ActionLockDownDoor = "http://www.onvif.org/ver10/doorcontrol/wsdl/LockDownDoor"
+
+// OpLockDownDoor describes LockDownDoor. The body element is the WSDL input element.
+var OpLockDownDoor = soap.Operation{
+	Service: "http://www.onvif.org/ver10/doorcontrol/wsdl",
+	Name:    "LockDownDoor",
+	Action:  ActionLockDownDoor,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/doorcontrol/wsdl", Local: "LockDownDoor"},
+}
 
 // LockDownDoor is a service portType operation.
 func LockDownDoor(ctx context.Context, caller soap.Caller, req LockDownDoorRequest) (*LockDownDoorResponse, error) {
 	resp := new(LockDownDoorResponse)
-	err := caller.Call(ctx, "", ActionLockDownDoor, req, resp)
+	err := caller.Call(ctx, OpLockDownDoor, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionLockDownReleaseDoor is the SOAP action for LockDownReleaseDoor.
+// ActionLockDownReleaseDoor is the SOAP action for LockDownReleaseDoor, as the WSDL binding writes it.
 const ActionLockDownReleaseDoor = "http://www.onvif.org/ver10/doorcontrol/wsdl/LockDownReleaseDoor"
+
+// OpLockDownReleaseDoor describes LockDownReleaseDoor. The body element is the WSDL input element.
+var OpLockDownReleaseDoor = soap.Operation{
+	Service: "http://www.onvif.org/ver10/doorcontrol/wsdl",
+	Name:    "LockDownReleaseDoor",
+	Action:  ActionLockDownReleaseDoor,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/doorcontrol/wsdl", Local: "LockDownReleaseDoor"},
+}
 
 // LockDownReleaseDoor is a service portType operation.
 func LockDownReleaseDoor(ctx context.Context, caller soap.Caller, req LockDownReleaseDoorRequest) (*LockDownReleaseDoorResponse, error) {
 	resp := new(LockDownReleaseDoorResponse)
-	err := caller.Call(ctx, "", ActionLockDownReleaseDoor, req, resp)
+	err := caller.Call(ctx, OpLockDownReleaseDoor, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionLockOpenDoor is the SOAP action for LockOpenDoor.
+// ActionLockOpenDoor is the SOAP action for LockOpenDoor, as the WSDL binding writes it.
 const ActionLockOpenDoor = "http://www.onvif.org/ver10/doorcontrol/wsdl/LockOpenDoor"
+
+// OpLockOpenDoor describes LockOpenDoor. The body element is the WSDL input element.
+var OpLockOpenDoor = soap.Operation{
+	Service: "http://www.onvif.org/ver10/doorcontrol/wsdl",
+	Name:    "LockOpenDoor",
+	Action:  ActionLockOpenDoor,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/doorcontrol/wsdl", Local: "LockOpenDoor"},
+}
 
 // LockOpenDoor is a service portType operation.
 func LockOpenDoor(ctx context.Context, caller soap.Caller, req LockOpenDoorRequest) (*LockOpenDoorResponse, error) {
 	resp := new(LockOpenDoorResponse)
-	err := caller.Call(ctx, "", ActionLockOpenDoor, req, resp)
+	err := caller.Call(ctx, OpLockOpenDoor, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionLockOpenReleaseDoor is the SOAP action for LockOpenReleaseDoor.
+// ActionLockOpenReleaseDoor is the SOAP action for LockOpenReleaseDoor, as the WSDL binding writes it.
 const ActionLockOpenReleaseDoor = "http://www.onvif.org/ver10/doorcontrol/wsdl/LockOpenReleaseDoor"
+
+// OpLockOpenReleaseDoor describes LockOpenReleaseDoor. The body element is the WSDL input element.
+var OpLockOpenReleaseDoor = soap.Operation{
+	Service: "http://www.onvif.org/ver10/doorcontrol/wsdl",
+	Name:    "LockOpenReleaseDoor",
+	Action:  ActionLockOpenReleaseDoor,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/doorcontrol/wsdl", Local: "LockOpenReleaseDoor"},
+}
 
 // LockOpenReleaseDoor is a service portType operation.
 func LockOpenReleaseDoor(ctx context.Context, caller soap.Caller, req LockOpenReleaseDoorRequest) (*LockOpenReleaseDoorResponse, error) {
 	resp := new(LockOpenReleaseDoorResponse)
-	err := caller.Call(ctx, "", ActionLockOpenReleaseDoor, req, resp)
+	err := caller.Call(ctx, OpLockOpenReleaseDoor, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionDoubleLockDoor is the SOAP action for DoubleLockDoor.
+// ActionDoubleLockDoor is the SOAP action for DoubleLockDoor, as the WSDL binding writes it.
 const ActionDoubleLockDoor = "http://www.onvif.org/ver10/doorcontrol/wsdl/DoubleLockDoor"
+
+// OpDoubleLockDoor describes DoubleLockDoor. The body element is the WSDL input element.
+var OpDoubleLockDoor = soap.Operation{
+	Service: "http://www.onvif.org/ver10/doorcontrol/wsdl",
+	Name:    "DoubleLockDoor",
+	Action:  ActionDoubleLockDoor,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/doorcontrol/wsdl", Local: "DoubleLockDoor"},
+}
 
 // DoubleLockDoor is a service portType operation.
 func DoubleLockDoor(ctx context.Context, caller soap.Caller, req DoubleLockDoorRequest) (*DoubleLockDoorResponse, error) {
 	resp := new(DoubleLockDoorResponse)
-	err := caller.Call(ctx, "", ActionDoubleLockDoor, req, resp)
+	err := caller.Call(ctx, OpDoubleLockDoor, req, resp)
 	if err != nil {
 		return nil, err
 	}

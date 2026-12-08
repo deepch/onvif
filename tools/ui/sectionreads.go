@@ -23,7 +23,7 @@ func (a *app) readProfileData(ctx context.Context, run *toolRun, c soapCaller, p
 	pt := schema.ReferenceToken(profile.Token)
 	if profile.Service == onvif.NamespaceMedia2 {
 		run.do("GetProfiles "+profile.Token, func() ([]string, error) {
-			lines, err := flat(media2.GetProfiles(ctx, c, media2.GetProfilesRequest{Token: pt, Type: []string{"All"}}))
+			lines, err := flat(media2.GetProfiles(ctx, c, media2.GetProfilesRequest{Token: &pt, Type: []string{"All"}}))
 			return trimPrefix(lines, "Profiles."), err
 		})
 		run.do("GetStreamUri", func() ([]string, error) {
@@ -184,7 +184,7 @@ func configLines(list []schema.Config) []string {
 func descriptionLines(list []schema.ConfigDescription) []string {
 	lines := []string{}
 	for _, d := range list {
-		lines = append(lines, d.Name+" · fixed: "+fmt.Sprint(d.Fixed))
+		lines = append(lines, d.Name+" · fixed: "+fmt.Sprint(val(d.Fixed)))
 		for _, p := range d.Parameters.SimpleItemDescription {
 			lines = append(lines, d.Name+" · "+p.Name+": "+p.Type)
 		}

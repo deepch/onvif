@@ -10,16 +10,19 @@ package replay
 
 import (
 	"context"
+	"encoding/xml"
 	"github.com/deepch/onvif/internal/soap"
 	"github.com/deepch/onvif/schema"
 )
 
 // The schema allows extra elements.
 type Capabilities struct {
-	ReversePlayback     bool             `soap:"ReversePlayback,attr,xs:boolean"`
-	SessionTimeoutRange schema.FloatList `soap:"SessionTimeoutRange,attr,xs:string"`
-	RTP_RTSP_TCP        bool             `soap:"RTP_RTSP_TCP,attr,xs:boolean"`
-	RTSPWebSocketUri    string           `soap:"RTSPWebSocketUri,attr,xs:anyURI"`
+	ReversePlayback     *bool             `soap:"ReversePlayback,attr,xs:boolean"`
+	SessionTimeoutRange *schema.FloatList `soap:"SessionTimeoutRange,attr,xs:string"`
+	RTP_RTSP_TCP        *bool             `soap:"RTP_RTSP_TCP,attr,xs:boolean"`
+	RTSPWebSocketUri    *string           `soap:"RTSPWebSocketUri,attr,xs:anyURI"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 type GetReplayConfigurationRequest struct {
@@ -29,21 +32,21 @@ type GetReplayConfigurationRequest struct {
 type GetReplayConfigurationResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	Configuration schema.ReplayConfiguration `soap:"Configuration"`
+	Configuration schema.ReplayConfiguration `soap:"Configuration,ns=trp"`
 }
 
 type GetReplayUriRequest struct {
 	// Local element form: qualified.
-	StreamSetup schema.StreamSetup `soap:"StreamSetup"`
+	StreamSetup schema.StreamSetup `soap:"StreamSetup,ns=trp"`
 	// Local element form: qualified.
-	RecordingToken schema.ReferenceToken `soap:"RecordingToken,xs:string"`
+	RecordingToken schema.ReferenceToken `soap:"RecordingToken,xs:string,ns=trp"`
 }
 
 // Response value.
 type GetReplayUriResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	Uri string `soap:"Uri,xs:anyURI"`
+	Uri string `soap:"Uri,xs:anyURI,ns=trp"`
 }
 
 type GetServiceCapabilitiesRequest struct {
@@ -53,12 +56,12 @@ type GetServiceCapabilitiesRequest struct {
 type GetServiceCapabilitiesResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	Capabilities Capabilities `soap:"Capabilities"`
+	Capabilities Capabilities `soap:"Capabilities,ns=trp"`
 }
 
 type SetReplayConfigurationRequest struct {
 	// Local element form: qualified.
-	Configuration schema.ReplayConfiguration `soap:"Configuration"`
+	Configuration schema.ReplayConfiguration `soap:"Configuration,ns=trp"`
 }
 
 // Response value.
@@ -66,52 +69,84 @@ type SetReplayConfigurationResponse struct {
 	soap.Issues
 }
 
-// ActionGetServiceCapabilities is the SOAP action for GetServiceCapabilities.
+// ActionGetServiceCapabilities is the SOAP action for GetServiceCapabilities, as the WSDL binding writes it.
 const ActionGetServiceCapabilities = "http://www.onvif.org/ver10/replay/wsdl/GetServiceCapabilities"
+
+// OpGetServiceCapabilities describes GetServiceCapabilities. The body element is the WSDL input element.
+var OpGetServiceCapabilities = soap.Operation{
+	Service: "http://www.onvif.org/ver10/replay/wsdl",
+	Name:    "GetServiceCapabilities",
+	Action:  ActionGetServiceCapabilities,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/replay/wsdl", Local: "GetServiceCapabilities"},
+}
 
 // GetServiceCapabilities is a service portType operation.
 func GetServiceCapabilities(ctx context.Context, caller soap.Caller, req GetServiceCapabilitiesRequest) (*GetServiceCapabilitiesResponse, error) {
 	resp := new(GetServiceCapabilitiesResponse)
-	err := caller.Call(ctx, "", ActionGetServiceCapabilities, req, resp)
+	err := caller.Call(ctx, OpGetServiceCapabilities, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetReplayUri is the SOAP action for GetReplayUri.
+// ActionGetReplayUri is the SOAP action for GetReplayUri, as the WSDL binding writes it.
 const ActionGetReplayUri = "http://www.onvif.org/ver10/replay/wsdl/GetReplayUri"
+
+// OpGetReplayUri describes GetReplayUri. The body element is the WSDL input element.
+var OpGetReplayUri = soap.Operation{
+	Service: "http://www.onvif.org/ver10/replay/wsdl",
+	Name:    "GetReplayUri",
+	Action:  ActionGetReplayUri,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/replay/wsdl", Local: "GetReplayUri"},
+}
 
 // GetReplayUri is a service portType operation.
 func GetReplayUri(ctx context.Context, caller soap.Caller, req GetReplayUriRequest) (*GetReplayUriResponse, error) {
 	resp := new(GetReplayUriResponse)
-	err := caller.Call(ctx, "", ActionGetReplayUri, req, resp)
+	err := caller.Call(ctx, OpGetReplayUri, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetReplayConfiguration is the SOAP action for GetReplayConfiguration.
+// ActionGetReplayConfiguration is the SOAP action for GetReplayConfiguration, as the WSDL binding writes it.
 const ActionGetReplayConfiguration = "http://www.onvif.org/ver10/replay/wsdl/GetReplayConfiguration"
+
+// OpGetReplayConfiguration describes GetReplayConfiguration. The body element is the WSDL input element.
+var OpGetReplayConfiguration = soap.Operation{
+	Service: "http://www.onvif.org/ver10/replay/wsdl",
+	Name:    "GetReplayConfiguration",
+	Action:  ActionGetReplayConfiguration,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/replay/wsdl", Local: "GetReplayConfiguration"},
+}
 
 // GetReplayConfiguration is a service portType operation.
 func GetReplayConfiguration(ctx context.Context, caller soap.Caller, req GetReplayConfigurationRequest) (*GetReplayConfigurationResponse, error) {
 	resp := new(GetReplayConfigurationResponse)
-	err := caller.Call(ctx, "", ActionGetReplayConfiguration, req, resp)
+	err := caller.Call(ctx, OpGetReplayConfiguration, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionSetReplayConfiguration is the SOAP action for SetReplayConfiguration.
+// ActionSetReplayConfiguration is the SOAP action for SetReplayConfiguration, as the WSDL binding writes it.
 const ActionSetReplayConfiguration = "http://www.onvif.org/ver10/replay/wsdl/SetReplayConfiguration"
+
+// OpSetReplayConfiguration describes SetReplayConfiguration. The body element is the WSDL input element.
+var OpSetReplayConfiguration = soap.Operation{
+	Service: "http://www.onvif.org/ver10/replay/wsdl",
+	Name:    "SetReplayConfiguration",
+	Action:  ActionSetReplayConfiguration,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/replay/wsdl", Local: "SetReplayConfiguration"},
+}
 
 // SetReplayConfiguration is a service portType operation.
 func SetReplayConfiguration(ctx context.Context, caller soap.Caller, req SetReplayConfigurationRequest) (*SetReplayConfigurationResponse, error) {
 	resp := new(SetReplayConfigurationResponse)
-	err := caller.Call(ctx, "", ActionSetReplayConfiguration, req, resp)
+	err := caller.Call(ctx, OpSetReplayConfiguration, req, resp)
 	if err != nil {
 		return nil, err
 	}

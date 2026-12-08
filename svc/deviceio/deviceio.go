@@ -10,6 +10,7 @@ package deviceio
 
 import (
 	"context"
+	"encoding/xml"
 	"github.com/deepch/onvif/internal/soap"
 	"github.com/deepch/onvif/schema"
 	"github.com/deepch/onvif/svc/device"
@@ -17,20 +18,24 @@ import (
 
 // The schema allows extra elements.
 type Capabilities struct {
-	VideoSources        int  `soap:"VideoSources,attr,xs:int"`
-	VideoOutputs        int  `soap:"VideoOutputs,attr,xs:int"`
-	AudioSources        int  `soap:"AudioSources,attr,xs:int"`
-	AudioOutputs        int  `soap:"AudioOutputs,attr,xs:int"`
-	RelayOutputs        int  `soap:"RelayOutputs,attr,xs:int"`
-	SerialPorts         int  `soap:"SerialPorts,attr,xs:int"`
-	DigitalInputs       int  `soap:"DigitalInputs,attr,xs:int"`
-	DigitalInputOptions bool `soap:"DigitalInputOptions,attr,xs:boolean"`
+	VideoSources        *int  `soap:"VideoSources,attr,xs:int"`
+	VideoOutputs        *int  `soap:"VideoOutputs,attr,xs:int"`
+	AudioSources        *int  `soap:"AudioSources,attr,xs:int"`
+	AudioOutputs        *int  `soap:"AudioOutputs,attr,xs:int"`
+	RelayOutputs        *int  `soap:"RelayOutputs,attr,xs:int"`
+	SerialPorts         *int  `soap:"SerialPorts,attr,xs:int"`
+	DigitalInputs       *int  `soap:"DigitalInputs,attr,xs:int"`
+	DigitalInputOptions *bool `soap:"DigitalInputOptions,attr,xs:boolean"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The schema allows extra elements.
 type DigitalInputConfigurationOptions struct {
 	// Local element form: qualified.
-	IdleState []schema.DigitalIdleState `soap:"IdleState,xs:string"`
+	IdleState []schema.DigitalIdleState `soap:"IdleState,xs:string,ns=tmd"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 type Get struct {
@@ -38,7 +43,7 @@ type Get struct {
 
 type GetResponse struct {
 	// Local element form: qualified. Optional.
-	Token []schema.ReferenceToken `soap:"Token,xs:string"`
+	Token []schema.ReferenceToken `soap:"Token,xs:string,ns=tmd"`
 }
 
 // The parity for the data error detection. Restricts xs:string. Values: None, Even, Odd, Mark, Space, Extended.
@@ -47,37 +52,41 @@ type ParityBit string
 // The list of configurable parity for the data error detection.
 type ParityBitList struct {
 	// Local element form: qualified. Optional.
-	Items []ParityBit `soap:"Items,xs:string"`
+	Items []ParityBit `soap:"Items,xs:string,ns=tmd"`
 }
 
 // The schema allows extra elements.
 type RelayOutputOptionsExtension struct {
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The schema allows extra elements.
 type RelayOutputOptions struct {
 	// Local element form: qualified.
-	Mode []schema.RelayMode `soap:"Mode,xs:string"`
+	Mode []schema.RelayMode `soap:"Mode,xs:string,ns=tmd"`
 	// Local element form: qualified. Optional.
-	DelayTimes schema.FloatList `soap:"DelayTimes,xs:string"`
+	DelayTimes *schema.FloatList `soap:"DelayTimes,xs:string,ns=tmd"`
 	// Local element form: qualified. Optional.
-	Discrete bool `soap:"Discrete,xs:boolean"`
+	Discrete *bool `soap:"Discrete,xs:boolean,ns=tmd"`
 	// Local element form: qualified. Optional.
-	Extension RelayOutputOptionsExtension `soap:"Extension"`
-	Token     schema.ReferenceToken       `soap:"token,attr,xs:string"`
+	Extension *RelayOutputOptionsExtension `soap:"Extension,ns=tmd"`
+	Token     schema.ReferenceToken        `soap:"token,attr,xs:string"`
 }
 
 // The serial port data. The schema allows extra elements.
 type SerialData struct {
-	// Local element form: qualified. Choice.
-	Binary string `soap:"Binary,xs:base64Binary"`
-	// Local element form: qualified. Choice.
-	String string `soap:"String,xs:string"`
+	// Local element form: qualified. Optional. Choice.
+	Binary *string `soap:"Binary,xs:base64Binary,ns=tmd"`
+	// Local element form: qualified. Optional. Choice.
+	String *string `soap:"String,xs:string,ns=tmd"`
 }
 
 // Lists all available serial ports of a device The schema allows extra elements.
 type SerialPort struct {
 	Token schema.ReferenceToken `soap:"token,attr,xs:string"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The type of serial port.Generic can be signaled as a vendor specific serial port type. Restricts xs:string. Values: RS232, RS422HalfDuplex, RS422FullDuplex, RS485HalfDuplex, RS485FullDuplex, Generic.
@@ -86,92 +95,112 @@ type SerialPortType string
 // The parameters for configuring the serial port. The schema allows extra elements.
 type SerialPortConfiguration struct {
 	// Local element form: qualified.
-	BaudRate int `soap:"BaudRate,xs:int"`
+	BaudRate int `soap:"BaudRate,xs:int,ns=tmd"`
 	// Local element form: qualified.
-	ParityBit ParityBit `soap:"ParityBit,xs:string"`
+	ParityBit ParityBit `soap:"ParityBit,xs:string,ns=tmd"`
 	// Local element form: qualified.
-	CharacterLength int `soap:"CharacterLength,xs:int"`
+	CharacterLength int `soap:"CharacterLength,xs:int,ns=tmd"`
 	// Local element form: qualified.
-	StopBit float64               `soap:"StopBit,xs:float"`
+	StopBit float64               `soap:"StopBit,xs:float,ns=tmd"`
 	Token   schema.ReferenceToken `soap:"token,attr,xs:string"`
 	Type    SerialPortType        `soap:"type,attr,xs:string"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The configuration options that relates to serial port. The schema allows extra elements.
 type SerialPortConfigurationOptions struct {
 	// Local element form: qualified.
-	BaudRateList schema.IntItems `soap:"BaudRateList"`
+	BaudRateList schema.IntItems `soap:"BaudRateList,ns=tmd"`
 	// Local element form: qualified.
-	ParityBitList ParityBitList `soap:"ParityBitList"`
+	ParityBitList ParityBitList `soap:"ParityBitList,ns=tmd"`
 	// Local element form: qualified.
-	CharacterLengthList schema.IntItems `soap:"CharacterLengthList"`
+	CharacterLengthList schema.IntItems `soap:"CharacterLengthList,ns=tmd"`
 	// Local element form: qualified.
-	StopBitList schema.FloatItems     `soap:"StopBitList"`
+	StopBitList schema.FloatItems     `soap:"StopBitList,ns=tmd"`
 	Token       schema.ReferenceToken `soap:"token,attr,xs:string"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The schema allows extra elements.
 type GetAudioOutputConfigurationRequest struct {
 	// Local element form: qualified.
-	AudioOutputToken schema.ReferenceToken `soap:"AudioOutputToken,xs:string"`
+	AudioOutputToken schema.ReferenceToken `soap:"AudioOutputToken,xs:string,ns=tmd"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The schema allows extra elements.
 type GetAudioOutputConfigurationOptionsRequest struct {
 	// Local element form: qualified.
-	AudioOutputToken schema.ReferenceToken `soap:"AudioOutputToken,xs:string"`
+	AudioOutputToken schema.ReferenceToken `soap:"AudioOutputToken,xs:string,ns=tmd"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The schema allows extra elements. Response value.
 type GetAudioOutputConfigurationOptionsResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	AudioOutputOptions schema.AudioOutputConfigurationOptions `soap:"AudioOutputOptions"`
+	AudioOutputOptions schema.AudioOutputConfigurationOptions `soap:"AudioOutputOptions,ns=tmd"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The schema allows extra elements. Response value.
 type GetAudioOutputConfigurationResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	AudioOutputConfiguration schema.AudioOutputConfiguration `soap:"AudioOutputConfiguration"`
+	AudioOutputConfiguration schema.AudioOutputConfiguration `soap:"AudioOutputConfiguration,ns=tmd"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The schema allows extra elements.
 type GetAudioSourceConfigurationRequest struct {
 	// Local element form: qualified.
-	AudioSourceToken schema.ReferenceToken `soap:"AudioSourceToken,xs:string"`
+	AudioSourceToken schema.ReferenceToken `soap:"AudioSourceToken,xs:string,ns=tmd"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The schema allows extra elements.
 type GetAudioSourceConfigurationOptionsRequest struct {
 	// Local element form: qualified.
-	AudioSourceToken schema.ReferenceToken `soap:"AudioSourceToken,xs:string"`
+	AudioSourceToken schema.ReferenceToken `soap:"AudioSourceToken,xs:string,ns=tmd"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The schema allows extra elements. Response value.
 type GetAudioSourceConfigurationOptionsResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	AudioSourceOptions schema.AudioSourceConfigurationOptions `soap:"AudioSourceOptions"`
+	AudioSourceOptions schema.AudioSourceConfigurationOptions `soap:"AudioSourceOptions,ns=tmd"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The schema allows extra elements. Response value.
 type GetAudioSourceConfigurationResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	AudioSourceConfiguration schema.AudioSourceConfiguration `soap:"AudioSourceConfiguration"`
+	AudioSourceConfiguration schema.AudioSourceConfiguration `soap:"AudioSourceConfiguration,ns=tmd"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 type GetDigitalInputConfigurationOptionsRequest struct {
 	// Local element form: qualified. Optional.
-	Token schema.ReferenceToken `soap:"Token,xs:string"`
+	Token *schema.ReferenceToken `soap:"Token,xs:string,ns=tmd"`
 }
 
 // Response value.
 type GetDigitalInputConfigurationOptionsResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	DigitalInputOptions DigitalInputConfigurationOptions `soap:"DigitalInputOptions"`
+	DigitalInputOptions DigitalInputConfigurationOptions `soap:"DigitalInputOptions,ns=tmd"`
 }
 
 // Get the available digital inputs of a device.
@@ -182,45 +211,45 @@ type GetDigitalInputsRequest struct {
 type GetDigitalInputsResponse struct {
 	soap.Issues
 	// Local element form: qualified. Optional.
-	DigitalInputs []schema.DigitalInput `soap:"DigitalInputs"`
+	DigitalInputs []schema.DigitalInput `soap:"DigitalInputs,ns=tmd"`
 }
 
 type GetRelayOutputOptionsRequest struct {
 	// Local element form: qualified. Optional.
-	RelayOutputToken schema.ReferenceToken `soap:"RelayOutputToken,xs:string"`
+	RelayOutputToken *schema.ReferenceToken `soap:"RelayOutputToken,xs:string,ns=tmd"`
 }
 
 // Response value.
 type GetRelayOutputOptionsResponse struct {
 	soap.Issues
 	// Local element form: qualified. Optional.
-	RelayOutputOptions []RelayOutputOptions `soap:"RelayOutputOptions"`
+	RelayOutputOptions []RelayOutputOptions `soap:"RelayOutputOptions,ns=tmd"`
 }
 
 // Gets the configuration that relates to serial port configuration.
 type GetSerialPortConfigurationRequest struct {
 	// Local element form: qualified.
-	SerialPortToken schema.ReferenceToken `soap:"SerialPortToken,xs:string"`
+	SerialPortToken schema.ReferenceToken `soap:"SerialPortToken,xs:string,ns=tmd"`
 }
 
 // Gets the configuration options that relates to serial port configuration.
 type GetSerialPortConfigurationOptionsRequest struct {
 	// Local element form: qualified.
-	SerialPortToken schema.ReferenceToken `soap:"SerialPortToken,xs:string"`
+	SerialPortToken schema.ReferenceToken `soap:"SerialPortToken,xs:string,ns=tmd"`
 }
 
 // Requested serial port configuration options. Response value.
 type GetSerialPortConfigurationOptionsResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	SerialPortOptions SerialPortConfigurationOptions `soap:"SerialPortOptions"`
+	SerialPortOptions SerialPortConfigurationOptions `soap:"SerialPortOptions,ns=tmd"`
 }
 
 // Requested serial port configuration. Response value.
 type GetSerialPortConfigurationResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	SerialPortConfiguration SerialPortConfiguration `soap:"SerialPortConfiguration"`
+	SerialPortConfiguration SerialPortConfiguration `soap:"SerialPortConfiguration,ns=tmd"`
 }
 
 // The physical serial port on the device that allows serial data to be read and written.
@@ -231,7 +260,7 @@ type GetSerialPortsRequest struct {
 type GetSerialPortsResponse struct {
 	soap.Issues
 	// Local element form: qualified. Optional.
-	SerialPort []SerialPort `soap:"SerialPort"`
+	SerialPort []SerialPort `soap:"SerialPort,ns=tmd"`
 }
 
 type GetServiceCapabilitiesRequest struct {
@@ -241,33 +270,41 @@ type GetServiceCapabilitiesRequest struct {
 type GetServiceCapabilitiesResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	Capabilities Capabilities `soap:"Capabilities"`
+	Capabilities Capabilities `soap:"Capabilities,ns=tmd"`
 }
 
 // The schema allows extra elements.
 type GetVideoOutputConfigurationRequest struct {
 	// Local element form: qualified.
-	VideoOutputToken schema.ReferenceToken `soap:"VideoOutputToken,xs:string"`
+	VideoOutputToken schema.ReferenceToken `soap:"VideoOutputToken,xs:string,ns=tmd"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The schema allows extra elements.
 type GetVideoOutputConfigurationOptionsRequest struct {
 	// Local element form: qualified.
-	VideoOutputToken schema.ReferenceToken `soap:"VideoOutputToken,xs:string"`
+	VideoOutputToken schema.ReferenceToken `soap:"VideoOutputToken,xs:string,ns=tmd"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The schema allows extra elements. Response value.
 type GetVideoOutputConfigurationOptionsResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	VideoOutputConfigurationOptions schema.VideoOutputConfigurationOptions `soap:"VideoOutputConfigurationOptions"`
+	VideoOutputConfigurationOptions schema.VideoOutputConfigurationOptions `soap:"VideoOutputConfigurationOptions,ns=tmd"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The schema allows extra elements. Response value.
 type GetVideoOutputConfigurationResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	VideoOutputConfiguration schema.VideoOutputConfiguration `soap:"VideoOutputConfiguration"`
+	VideoOutputConfiguration schema.VideoOutputConfiguration `soap:"VideoOutputConfiguration,ns=tmd"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 type GetVideoOutputsRequest struct {
@@ -277,85 +314,101 @@ type GetVideoOutputsRequest struct {
 type GetVideoOutputsResponse struct {
 	soap.Issues
 	// Local element form: qualified. Optional.
-	VideoOutputs []schema.VideoOutput `soap:"VideoOutputs"`
+	VideoOutputs []schema.VideoOutput `soap:"VideoOutputs,ns=tmd"`
 }
 
 // The schema allows extra elements.
 type GetVideoSourceConfigurationRequest struct {
 	// Local element form: qualified.
-	VideoSourceToken schema.ReferenceToken `soap:"VideoSourceToken,xs:string"`
+	VideoSourceToken schema.ReferenceToken `soap:"VideoSourceToken,xs:string,ns=tmd"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The schema allows extra elements.
 type GetVideoSourceConfigurationOptionsRequest struct {
 	// Local element form: qualified.
-	VideoSourceToken schema.ReferenceToken `soap:"VideoSourceToken,xs:string"`
+	VideoSourceToken schema.ReferenceToken `soap:"VideoSourceToken,xs:string,ns=tmd"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The schema allows extra elements. Response value.
 type GetVideoSourceConfigurationOptionsResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	VideoSourceConfigurationOptions schema.VideoSourceConfigurationOptions `soap:"VideoSourceConfigurationOptions"`
+	VideoSourceConfigurationOptions schema.VideoSourceConfigurationOptions `soap:"VideoSourceConfigurationOptions,ns=tmd"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The schema allows extra elements. Response value.
 type GetVideoSourceConfigurationResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	VideoSourceConfiguration schema.VideoSourceConfiguration `soap:"VideoSourceConfiguration"`
+	VideoSourceConfiguration schema.VideoSourceConfiguration `soap:"VideoSourceConfiguration,ns=tmd"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // Transmitting arbitrary data to the connected serial device and then receiving its response data.
 type SendReceiveSerialCommandRequest struct {
 	// Local element form: qualified. Optional.
-	Token schema.ReferenceToken `soap:"Token,xs:string"`
+	Token *schema.ReferenceToken `soap:"Token,xs:string,ns=tmd"`
 	// Local element form: qualified. Optional.
-	SerialData SerialData `soap:"SerialData"`
+	SerialData *SerialData `soap:"SerialData,ns=tmd"`
 	// Local element form: qualified. Optional.
-	TimeOut string `soap:"TimeOut,xs:duration"`
+	TimeOut *string `soap:"TimeOut,xs:duration,ns=tmd"`
 	// Local element form: qualified. Optional.
-	DataLength int64 `soap:"DataLength,xs:integer"`
+	DataLength *int64 `soap:"DataLength,xs:integer,ns=tmd"`
 	// Local element form: qualified. Optional.
-	Delimiter string `soap:"Delimiter,xs:string"`
+	Delimiter *string `soap:"Delimiter,xs:string,ns=tmd"`
 }
 
 // Receiving the response data. Response value.
 type SendReceiveSerialCommandResponse struct {
 	soap.Issues
 	// Local element form: qualified. Optional.
-	SerialData SerialData `soap:"SerialData"`
+	SerialData *SerialData `soap:"SerialData,ns=tmd"`
 }
 
 // The schema allows extra elements.
 type SetAudioOutputConfigurationRequest struct {
 	// Local element form: qualified.
-	Configuration schema.AudioOutputConfiguration `soap:"Configuration"`
+	Configuration schema.AudioOutputConfiguration `soap:"Configuration,ns=tmd"`
 	// Local element form: qualified.
-	ForcePersistence bool `soap:"ForcePersistence,xs:boolean"`
+	ForcePersistence bool `soap:"ForcePersistence,xs:boolean,ns=tmd"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The schema allows extra elements. Response value.
 type SetAudioOutputConfigurationResponse struct {
 	soap.Issues
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The schema allows extra elements.
 type SetAudioSourceConfigurationRequest struct {
 	// Local element form: qualified.
-	Configuration schema.AudioSourceConfiguration `soap:"Configuration"`
+	Configuration schema.AudioSourceConfiguration `soap:"Configuration,ns=tmd"`
 	// Local element form: qualified.
-	ForcePersistence bool `soap:"ForcePersistence,xs:boolean"`
+	ForcePersistence bool `soap:"ForcePersistence,xs:boolean,ns=tmd"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The schema allows extra elements. Response value.
 type SetAudioSourceConfigurationResponse struct {
 	soap.Issues
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 type SetDigitalInputConfigurationsRequest struct {
 	// Local element form: qualified.
-	DigitalInputs []schema.DigitalInput `soap:"DigitalInputs"`
+	DigitalInputs []schema.DigitalInput `soap:"DigitalInputs,ns=tmd"`
 }
 
 // Response value.
@@ -365,7 +418,7 @@ type SetDigitalInputConfigurationsResponse struct {
 
 type SetRelayOutputSettingsRequest struct {
 	// Local element form: qualified.
-	RelayOutput schema.RelayOutput `soap:"RelayOutput"`
+	RelayOutput schema.RelayOutput `soap:"RelayOutput,ns=tmd"`
 }
 
 // Response value.
@@ -376,9 +429,9 @@ type SetRelayOutputSettingsResponse struct {
 // Sets the configuration that relates to serial port configuration.
 type SetSerialPortConfigurationRequest struct {
 	// Local element form: qualified.
-	SerialPortConfiguration SerialPortConfiguration `soap:"SerialPortConfiguration"`
+	SerialPortConfiguration SerialPortConfiguration `soap:"SerialPortConfiguration,ns=tmd"`
 	// Local element form: qualified.
-	ForcePersistance bool `soap:"ForcePersistance,xs:boolean"`
+	ForcePersistance bool `soap:"ForcePersistance,xs:boolean,ns=tmd"`
 }
 
 // Response value.
@@ -389,49 +442,73 @@ type SetSerialPortConfigurationResponse struct {
 // The schema allows extra elements.
 type SetVideoOutputConfigurationRequest struct {
 	// Local element form: qualified.
-	Configuration schema.VideoOutputConfiguration `soap:"Configuration"`
+	Configuration schema.VideoOutputConfiguration `soap:"Configuration,ns=tmd"`
 	// Local element form: qualified.
-	ForcePersistence bool `soap:"ForcePersistence,xs:boolean"`
+	ForcePersistence bool `soap:"ForcePersistence,xs:boolean,ns=tmd"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The schema allows extra elements. Response value.
 type SetVideoOutputConfigurationResponse struct {
 	soap.Issues
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The schema allows extra elements.
 type SetVideoSourceConfigurationRequest struct {
 	// Local element form: qualified.
-	Configuration schema.VideoSourceConfiguration `soap:"Configuration"`
+	Configuration schema.VideoSourceConfiguration `soap:"Configuration,ns=tmd"`
 	// Local element form: qualified.
-	ForcePersistence bool `soap:"ForcePersistence,xs:boolean"`
+	ForcePersistence bool `soap:"ForcePersistence,xs:boolean,ns=tmd"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The schema allows extra elements. Response value.
 type SetVideoSourceConfigurationResponse struct {
 	soap.Issues
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
-// ActionGetServiceCapabilities is the SOAP action for GetServiceCapabilities.
+// ActionGetServiceCapabilities is the SOAP action for GetServiceCapabilities, as the WSDL binding writes it.
 const ActionGetServiceCapabilities = "http://www.onvif.org/ver10/deviceio/wsdl/GetServiceCapabilities"
+
+// OpGetServiceCapabilities describes GetServiceCapabilities. The body element is the WSDL input element.
+var OpGetServiceCapabilities = soap.Operation{
+	Service: "http://www.onvif.org/ver10/deviceIO/wsdl",
+	Name:    "GetServiceCapabilities",
+	Action:  ActionGetServiceCapabilities,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/deviceIO/wsdl", Local: "GetServiceCapabilities"},
+}
 
 // GetServiceCapabilities is a service portType operation.
 func GetServiceCapabilities(ctx context.Context, caller soap.Caller, req GetServiceCapabilitiesRequest) (*GetServiceCapabilitiesResponse, error) {
 	resp := new(GetServiceCapabilitiesResponse)
-	err := caller.Call(ctx, "", ActionGetServiceCapabilities, req, resp)
+	err := caller.Call(ctx, OpGetServiceCapabilities, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetRelayOutputOptions is the SOAP action for GetRelayOutputOptions.
+// ActionGetRelayOutputOptions is the SOAP action for GetRelayOutputOptions, as the WSDL binding writes it.
 const ActionGetRelayOutputOptions = "http://www.onvif.org/ver10/deviceio/wsdl/GetRelayOutputOptions"
+
+// OpGetRelayOutputOptions describes GetRelayOutputOptions. The body element is the WSDL input element.
+var OpGetRelayOutputOptions = soap.Operation{
+	Service: "http://www.onvif.org/ver10/deviceIO/wsdl",
+	Name:    "GetRelayOutputOptions",
+	Action:  ActionGetRelayOutputOptions,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/deviceIO/wsdl", Local: "GetRelayOutputOptions"},
+}
 
 // GetRelayOutputOptions is a service portType operation.
 func GetRelayOutputOptions(ctx context.Context, caller soap.Caller, req GetRelayOutputOptionsRequest) (*GetRelayOutputOptionsResponse, error) {
 	resp := new(GetRelayOutputOptionsResponse)
-	err := caller.Call(ctx, "", ActionGetRelayOutputOptions, req, resp)
+	err := caller.Call(ctx, OpGetRelayOutputOptions, req, resp)
 	if err != nil {
 		return nil, err
 	}
@@ -442,16 +519,24 @@ func GetRelayOutputOptions(ctx context.Context, caller soap.Caller, req GetRelay
 type GetAudioSourcesResponse struct {
 	soap.Issues
 	// Local element form: qualified. Optional.
-	Token []schema.ReferenceToken `soap:"Token,xs:string"`
+	Token []schema.ReferenceToken `soap:"Token,xs:string,ns=tmd"`
 }
 
-// ActionGetAudioSources is the SOAP action for GetAudioSources.
+// ActionGetAudioSources is the SOAP action for GetAudioSources, as the WSDL binding writes it.
 const ActionGetAudioSources = "http://www.onvif.org/ver10/deviceio/wsdl/GetAudioSources"
+
+// OpGetAudioSources describes GetAudioSources. The body element is the WSDL input element.
+var OpGetAudioSources = soap.Operation{
+	Service: "http://www.onvif.org/ver10/deviceIO/wsdl",
+	Name:    "GetAudioSources",
+	Action:  ActionGetAudioSources,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/deviceIO/wsdl", Local: "GetAudioSources"},
+}
 
 // GetAudioSources is a service portType operation.
 func GetAudioSources(ctx context.Context, caller soap.Caller, req Get) (*GetAudioSourcesResponse, error) {
 	resp := new(GetAudioSourcesResponse)
-	err := caller.Call(ctx, "", ActionGetAudioSources, req, resp)
+	err := caller.Call(ctx, OpGetAudioSources, req, resp)
 	if err != nil {
 		return nil, err
 	}
@@ -462,16 +547,24 @@ func GetAudioSources(ctx context.Context, caller soap.Caller, req Get) (*GetAudi
 type GetAudioOutputsResponse struct {
 	soap.Issues
 	// Local element form: qualified. Optional.
-	Token []schema.ReferenceToken `soap:"Token,xs:string"`
+	Token []schema.ReferenceToken `soap:"Token,xs:string,ns=tmd"`
 }
 
-// ActionGetAudioOutputs is the SOAP action for GetAudioOutputs.
+// ActionGetAudioOutputs is the SOAP action for GetAudioOutputs, as the WSDL binding writes it.
 const ActionGetAudioOutputs = "http://www.onvif.org/ver10/deviceio/wsdl/GetAudioOutputs"
+
+// OpGetAudioOutputs describes GetAudioOutputs. The body element is the WSDL input element.
+var OpGetAudioOutputs = soap.Operation{
+	Service: "http://www.onvif.org/ver10/deviceIO/wsdl",
+	Name:    "GetAudioOutputs",
+	Action:  ActionGetAudioOutputs,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/deviceIO/wsdl", Local: "GetAudioOutputs"},
+}
 
 // GetAudioOutputs is a service portType operation.
 func GetAudioOutputs(ctx context.Context, caller soap.Caller, req Get) (*GetAudioOutputsResponse, error) {
 	resp := new(GetAudioOutputsResponse)
-	err := caller.Call(ctx, "", ActionGetAudioOutputs, req, resp)
+	err := caller.Call(ctx, OpGetAudioOutputs, req, resp)
 	if err != nil {
 		return nil, err
 	}
@@ -482,328 +575,528 @@ func GetAudioOutputs(ctx context.Context, caller soap.Caller, req Get) (*GetAudi
 type GetVideoSourcesResponse struct {
 	soap.Issues
 	// Local element form: qualified. Optional.
-	Token []schema.ReferenceToken `soap:"Token,xs:string"`
+	Token []schema.ReferenceToken `soap:"Token,xs:string,ns=tmd"`
 }
 
-// ActionGetVideoSources is the SOAP action for GetVideoSources.
+// ActionGetVideoSources is the SOAP action for GetVideoSources, as the WSDL binding writes it.
 const ActionGetVideoSources = "http://www.onvif.org/ver10/deviceio/wsdl/GetVideoSources"
+
+// OpGetVideoSources describes GetVideoSources. The body element is the WSDL input element.
+var OpGetVideoSources = soap.Operation{
+	Service: "http://www.onvif.org/ver10/deviceIO/wsdl",
+	Name:    "GetVideoSources",
+	Action:  ActionGetVideoSources,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/deviceIO/wsdl", Local: "GetVideoSources"},
+}
 
 // GetVideoSources is a service portType operation.
 func GetVideoSources(ctx context.Context, caller soap.Caller, req Get) (*GetVideoSourcesResponse, error) {
 	resp := new(GetVideoSourcesResponse)
-	err := caller.Call(ctx, "", ActionGetVideoSources, req, resp)
+	err := caller.Call(ctx, OpGetVideoSources, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetVideoOutputs is the SOAP action for GetVideoOutputs.
+// ActionGetVideoOutputs is the SOAP action for GetVideoOutputs, as the WSDL binding writes it.
 const ActionGetVideoOutputs = "http://www.onvif.org/ver10/deviceio/wsdl/GetVideoOutputs"
+
+// OpGetVideoOutputs describes GetVideoOutputs. The body element is the WSDL input element.
+var OpGetVideoOutputs = soap.Operation{
+	Service: "http://www.onvif.org/ver10/deviceIO/wsdl",
+	Name:    "GetVideoOutputs",
+	Action:  ActionGetVideoOutputs,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/deviceIO/wsdl", Local: "GetVideoOutputs"},
+}
 
 // GetVideoOutputs is a service portType operation.
 func GetVideoOutputs(ctx context.Context, caller soap.Caller, req GetVideoOutputsRequest) (*GetVideoOutputsResponse, error) {
 	resp := new(GetVideoOutputsResponse)
-	err := caller.Call(ctx, "", ActionGetVideoOutputs, req, resp)
+	err := caller.Call(ctx, OpGetVideoOutputs, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetVideoSourceConfiguration is the SOAP action for GetVideoSourceConfiguration.
+// ActionGetVideoSourceConfiguration is the SOAP action for GetVideoSourceConfiguration, as the WSDL binding writes it.
 const ActionGetVideoSourceConfiguration = "http://www.onvif.org/ver10/deviceio/wsdl/GetVideoSourceConfiguration"
+
+// OpGetVideoSourceConfiguration describes GetVideoSourceConfiguration. The body element is the WSDL input element.
+var OpGetVideoSourceConfiguration = soap.Operation{
+	Service: "http://www.onvif.org/ver10/deviceIO/wsdl",
+	Name:    "GetVideoSourceConfiguration",
+	Action:  ActionGetVideoSourceConfiguration,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/deviceIO/wsdl", Local: "GetVideoSourceConfiguration"},
+}
 
 // GetVideoSourceConfiguration is a service portType operation.
 func GetVideoSourceConfiguration(ctx context.Context, caller soap.Caller, req GetVideoSourceConfigurationRequest) (*GetVideoSourceConfigurationResponse, error) {
 	resp := new(GetVideoSourceConfigurationResponse)
-	err := caller.Call(ctx, "", ActionGetVideoSourceConfiguration, req, resp)
+	err := caller.Call(ctx, OpGetVideoSourceConfiguration, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetVideoOutputConfiguration is the SOAP action for GetVideoOutputConfiguration.
+// ActionGetVideoOutputConfiguration is the SOAP action for GetVideoOutputConfiguration, as the WSDL binding writes it.
 const ActionGetVideoOutputConfiguration = "http://www.onvif.org/ver10/deviceio/wsdl/GetVideoOutputConfiguration"
+
+// OpGetVideoOutputConfiguration describes GetVideoOutputConfiguration. The body element is the WSDL input element.
+var OpGetVideoOutputConfiguration = soap.Operation{
+	Service: "http://www.onvif.org/ver10/deviceIO/wsdl",
+	Name:    "GetVideoOutputConfiguration",
+	Action:  ActionGetVideoOutputConfiguration,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/deviceIO/wsdl", Local: "GetVideoOutputConfiguration"},
+}
 
 // GetVideoOutputConfiguration is a service portType operation.
 func GetVideoOutputConfiguration(ctx context.Context, caller soap.Caller, req GetVideoOutputConfigurationRequest) (*GetVideoOutputConfigurationResponse, error) {
 	resp := new(GetVideoOutputConfigurationResponse)
-	err := caller.Call(ctx, "", ActionGetVideoOutputConfiguration, req, resp)
+	err := caller.Call(ctx, OpGetVideoOutputConfiguration, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetAudioSourceConfiguration is the SOAP action for GetAudioSourceConfiguration.
+// ActionGetAudioSourceConfiguration is the SOAP action for GetAudioSourceConfiguration, as the WSDL binding writes it.
 const ActionGetAudioSourceConfiguration = "http://www.onvif.org/ver10/deviceio/wsdl/GetAudioSourceConfiguration"
+
+// OpGetAudioSourceConfiguration describes GetAudioSourceConfiguration. The body element is the WSDL input element.
+var OpGetAudioSourceConfiguration = soap.Operation{
+	Service: "http://www.onvif.org/ver10/deviceIO/wsdl",
+	Name:    "GetAudioSourceConfiguration",
+	Action:  ActionGetAudioSourceConfiguration,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/deviceIO/wsdl", Local: "GetAudioSourceConfiguration"},
+}
 
 // GetAudioSourceConfiguration is a service portType operation.
 func GetAudioSourceConfiguration(ctx context.Context, caller soap.Caller, req GetAudioSourceConfigurationRequest) (*GetAudioSourceConfigurationResponse, error) {
 	resp := new(GetAudioSourceConfigurationResponse)
-	err := caller.Call(ctx, "", ActionGetAudioSourceConfiguration, req, resp)
+	err := caller.Call(ctx, OpGetAudioSourceConfiguration, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetAudioOutputConfiguration is the SOAP action for GetAudioOutputConfiguration.
+// ActionGetAudioOutputConfiguration is the SOAP action for GetAudioOutputConfiguration, as the WSDL binding writes it.
 const ActionGetAudioOutputConfiguration = "http://www.onvif.org/ver10/deviceio/wsdl/GetAudioOutputConfiguration"
+
+// OpGetAudioOutputConfiguration describes GetAudioOutputConfiguration. The body element is the WSDL input element.
+var OpGetAudioOutputConfiguration = soap.Operation{
+	Service: "http://www.onvif.org/ver10/deviceIO/wsdl",
+	Name:    "GetAudioOutputConfiguration",
+	Action:  ActionGetAudioOutputConfiguration,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/deviceIO/wsdl", Local: "GetAudioOutputConfiguration"},
+}
 
 // GetAudioOutputConfiguration is a service portType operation.
 func GetAudioOutputConfiguration(ctx context.Context, caller soap.Caller, req GetAudioOutputConfigurationRequest) (*GetAudioOutputConfigurationResponse, error) {
 	resp := new(GetAudioOutputConfigurationResponse)
-	err := caller.Call(ctx, "", ActionGetAudioOutputConfiguration, req, resp)
+	err := caller.Call(ctx, OpGetAudioOutputConfiguration, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionSetVideoSourceConfiguration is the SOAP action for SetVideoSourceConfiguration.
+// ActionSetVideoSourceConfiguration is the SOAP action for SetVideoSourceConfiguration, as the WSDL binding writes it.
 const ActionSetVideoSourceConfiguration = "http://www.onvif.org/ver10/deviceio/wsdl/SetVideoSourceConfiguration"
+
+// OpSetVideoSourceConfiguration describes SetVideoSourceConfiguration. The body element is the WSDL input element.
+var OpSetVideoSourceConfiguration = soap.Operation{
+	Service: "http://www.onvif.org/ver10/deviceIO/wsdl",
+	Name:    "SetVideoSourceConfiguration",
+	Action:  ActionSetVideoSourceConfiguration,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/deviceIO/wsdl", Local: "SetVideoSourceConfiguration"},
+}
 
 // SetVideoSourceConfiguration is a service portType operation.
 func SetVideoSourceConfiguration(ctx context.Context, caller soap.Caller, req SetVideoSourceConfigurationRequest) (*SetVideoSourceConfigurationResponse, error) {
 	resp := new(SetVideoSourceConfigurationResponse)
-	err := caller.Call(ctx, "", ActionSetVideoSourceConfiguration, req, resp)
+	err := caller.Call(ctx, OpSetVideoSourceConfiguration, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionSetVideoOutputConfiguration is the SOAP action for SetVideoOutputConfiguration.
+// ActionSetVideoOutputConfiguration is the SOAP action for SetVideoOutputConfiguration, as the WSDL binding writes it.
 const ActionSetVideoOutputConfiguration = "http://www.onvif.org/ver10/deviceio/wsdl/SetVideoOutputConfiguration"
+
+// OpSetVideoOutputConfiguration describes SetVideoOutputConfiguration. The body element is the WSDL input element.
+var OpSetVideoOutputConfiguration = soap.Operation{
+	Service: "http://www.onvif.org/ver10/deviceIO/wsdl",
+	Name:    "SetVideoOutputConfiguration",
+	Action:  ActionSetVideoOutputConfiguration,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/deviceIO/wsdl", Local: "SetVideoOutputConfiguration"},
+}
 
 // SetVideoOutputConfiguration is a service portType operation.
 func SetVideoOutputConfiguration(ctx context.Context, caller soap.Caller, req SetVideoOutputConfigurationRequest) (*SetVideoOutputConfigurationResponse, error) {
 	resp := new(SetVideoOutputConfigurationResponse)
-	err := caller.Call(ctx, "", ActionSetVideoOutputConfiguration, req, resp)
+	err := caller.Call(ctx, OpSetVideoOutputConfiguration, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionSetAudioSourceConfiguration is the SOAP action for SetAudioSourceConfiguration.
+// ActionSetAudioSourceConfiguration is the SOAP action for SetAudioSourceConfiguration, as the WSDL binding writes it.
 const ActionSetAudioSourceConfiguration = "http://www.onvif.org/ver10/deviceio/wsdl/SetAudioSourceConfiguration"
+
+// OpSetAudioSourceConfiguration describes SetAudioSourceConfiguration. The body element is the WSDL input element.
+var OpSetAudioSourceConfiguration = soap.Operation{
+	Service: "http://www.onvif.org/ver10/deviceIO/wsdl",
+	Name:    "SetAudioSourceConfiguration",
+	Action:  ActionSetAudioSourceConfiguration,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/deviceIO/wsdl", Local: "SetAudioSourceConfiguration"},
+}
 
 // SetAudioSourceConfiguration is a service portType operation.
 func SetAudioSourceConfiguration(ctx context.Context, caller soap.Caller, req SetAudioSourceConfigurationRequest) (*SetAudioSourceConfigurationResponse, error) {
 	resp := new(SetAudioSourceConfigurationResponse)
-	err := caller.Call(ctx, "", ActionSetAudioSourceConfiguration, req, resp)
+	err := caller.Call(ctx, OpSetAudioSourceConfiguration, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionSetAudioOutputConfiguration is the SOAP action for SetAudioOutputConfiguration.
+// ActionSetAudioOutputConfiguration is the SOAP action for SetAudioOutputConfiguration, as the WSDL binding writes it.
 const ActionSetAudioOutputConfiguration = "http://www.onvif.org/ver10/deviceio/wsdl/SetAudioOutputConfiguration"
+
+// OpSetAudioOutputConfiguration describes SetAudioOutputConfiguration. The body element is the WSDL input element.
+var OpSetAudioOutputConfiguration = soap.Operation{
+	Service: "http://www.onvif.org/ver10/deviceIO/wsdl",
+	Name:    "SetAudioOutputConfiguration",
+	Action:  ActionSetAudioOutputConfiguration,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/deviceIO/wsdl", Local: "SetAudioOutputConfiguration"},
+}
 
 // SetAudioOutputConfiguration is a service portType operation.
 func SetAudioOutputConfiguration(ctx context.Context, caller soap.Caller, req SetAudioOutputConfigurationRequest) (*SetAudioOutputConfigurationResponse, error) {
 	resp := new(SetAudioOutputConfigurationResponse)
-	err := caller.Call(ctx, "", ActionSetAudioOutputConfiguration, req, resp)
+	err := caller.Call(ctx, OpSetAudioOutputConfiguration, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetVideoSourceConfigurationOptions is the SOAP action for GetVideoSourceConfigurationOptions.
+// ActionGetVideoSourceConfigurationOptions is the SOAP action for GetVideoSourceConfigurationOptions, as the WSDL binding writes it.
 const ActionGetVideoSourceConfigurationOptions = "http://www.onvif.org/ver10/deviceio/wsdl/GetVideoSourceConfigurationOptions"
+
+// OpGetVideoSourceConfigurationOptions describes GetVideoSourceConfigurationOptions. The body element is the WSDL input element.
+var OpGetVideoSourceConfigurationOptions = soap.Operation{
+	Service: "http://www.onvif.org/ver10/deviceIO/wsdl",
+	Name:    "GetVideoSourceConfigurationOptions",
+	Action:  ActionGetVideoSourceConfigurationOptions,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/deviceIO/wsdl", Local: "GetVideoSourceConfigurationOptions"},
+}
 
 // GetVideoSourceConfigurationOptions is a service portType operation.
 func GetVideoSourceConfigurationOptions(ctx context.Context, caller soap.Caller, req GetVideoSourceConfigurationOptionsRequest) (*GetVideoSourceConfigurationOptionsResponse, error) {
 	resp := new(GetVideoSourceConfigurationOptionsResponse)
-	err := caller.Call(ctx, "", ActionGetVideoSourceConfigurationOptions, req, resp)
+	err := caller.Call(ctx, OpGetVideoSourceConfigurationOptions, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetVideoOutputConfigurationOptions is the SOAP action for GetVideoOutputConfigurationOptions.
+// ActionGetVideoOutputConfigurationOptions is the SOAP action for GetVideoOutputConfigurationOptions, as the WSDL binding writes it.
 const ActionGetVideoOutputConfigurationOptions = "http://www.onvif.org/ver10/deviceio/wsdl/GetVideoOutputConfigurationOptions"
+
+// OpGetVideoOutputConfigurationOptions describes GetVideoOutputConfigurationOptions. The body element is the WSDL input element.
+var OpGetVideoOutputConfigurationOptions = soap.Operation{
+	Service: "http://www.onvif.org/ver10/deviceIO/wsdl",
+	Name:    "GetVideoOutputConfigurationOptions",
+	Action:  ActionGetVideoOutputConfigurationOptions,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/deviceIO/wsdl", Local: "GetVideoOutputConfigurationOptions"},
+}
 
 // GetVideoOutputConfigurationOptions is a service portType operation.
 func GetVideoOutputConfigurationOptions(ctx context.Context, caller soap.Caller, req GetVideoOutputConfigurationOptionsRequest) (*GetVideoOutputConfigurationOptionsResponse, error) {
 	resp := new(GetVideoOutputConfigurationOptionsResponse)
-	err := caller.Call(ctx, "", ActionGetVideoOutputConfigurationOptions, req, resp)
+	err := caller.Call(ctx, OpGetVideoOutputConfigurationOptions, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetAudioSourceConfigurationOptions is the SOAP action for GetAudioSourceConfigurationOptions.
+// ActionGetAudioSourceConfigurationOptions is the SOAP action for GetAudioSourceConfigurationOptions, as the WSDL binding writes it.
 const ActionGetAudioSourceConfigurationOptions = "http://www.onvif.org/ver10/deviceio/wsdl/GetAudioSourceConfigurationOptions"
+
+// OpGetAudioSourceConfigurationOptions describes GetAudioSourceConfigurationOptions. The body element is the WSDL input element.
+var OpGetAudioSourceConfigurationOptions = soap.Operation{
+	Service: "http://www.onvif.org/ver10/deviceIO/wsdl",
+	Name:    "GetAudioSourceConfigurationOptions",
+	Action:  ActionGetAudioSourceConfigurationOptions,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/deviceIO/wsdl", Local: "GetAudioSourceConfigurationOptions"},
+}
 
 // GetAudioSourceConfigurationOptions is a service portType operation.
 func GetAudioSourceConfigurationOptions(ctx context.Context, caller soap.Caller, req GetAudioSourceConfigurationOptionsRequest) (*GetAudioSourceConfigurationOptionsResponse, error) {
 	resp := new(GetAudioSourceConfigurationOptionsResponse)
-	err := caller.Call(ctx, "", ActionGetAudioSourceConfigurationOptions, req, resp)
+	err := caller.Call(ctx, OpGetAudioSourceConfigurationOptions, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetAudioOutputConfigurationOptions is the SOAP action for GetAudioOutputConfigurationOptions.
+// ActionGetAudioOutputConfigurationOptions is the SOAP action for GetAudioOutputConfigurationOptions, as the WSDL binding writes it.
 const ActionGetAudioOutputConfigurationOptions = "http://www.onvif.org/ver10/deviceio/wsdl/GetAudioOutputConfigurationOptions"
+
+// OpGetAudioOutputConfigurationOptions describes GetAudioOutputConfigurationOptions. The body element is the WSDL input element.
+var OpGetAudioOutputConfigurationOptions = soap.Operation{
+	Service: "http://www.onvif.org/ver10/deviceIO/wsdl",
+	Name:    "GetAudioOutputConfigurationOptions",
+	Action:  ActionGetAudioOutputConfigurationOptions,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/deviceIO/wsdl", Local: "GetAudioOutputConfigurationOptions"},
+}
 
 // GetAudioOutputConfigurationOptions is a service portType operation.
 func GetAudioOutputConfigurationOptions(ctx context.Context, caller soap.Caller, req GetAudioOutputConfigurationOptionsRequest) (*GetAudioOutputConfigurationOptionsResponse, error) {
 	resp := new(GetAudioOutputConfigurationOptionsResponse)
-	err := caller.Call(ctx, "", ActionGetAudioOutputConfigurationOptions, req, resp)
+	err := caller.Call(ctx, OpGetAudioOutputConfigurationOptions, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetRelayOutputs is the SOAP action for GetRelayOutputs.
+// ActionGetRelayOutputs is the SOAP action for GetRelayOutputs, as the WSDL binding writes it.
 const ActionGetRelayOutputs = "http://www.onvif.org/ver10/deviceio/wsdl/GetRelayOutputs"
+
+// OpGetRelayOutputs describes GetRelayOutputs. The body element is the WSDL input element.
+var OpGetRelayOutputs = soap.Operation{
+	Service: "http://www.onvif.org/ver10/device/wsdl",
+	Name:    "GetRelayOutputs",
+	Action:  ActionGetRelayOutputs,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/device/wsdl", Local: "GetRelayOutputs"},
+}
 
 // GetRelayOutputs is a service portType operation.
 func GetRelayOutputs(ctx context.Context, caller soap.Caller, req device.GetRelayOutputsRequest) (*device.GetRelayOutputsResponse, error) {
 	resp := new(device.GetRelayOutputsResponse)
-	err := caller.Call(ctx, "", ActionGetRelayOutputs, req, resp)
+	err := caller.Call(ctx, OpGetRelayOutputs, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionSetRelayOutputSettings is the SOAP action for SetRelayOutputSettings.
+// ActionSetRelayOutputSettings is the SOAP action for SetRelayOutputSettings, as the WSDL binding writes it.
 const ActionSetRelayOutputSettings = "http://www.onvif.org/ver10/deviceio/wsdl/SetRelayOutputSettings"
+
+// OpSetRelayOutputSettings describes SetRelayOutputSettings. The body element is the WSDL input element.
+var OpSetRelayOutputSettings = soap.Operation{
+	Service: "http://www.onvif.org/ver10/deviceIO/wsdl",
+	Name:    "SetRelayOutputSettings",
+	Action:  ActionSetRelayOutputSettings,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/deviceIO/wsdl", Local: "SetRelayOutputSettings"},
+}
 
 // SetRelayOutputSettings is a service portType operation.
 func SetRelayOutputSettings(ctx context.Context, caller soap.Caller, req SetRelayOutputSettingsRequest) (*SetRelayOutputSettingsResponse, error) {
 	resp := new(SetRelayOutputSettingsResponse)
-	err := caller.Call(ctx, "", ActionSetRelayOutputSettings, req, resp)
+	err := caller.Call(ctx, OpSetRelayOutputSettings, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionSetRelayOutputState is the SOAP action for SetRelayOutputState.
+// ActionSetRelayOutputState is the SOAP action for SetRelayOutputState, as the WSDL binding writes it.
 const ActionSetRelayOutputState = "http://www.onvif.org/ver10/deviceio/wsdl/SetRelayOutputState"
+
+// OpSetRelayOutputState describes SetRelayOutputState. The body element is the WSDL input element.
+var OpSetRelayOutputState = soap.Operation{
+	Service: "http://www.onvif.org/ver10/device/wsdl",
+	Name:    "SetRelayOutputState",
+	Action:  ActionSetRelayOutputState,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/device/wsdl", Local: "SetRelayOutputState"},
+}
 
 // SetRelayOutputState is a service portType operation.
 func SetRelayOutputState(ctx context.Context, caller soap.Caller, req device.SetRelayOutputStateRequest) (*device.SetRelayOutputStateResponse, error) {
 	resp := new(device.SetRelayOutputStateResponse)
-	err := caller.Call(ctx, "", ActionSetRelayOutputState, req, resp)
+	err := caller.Call(ctx, OpSetRelayOutputState, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetDigitalInputs is the SOAP action for GetDigitalInputs.
+// ActionGetDigitalInputs is the SOAP action for GetDigitalInputs, as the WSDL binding writes it.
 const ActionGetDigitalInputs = "http://www.onvif.org/ver10/deviceio/wsdl/GetDigitalInputs"
+
+// OpGetDigitalInputs describes GetDigitalInputs. The body element is the WSDL input element.
+var OpGetDigitalInputs = soap.Operation{
+	Service: "http://www.onvif.org/ver10/deviceIO/wsdl",
+	Name:    "GetDigitalInputs",
+	Action:  ActionGetDigitalInputs,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/deviceIO/wsdl", Local: "GetDigitalInputs"},
+}
 
 // GetDigitalInputs is a service portType operation.
 func GetDigitalInputs(ctx context.Context, caller soap.Caller, req GetDigitalInputsRequest) (*GetDigitalInputsResponse, error) {
 	resp := new(GetDigitalInputsResponse)
-	err := caller.Call(ctx, "", ActionGetDigitalInputs, req, resp)
+	err := caller.Call(ctx, OpGetDigitalInputs, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetDigitalInputConfigurationOptions is the SOAP action for GetDigitalInputConfigurationOptions.
+// ActionGetDigitalInputConfigurationOptions is the SOAP action for GetDigitalInputConfigurationOptions, as the WSDL binding writes it.
 const ActionGetDigitalInputConfigurationOptions = "http://www.onvif.org/ver10/deviceio/wsdl/GetDigitalInputConfigurationOptions"
+
+// OpGetDigitalInputConfigurationOptions describes GetDigitalInputConfigurationOptions. The body element is the WSDL input element.
+var OpGetDigitalInputConfigurationOptions = soap.Operation{
+	Service: "http://www.onvif.org/ver10/deviceIO/wsdl",
+	Name:    "GetDigitalInputConfigurationOptions",
+	Action:  ActionGetDigitalInputConfigurationOptions,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/deviceIO/wsdl", Local: "GetDigitalInputConfigurationOptions"},
+}
 
 // GetDigitalInputConfigurationOptions is a service portType operation.
 func GetDigitalInputConfigurationOptions(ctx context.Context, caller soap.Caller, req GetDigitalInputConfigurationOptionsRequest) (*GetDigitalInputConfigurationOptionsResponse, error) {
 	resp := new(GetDigitalInputConfigurationOptionsResponse)
-	err := caller.Call(ctx, "", ActionGetDigitalInputConfigurationOptions, req, resp)
+	err := caller.Call(ctx, OpGetDigitalInputConfigurationOptions, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionSetDigitalInputConfigurations is the SOAP action for SetDigitalInputConfigurations.
+// ActionSetDigitalInputConfigurations is the SOAP action for SetDigitalInputConfigurations, as the WSDL binding writes it.
 const ActionSetDigitalInputConfigurations = "http://www.onvif.org/ver10/deviceio/wsdl/SetDigitalInputConfigurations"
+
+// OpSetDigitalInputConfigurations describes SetDigitalInputConfigurations. The body element is the WSDL input element.
+var OpSetDigitalInputConfigurations = soap.Operation{
+	Service: "http://www.onvif.org/ver10/deviceIO/wsdl",
+	Name:    "SetDigitalInputConfigurations",
+	Action:  ActionSetDigitalInputConfigurations,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/deviceIO/wsdl", Local: "SetDigitalInputConfigurations"},
+}
 
 // SetDigitalInputConfigurations is a service portType operation.
 func SetDigitalInputConfigurations(ctx context.Context, caller soap.Caller, req SetDigitalInputConfigurationsRequest) (*SetDigitalInputConfigurationsResponse, error) {
 	resp := new(SetDigitalInputConfigurationsResponse)
-	err := caller.Call(ctx, "", ActionSetDigitalInputConfigurations, req, resp)
+	err := caller.Call(ctx, OpSetDigitalInputConfigurations, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetSerialPorts is the SOAP action for GetSerialPorts.
+// ActionGetSerialPorts is the SOAP action for GetSerialPorts, as the WSDL binding writes it.
 const ActionGetSerialPorts = "http://www.onvif.org/ver10/deviceio/wsdl/GetSerialPorts"
+
+// OpGetSerialPorts describes GetSerialPorts. The body element is the WSDL input element.
+var OpGetSerialPorts = soap.Operation{
+	Service: "http://www.onvif.org/ver10/deviceIO/wsdl",
+	Name:    "GetSerialPorts",
+	Action:  ActionGetSerialPorts,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/deviceIO/wsdl", Local: "GetSerialPorts"},
+}
 
 // GetSerialPorts is a service portType operation.
 func GetSerialPorts(ctx context.Context, caller soap.Caller, req GetSerialPortsRequest) (*GetSerialPortsResponse, error) {
 	resp := new(GetSerialPortsResponse)
-	err := caller.Call(ctx, "", ActionGetSerialPorts, req, resp)
+	err := caller.Call(ctx, OpGetSerialPorts, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetSerialPortConfiguration is the SOAP action for GetSerialPortConfiguration.
+// ActionGetSerialPortConfiguration is the SOAP action for GetSerialPortConfiguration, as the WSDL binding writes it.
 const ActionGetSerialPortConfiguration = "http://www.onvif.org/ver10/deviceio/wsdl/GetSerialPortConfigurations"
+
+// OpGetSerialPortConfiguration describes GetSerialPortConfiguration. The body element is the WSDL input element.
+var OpGetSerialPortConfiguration = soap.Operation{
+	Service: "http://www.onvif.org/ver10/deviceIO/wsdl",
+	Name:    "GetSerialPortConfiguration",
+	Action:  ActionGetSerialPortConfiguration,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/deviceIO/wsdl", Local: "GetSerialPortConfiguration"},
+}
 
 // GetSerialPortConfiguration is a service portType operation.
 func GetSerialPortConfiguration(ctx context.Context, caller soap.Caller, req GetSerialPortConfigurationRequest) (*GetSerialPortConfigurationResponse, error) {
 	resp := new(GetSerialPortConfigurationResponse)
-	err := caller.Call(ctx, "", ActionGetSerialPortConfiguration, req, resp)
+	err := caller.Call(ctx, OpGetSerialPortConfiguration, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionSetSerialPortConfiguration is the SOAP action for SetSerialPortConfiguration.
+// ActionSetSerialPortConfiguration is the SOAP action for SetSerialPortConfiguration, as the WSDL binding writes it.
 const ActionSetSerialPortConfiguration = "http://www.onvif.org/ver10/deviceio/wsdl/SetSerialPortConfiguration"
+
+// OpSetSerialPortConfiguration describes SetSerialPortConfiguration. The body element is the WSDL input element.
+var OpSetSerialPortConfiguration = soap.Operation{
+	Service: "http://www.onvif.org/ver10/deviceIO/wsdl",
+	Name:    "SetSerialPortConfiguration",
+	Action:  ActionSetSerialPortConfiguration,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/deviceIO/wsdl", Local: "SetSerialPortConfiguration"},
+}
 
 // SetSerialPortConfiguration is a service portType operation.
 func SetSerialPortConfiguration(ctx context.Context, caller soap.Caller, req SetSerialPortConfigurationRequest) (*SetSerialPortConfigurationResponse, error) {
 	resp := new(SetSerialPortConfigurationResponse)
-	err := caller.Call(ctx, "", ActionSetSerialPortConfiguration, req, resp)
+	err := caller.Call(ctx, OpSetSerialPortConfiguration, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetSerialPortConfigurationOptions is the SOAP action for GetSerialPortConfigurationOptions.
+// ActionGetSerialPortConfigurationOptions is the SOAP action for GetSerialPortConfigurationOptions, as the WSDL binding writes it.
 const ActionGetSerialPortConfigurationOptions = "http://www.onvif.org/ver10/deviceio/wsdl/GetSerialPortConfigurationOptions"
+
+// OpGetSerialPortConfigurationOptions describes GetSerialPortConfigurationOptions. The body element is the WSDL input element.
+var OpGetSerialPortConfigurationOptions = soap.Operation{
+	Service: "http://www.onvif.org/ver10/deviceIO/wsdl",
+	Name:    "GetSerialPortConfigurationOptions",
+	Action:  ActionGetSerialPortConfigurationOptions,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/deviceIO/wsdl", Local: "GetSerialPortConfigurationOptions"},
+}
 
 // GetSerialPortConfigurationOptions is a service portType operation.
 func GetSerialPortConfigurationOptions(ctx context.Context, caller soap.Caller, req GetSerialPortConfigurationOptionsRequest) (*GetSerialPortConfigurationOptionsResponse, error) {
 	resp := new(GetSerialPortConfigurationOptionsResponse)
-	err := caller.Call(ctx, "", ActionGetSerialPortConfigurationOptions, req, resp)
+	err := caller.Call(ctx, OpGetSerialPortConfigurationOptions, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionSendReceiveSerialCommand is the SOAP action for SendReceiveSerialCommand.
+// ActionSendReceiveSerialCommand is the SOAP action for SendReceiveSerialCommand, as the WSDL binding writes it.
 const ActionSendReceiveSerialCommand = "http://www.onvif.org/ver10/deviceio/wsdl/SendReceiveSerialCommand"
+
+// OpSendReceiveSerialCommand describes SendReceiveSerialCommand. The body element is the WSDL input element.
+var OpSendReceiveSerialCommand = soap.Operation{
+	Service: "http://www.onvif.org/ver10/deviceIO/wsdl",
+	Name:    "SendReceiveSerialCommand",
+	Action:  ActionSendReceiveSerialCommand,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/deviceIO/wsdl", Local: "SendReceiveSerialCommand"},
+}
 
 // SendReceiveSerialCommand is a service portType operation.
 func SendReceiveSerialCommand(ctx context.Context, caller soap.Caller, req SendReceiveSerialCommandRequest) (*SendReceiveSerialCommandResponse, error) {
 	resp := new(SendReceiveSerialCommandResponse)
-	err := caller.Call(ctx, "", ActionSendReceiveSerialCommand, req, resp)
+	err := caller.Call(ctx, OpSendReceiveSerialCommand, req, resp)
 	if err != nil {
 		return nil, err
 	}

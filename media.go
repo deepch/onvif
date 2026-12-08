@@ -36,11 +36,15 @@ var (
 	// is not bound. GetStreamUri sends the token only to that service.
 	ErrProfileService = errors.New("onvif: profile service is not bound")
 
+	// ErrEmptyStreamURI is returned when GetStreamUri answers with no URI.
+	ErrEmptyStreamURI = errors.New("onvif: camera returned an empty stream URI")
+
 	errNilCaller = errors.New("onvif: nil caller")
 )
 
 // Service is one service bound from the device.
-// Namespace is the service WSDL namespace. XAddr is its address.
+// Namespace is the service namespace as the camera spelled it. XAddr is
+// its address.
 type Service struct {
 	Namespace string
 	XAddr     string
@@ -55,22 +59,26 @@ type Profile struct {
 }
 
 // ProfileList is the GetProfiles answer from one service.
-// Service is the namespace that answered.
+// Service is the namespace that answered. Issues lists fields of the
+// answer that did not parse; the call still succeeded.
 type ProfileList struct {
 	Service  string
 	Profiles []Profile
+	Issues   []DecodeIssue
 }
 
 // Stream is a stream URI returned by one service.
 // Service is the namespace that answered.
 // InvalidAfterConnect, InvalidAfterReboot, and Timeout are copied from
 // the Media MediaUri. A Media2 answer sets Uri and leaves them zero.
+// Issues lists fields of the answer that did not parse.
 type Stream struct {
 	Uri                 string
 	InvalidAfterConnect bool
 	InvalidAfterReboot  bool
 	Timeout             string
 	Service             string
+	Issues              []DecodeIssue
 }
 
 // Media is the facade over Media2 and Media.
@@ -82,46 +90,66 @@ type Stream struct {
 // ErrActionNotSupported from Media2 falls through to Media when Media
 // is bound. Any other error stops the ladder.
 type Media struct {
-	caller soap.Caller
-	xaddr  map[string]string
+	caller   soap.Caller
+	services map[string]Service
 }
 
 // NewMedia builds a facade for the services bound on a device.
 // services may include namespaces other than Media2 and Media; those
-// are ignored. The first address for a media namespace is kept.
-// caller receives each SOAP call. Generated clients pass an empty
-// endpoint, and Media fills the bound address of the service it selected.
+// are ignored. A namespace the camera spelled with another case still
+// counts. The first address for a media namespace is kept. caller
+// receives each SOAP call, addressed to the bound service and encoded
+// with the camera's spelling of its namespace.
 func NewMedia(caller soap.Caller, services []Service) (*Media, error) {
 	if caller == nil {
 		return nil, errNilCaller
 	}
-	xaddr := make(map[string]string)
+	bound := make(map[string]Service)
 	for _, svc := range services {
-		if svc.Namespace != NamespaceMedia2 && svc.Namespace != NamespaceMedia {
-			continue
+		for _, ns := range []string{NamespaceMedia2, NamespaceMedia} {
+			if !soap.SameNamespace(svc.Namespace, ns) {
+				continue
+			}
+			if _, ok := bound[ns]; !ok {
+				bound[ns] = svc
+			}
 		}
-		if _, ok := xaddr[svc.Namespace]; ok {
-			continue
-		}
-		xaddr[svc.Namespace] = svc.XAddr
 	}
-	return &Media{caller: caller, xaddr: xaddr}, nil
+	return &Media{caller: caller, services: bound}, nil
 }
 
-func (m *Media) route() (soap.Caller, error) {
+// via returns a caller for the bound service of namespace.
+func (m *Media) via(namespace string) (soap.Caller, error) {
 	if m == nil || m.caller == nil {
 		return nil, errNilCaller
 	}
-	return serviceCaller{next: m.caller, xaddr: m.xaddr}, nil
+	svc, ok := m.services[namespace]
+	if !ok {
+		return nil, ErrNoMediaService
+	}
+	return serviceCaller(m.caller, svc), nil
+}
+
+// serviceCaller sends each call to svc.XAddr and encodes it with the
+// namespace spelling svc carries. An empty XAddr leaves routing to next.
+func serviceCaller(next soap.Caller, svc Service) soap.Caller {
+	return soap.With(next, func(op *Operation) {
+		if op.Endpoint == "" {
+			op.Endpoint = svc.XAddr
+		}
+		if svc.Namespace != op.Service && soap.SameNamespace(svc.Namespace, op.Service) {
+			op.Alias = svc.Namespace
+		}
+	})
 }
 
 // GetProfiles returns the profiles from the first service that answers.
 func (m *Media) GetProfiles(ctx context.Context) (ProfileList, error) {
-	caller, err := m.route()
-	if err != nil {
-		return ProfileList{}, err
+	if m == nil || m.caller == nil {
+		return ProfileList{}, errNilCaller
 	}
 	if m.bound(NamespaceMedia2) {
+		caller, _ := m.via(NamespaceMedia2)
 		resp, callErr := media2.GetProfiles(ctx, caller, media2.GetProfilesRequest{})
 		if callErr == nil {
 			return profilesFromMedia2(resp), nil
@@ -133,6 +161,7 @@ func (m *Media) GetProfiles(ctx context.Context) (ProfileList, error) {
 	if !m.bound(NamespaceMedia) {
 		return ProfileList{}, ErrNoMediaService
 	}
+	caller, _ := m.via(NamespaceMedia)
 	resp, err := media.GetProfiles(ctx, caller, media.GetProfilesRequest{})
 	if err != nil {
 		return ProfileList{}, err
@@ -142,15 +171,20 @@ func (m *Media) GetProfiles(ctx context.Context) (ProfileList, error) {
 
 // GetStreamUri asks the service that issued profile for a stream URI.
 // The token is sent only to profile.Service. Media2 is asked with
-// protocol RTSP. Media is asked for RTP-Unicast over RTSP.
+// protocol RTSP. Media is asked for RTP-Unicast over RTSP. An answer
+// with an empty URI is ErrEmptyStreamURI.
 func (m *Media) GetStreamUri(ctx context.Context, profile Profile) (Stream, error) {
-	caller, err := m.route()
-	if err != nil {
-		return Stream{}, err
+	if m == nil || m.caller == nil {
+		return Stream{}, errNilCaller
 	}
 	if !m.bound(profile.Service) {
 		return Stream{}, ErrProfileService
 	}
+	caller, err := m.via(profile.Service)
+	if err != nil {
+		return Stream{}, err
+	}
+	var out Stream
 	switch profile.Service {
 	case NamespaceMedia2:
 		resp, err := media2.GetStreamUri(ctx, caller, media2.GetStreamUriRequest{
@@ -160,11 +194,7 @@ func (m *Media) GetStreamUri(ctx context.Context, profile Profile) (Stream, erro
 		if err != nil {
 			return Stream{}, err
 		}
-		out := Stream{Service: NamespaceMedia2}
-		if resp != nil {
-			out.Uri = resp.Uri
-		}
-		return out, nil
+		out = Stream{Service: NamespaceMedia2, Uri: resp.Uri, Issues: resp.DecodeIssues()}
 	case NamespaceMedia:
 		resp, err := media.GetStreamUri(ctx, caller, media.GetStreamUriRequest{
 			StreamSetup: schema.StreamSetup{
@@ -178,24 +208,29 @@ func (m *Media) GetStreamUri(ctx context.Context, profile Profile) (Stream, erro
 		if err != nil {
 			return Stream{}, err
 		}
-		out := Stream{Service: NamespaceMedia}
-		if resp != nil {
-			out.Uri = resp.MediaUri.Uri
-			out.InvalidAfterConnect = resp.MediaUri.InvalidAfterConnect
-			out.InvalidAfterReboot = resp.MediaUri.InvalidAfterReboot
-			out.Timeout = resp.MediaUri.Timeout
+		out = Stream{
+			Service:             NamespaceMedia,
+			Uri:                 resp.MediaUri.Uri,
+			InvalidAfterConnect: resp.MediaUri.InvalidAfterConnect,
+			InvalidAfterReboot:  resp.MediaUri.InvalidAfterReboot,
+			Timeout:             resp.MediaUri.Timeout,
+			Issues:              resp.DecodeIssues(),
 		}
-		return out, nil
 	default:
 		return Stream{}, ErrProfileService
 	}
+	out.Uri = strings.TrimSpace(out.Uri)
+	if out.Uri == "" {
+		return Stream{}, ErrEmptyStreamURI
+	}
+	return out, nil
 }
 
 func (m *Media) bound(namespace string) bool {
-	if m == nil || m.xaddr == nil {
+	if m == nil || m.services == nil {
 		return false
 	}
-	_, ok := m.xaddr[namespace]
+	_, ok := m.services[namespace]
 	return ok
 }
 
@@ -204,6 +239,7 @@ func profilesFromMedia2(resp *media2.GetProfilesResponse) ProfileList {
 	if resp == nil {
 		return out
 	}
+	out.Issues = resp.DecodeIssues()
 	out.Profiles = make([]Profile, 0, len(resp.Profiles))
 	for _, p := range resp.Profiles {
 		out.Profiles = append(out.Profiles, Profile{
@@ -220,6 +256,7 @@ func profilesFromMedia(resp *media.GetProfilesResponse) ProfileList {
 	if resp == nil {
 		return out
 	}
+	out.Issues = resp.DecodeIssues()
 	out.Profiles = make([]Profile, 0, len(resp.Profiles))
 	for _, p := range resp.Profiles {
 		out.Profiles = append(out.Profiles, Profile{
@@ -229,31 +266,4 @@ func profilesFromMedia(resp *media.GetProfilesResponse) ProfileList {
 		})
 	}
 	return out
-}
-
-// serviceCaller fills the bound service address when a generated
-// client passes an empty endpoint. The action namespace selects the address.
-type serviceCaller struct {
-	next  soap.Caller
-	xaddr map[string]string
-}
-
-func (c serviceCaller) Call(ctx context.Context, endpoint, action string, request, response any) error {
-	if endpoint == "" {
-		if ns := namespaceOfAction(action); ns != "" {
-			if addr := c.xaddr[ns]; addr != "" {
-				endpoint = addr
-			}
-		}
-	}
-	return c.next.Call(ctx, endpoint, action, request, response)
-}
-
-func namespaceOfAction(action string) string {
-	for _, ns := range []string{NamespaceMedia2, NamespaceMedia} {
-		if strings.HasPrefix(action, ns+"/") {
-			return ns
-		}
-	}
-	return ""
 }

@@ -10,6 +10,7 @@ package uplink
 
 import (
 	"context"
+	"encoding/xml"
 	"github.com/deepch/onvif/internal/soap"
 	"github.com/deepch/onvif/schema"
 )
@@ -19,28 +20,32 @@ type AuthorizationModes string
 
 // The schema allows extra elements.
 type Capabilities struct {
-	MaxUplinks          int               `soap:"MaxUplinks,attr,xs:int"`
-	Protocols           schema.StringList `soap:"Protocols,attr,xs:string"`
-	AuthorizationModes  schema.StringList `soap:"AuthorizationModes,attr,xs:string"`
-	StreamingOverUplink bool              `soap:"StreamingOverUplink,attr,xs:boolean"`
+	MaxUplinks          *int               `soap:"MaxUplinks,attr,xs:int"`
+	Protocols           *schema.StringList `soap:"Protocols,attr,xs:string"`
+	AuthorizationModes  *schema.StringList `soap:"AuthorizationModes,attr,xs:string"`
+	StreamingOverUplink *bool              `soap:"StreamingOverUplink,attr,xs:boolean"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The schema allows extra elements.
 type Configuration struct {
 	// Local element form: qualified.
-	RemoteAddress string `soap:"RemoteAddress,xs:anyURI"`
+	RemoteAddress string `soap:"RemoteAddress,xs:anyURI,ns=tup"`
 	// Local element form: qualified. Optional.
-	CertificateID string `soap:"CertificateID,xs:string"`
+	CertificateID *string `soap:"CertificateID,xs:string,ns=tup"`
 	// Local element form: qualified.
-	UserLevel schema.StringList `soap:"UserLevel,xs:string"`
+	UserLevel schema.StringList `soap:"UserLevel,xs:string,ns=tup"`
 	// Local element form: qualified. Optional.
-	Status string `soap:"Status,xs:string"`
+	Status *string `soap:"Status,xs:string,ns=tup"`
 	// Local element form: qualified. Optional.
-	CertPathValidationPolicyID string `soap:"CertPathValidationPolicyID,xs:string"`
+	CertPathValidationPolicyID *string `soap:"CertPathValidationPolicyID,xs:string,ns=tup"`
 	// Local element form: qualified. Optional.
-	AuthorizationServer schema.ReferenceToken `soap:"AuthorizationServer,xs:string"`
+	AuthorizationServer *schema.ReferenceToken `soap:"AuthorizationServer,xs:string,ns=tup"`
 	// Local element form: qualified. Optional.
-	Error string `soap:"Error,xs:string"`
+	Error *string `soap:"Error,xs:string,ns=tup"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // Restricts xs:string. Values: Offline, Connecting, Connected.
@@ -51,7 +56,7 @@ type Protocols string
 
 type DeleteUplinkRequest struct {
 	// Local element form: qualified.
-	RemoteAddress string `soap:"RemoteAddress,xs:anyURI"`
+	RemoteAddress string `soap:"RemoteAddress,xs:anyURI,ns=tup"`
 }
 
 // Response value.
@@ -66,7 +71,7 @@ type GetServiceCapabilitiesRequest struct {
 type GetServiceCapabilitiesResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	Capabilities Capabilities `soap:"Capabilities"`
+	Capabilities Capabilities `soap:"Capabilities,ns=tup"`
 }
 
 type GetUplinksRequest struct {
@@ -76,12 +81,12 @@ type GetUplinksRequest struct {
 type GetUplinksResponse struct {
 	soap.Issues
 	// Local element form: qualified. Optional.
-	Configuration []Configuration `soap:"Configuration"`
+	Configuration []Configuration `soap:"Configuration,ns=tup"`
 }
 
 type SetUplinkRequest struct {
 	// Local element form: qualified.
-	Configuration Configuration `soap:"Configuration"`
+	Configuration Configuration `soap:"Configuration,ns=tup"`
 }
 
 // Response value.
@@ -89,52 +94,84 @@ type SetUplinkResponse struct {
 	soap.Issues
 }
 
-// ActionGetServiceCapabilities is the SOAP action for GetServiceCapabilities.
+// ActionGetServiceCapabilities is the SOAP action for GetServiceCapabilities, as the WSDL binding writes it.
 const ActionGetServiceCapabilities = "http://www.onvif.org/ver10/uplink/wsdl/GetServiceCapabilities"
+
+// OpGetServiceCapabilities describes GetServiceCapabilities. The body element is the WSDL input element.
+var OpGetServiceCapabilities = soap.Operation{
+	Service: "http://www.onvif.org/ver10/uplink/wsdl",
+	Name:    "GetServiceCapabilities",
+	Action:  ActionGetServiceCapabilities,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/uplink/wsdl", Local: "GetServiceCapabilities"},
+}
 
 // GetServiceCapabilities is a service portType operation.
 func GetServiceCapabilities(ctx context.Context, caller soap.Caller, req GetServiceCapabilitiesRequest) (*GetServiceCapabilitiesResponse, error) {
 	resp := new(GetServiceCapabilitiesResponse)
-	err := caller.Call(ctx, "", ActionGetServiceCapabilities, req, resp)
+	err := caller.Call(ctx, OpGetServiceCapabilities, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetUplinks is the SOAP action for GetUplinks.
+// ActionGetUplinks is the SOAP action for GetUplinks, as the WSDL binding writes it.
 const ActionGetUplinks = "http://www.onvif.org/ver10/uplink/wsdl/GetUplinks"
+
+// OpGetUplinks describes GetUplinks. The body element is the WSDL input element.
+var OpGetUplinks = soap.Operation{
+	Service: "http://www.onvif.org/ver10/uplink/wsdl",
+	Name:    "GetUplinks",
+	Action:  ActionGetUplinks,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/uplink/wsdl", Local: "GetUplinks"},
+}
 
 // GetUplinks is a service portType operation.
 func GetUplinks(ctx context.Context, caller soap.Caller, req GetUplinksRequest) (*GetUplinksResponse, error) {
 	resp := new(GetUplinksResponse)
-	err := caller.Call(ctx, "", ActionGetUplinks, req, resp)
+	err := caller.Call(ctx, OpGetUplinks, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionSetUplink is the SOAP action for SetUplink.
+// ActionSetUplink is the SOAP action for SetUplink, as the WSDL binding writes it.
 const ActionSetUplink = "http://www.onvif.org/ver10/uplink/wsdl/SetUplink"
+
+// OpSetUplink describes SetUplink. The body element is the WSDL input element.
+var OpSetUplink = soap.Operation{
+	Service: "http://www.onvif.org/ver10/uplink/wsdl",
+	Name:    "SetUplink",
+	Action:  ActionSetUplink,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/uplink/wsdl", Local: "SetUplink"},
+}
 
 // SetUplink is a service portType operation.
 func SetUplink(ctx context.Context, caller soap.Caller, req SetUplinkRequest) (*SetUplinkResponse, error) {
 	resp := new(SetUplinkResponse)
-	err := caller.Call(ctx, "", ActionSetUplink, req, resp)
+	err := caller.Call(ctx, OpSetUplink, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionDeleteUplink is the SOAP action for DeleteUplink.
+// ActionDeleteUplink is the SOAP action for DeleteUplink, as the WSDL binding writes it.
 const ActionDeleteUplink = "http://www.onvif.org/ver10/uplink/wsdl/DeleteUplink"
+
+// OpDeleteUplink describes DeleteUplink. The body element is the WSDL input element.
+var OpDeleteUplink = soap.Operation{
+	Service: "http://www.onvif.org/ver10/uplink/wsdl",
+	Name:    "DeleteUplink",
+	Action:  ActionDeleteUplink,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/uplink/wsdl", Local: "DeleteUplink"},
+}
 
 // DeleteUplink is a service portType operation.
 func DeleteUplink(ctx context.Context, caller soap.Caller, req DeleteUplinkRequest) (*DeleteUplinkResponse, error) {
 	resp := new(DeleteUplinkResponse)
-	err := caller.Call(ctx, "", ActionDeleteUplink, req, resp)
+	err := caller.Call(ctx, OpDeleteUplink, req, resp)
 	if err != nil {
 		return nil, err
 	}

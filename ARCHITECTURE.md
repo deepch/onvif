@@ -1,6 +1,6 @@
 # Architecture
 
-Decisions for `github.com/deepch/onvif`. This revision implements the SOAP codec, generated bindings, discovery, authentication, the media facade, pull-point events, and the session profile cache.
+Decisions for `github.com/deepch/onvif`. This revision implements the SOAP codec, generated bindings, discovery, authentication, the media facade, pull-point events, snapshots, and the session profile cache.
 
 ## Language and module
 
@@ -16,7 +16,7 @@ Source, comments, errors, and documents are English only.
 
 There is no CLI in this module.
 
-`tools/ui` is a developer program in its own module. It may depend on `github.com/deepch/vdk`. The library module still has no CLI and no third-party requirements.
+`tools/ui` is a developer program in its own module. It may depend on `github.com/deepch/vdk`. The library module still has no CLI and no third-party requirements. `tools/ui` uses only the public library API; it imports no `internal` package and relies on the session for routing.
 
 ## What a complete client is
 
@@ -28,10 +28,10 @@ Profiles in scope are S, G, T, C, A, D, and M. Q is deprecated. Profile V stays 
 
 | Path | Role |
 | --- | --- |
-| `onvif` | Public facade: `Session`, `Discover`, `Media`, `Subscription`, `Report`, and sentinel errors. |
+| `onvif` | Public facade: `Session`, `Discover`, `Media`, `Subscription`, `Report`, the `Operation`, `Caller`, and `Fault` types, and sentinel errors. |
 | `svc/<service>` | Generated clients, one package per WSDL file. |
 | `schema` | Generated types for the `tt` namespace (`http://www.onvif.org/ver10/schema`). |
-| `internal/soap` | SOAP decoding. Lenient fields, strict document. |
+| `internal/soap` | SOAP encoding, decoding, faults, and the HTTP transport. Lenient fields, strict document. |
 | `internal/auth` | Authentication ladder. |
 | `internal/discover` | WS-Discovery. |
 | `internal/cam` | Hand-written per-camera runtime. Not implemented yet. |
@@ -41,23 +41,44 @@ Profiles in scope are S, G, T, C, A, D, and M. Q is deprecated. Profile V stays 
 Root-package sentinels:
 
 - `ErrNotImplemented` is a sentinel. Implemented session, discovery, media, and event calls do not return it.
-- `ErrNotAuthorized` is returned when the authentication ladder is exhausted.
-- `ErrActionNotSupported` is the fault that lets a media call fall through. Any other fault is hard and stops the ladder.
+- `ErrNotAuthorized` matches a `NotAuthorized` SOAP fault, HTTP 401, and an exhausted authentication ladder.
+- `ErrActionNotSupported` matches an `ActionNotSupported` SOAP fault. It is the fault that lets a media call fall through. Any other fault is hard and stops the ladder.
+- `ErrClosed` is returned by a call on a closed session. `ErrNoService` is returned when the camera did not advertise the service an operation belongs to.
+- `ErrEmptyStreamURI` is returned when `GetStreamUri` answers with an empty URI.
+- `ErrNotImage` and `ErrSnapshotTooLarge` are returned by `Session.Snapshot`.
+
+A SOAP fault is returned as `*onvif.Fault` (SOAP 1.2 or SOAP 1.1), so a caller can read the code, subcodes, reason, and detail with `errors.As`. The sentinels match through `errors.Is`: the fault code, any subcode, or the last dotted part of a SOAP 1.1 faultcode is compared by local name. An HTTP error whose body is not a fault is `*onvif.HTTPStatusError`.
 
 ## Session
 
 `Open` does not touch the network. `Connect` does.
 
+`Open` takes options: `WithTimeout` (default `DefaultTimeout`, 30 seconds, applied to a call whose context has no deadline), `WithHTTPClient`, `WithAuth` (an explicit authentication mode), and `WithXAddr` (an address for one service namespace, which replaces the advertised one). `Close` cancels calls in flight, releases idle connections, and makes later calls return `ErrClosed`.
+
 `Connect` order:
 
-1. Call `GetSystemDateAndTime` with no authentication. If that demands authentication, run the ladder and repeat `GetSystemDateAndTime`.
+1. Call `GetSystemDateAndTime` with no authentication. If that demands authentication, run the ladder and repeat `GetSystemDateAndTime`. When the anonymous call answered and credentials are set, ask once more with the credentials and keep that time.
 2. Call `GetServices` with `IncludeCapability` true. Do not retry that call.
 3. Call `GetCapabilities`.
-4. Bind each advertised namespace.
+4. Bind each advertised namespace from `GetServices`, then add the `GetCapabilities` XAddrs for namespaces it left out.
 
 A bad optional XAddr does not fail the camera. The authentication mode that worked is remembered.
 
 `Session` has no `CallMethod`. It does not guess an `/onvif/media_service` path. Service URLs come from the device.
+
+### Routing
+
+Each generated operation is an `onvif.Operation`: the service namespace, the operation name, the SOAP action, the WSDL input element, and an optional endpoint. The service is the namespace of the input element when that element belongs to another service. The two DeviceIO relay operations whose input elements are `tds` elements therefore go to the device service.
+
+`Session.Call` routes an operation with no endpoint to the address bound for its service. The lookup takes an exact namespace match first, then a spelling that differs only by case, a trailing slash, or a known alias (`deviceIO`, `deviceio`, and `device/io`; `events` and `event`). When the camera advertised another spelling, the request declares the camera's spelling for that service's prefix. The device service falls back to the `Open` endpoint. Any other service that is missing returns `ErrNoService` and sends nothing. An operation with an endpoint, such as one wrapped with `onvif.At`, is sent to that address unchanged. `onvif.SameNamespace` exposes the spelling rule.
+
+### Trusted hosts
+
+Credentials go only to the scheme and host name of the `Open` endpoint and of the `WithXAddr` addresses. The port is ignored. A service address on another host, or another scheme, receives the call without credentials. A redirect to another scheme or host is not followed.
+
+### Snapshots
+
+`Session.Snapshot` downloads a still from a snapshot URI. It reads at most `SnapshotLimit` (8 MiB). It sends no credentials first, then HTTP Digest on HTTP 401. HTTP Basic is tried only over HTTPS, or when the session was opened with `WithAuth(AuthHTTPBasic)`. Credentials follow the trusted-host rule; user information in the URI is used for that URI. An answer that is not an image (or is SVG) returns `ErrNotImage`.
 
 `Connect` does not subscribe to events.
 
@@ -67,7 +88,7 @@ A bad optional XAddr does not fail the camera. The authentication mode that work
 
 The facade uses Media2 when `GetServices` lists `http://www.onvif.org/ver20/media/wsdl`. Otherwise it uses Media (`http://www.onvif.org/ver10/media/wsdl`).
 
-Tokens stay on the service that issued them. The result records which service answered. A hard fault stops the ladder. `ActionNotSupported` falls through to the next service.
+Tokens stay on the service that issued them. The result records which service answered. A hard fault stops the ladder. An `ActionNotSupported` fault from the camera falls through to the next service. Decode issues from the answer stay on the result. An empty stream URI is `ErrEmptyStreamURI`, not a success.
 
 ## Events
 
@@ -81,9 +102,13 @@ The HTTP client timeout is longer than the pull timeout, so the long poll is not
 
 A PullMessages fault for an illegal timeout or message limit is retried on the same pull point. PullMessagesFault carries MaxTimeout and MaxMessageLimit; those are used, capped to the timeout and limit that were asked. A camera that returns InvalidParameter and no limits is tried at five seconds and one message, then one second and one message. The pair that succeeds is stored. A pull the device accepts is not retried. Pull does not open a new subscription. Any other fault is returned.
 
-A pull-point address that contains a literal percent sign is sent so the device still sees that percent. `%14` in `PullSubManager_2026-12-08%14:43:55` is not turned into a control character.
+An endpoint keeps its percent escapes as the device wrote them, so `%2F` stays `%2F`. An escape of a control character, and a percent sign not followed by two hex digits, is sent as `%25`: `%14` in `PullSubManager_2026-12-08%14:43:55` is not turned into a control character.
 
-The SOAP body element is the WSDL input element. The Content-Type action stays the full action URI. `CreatePullPointSubscription` and `PullMessages` are elements in `http://www.onvif.org/ver10/events/wsdl`. `Renew` and `Unsubscribe` are elements in `http://docs.oasis-open.org/wsn/b-2`. An action that contains `EventPortType` or `PullPointSubscription` routes to the bound events address for that events namespace.
+The SOAP body element is the WSDL input element. The Content-Type action stays the full action URI. `CreatePullPointSubscription` and `PullMessages` are elements in `http://www.onvif.org/ver10/events/wsdl`. `Renew` and `Unsubscribe` are elements in `http://docs.oasis-open.org/wsn/b-2`. `CreatePullPointSubscription` routes to the bound events address. `PullMessages`, `Renew`, and `Unsubscribe` go to the pull-point address and carry WS-Addressing `Action`, `To`, and the reference parameters from the subscription reference in the SOAP header.
+
+`SubscriptionConfig.Filter` is sent as the `wsnt:Filter` content; `TopicFilter` builds a concrete-set topic expression. Each pulled notification is also read as a `tt:Message` into `PullResult.Events`: topic, `UtcTime`, `PropertyOperation`, and the `Source`, `Key`, and `Data` simple items. The message content stays as XML on `PullResult.Messages`. `PullResult.Notifications` reads the same messages from the response body as sent, with the raw `wsnt:NotificationMessage` element. A time without a zone is read as UTC.
+
+The subscription lock guards only its state. No network call runs under it. `Renew` and `Unsubscribe` do not wait for a pull in flight. `Unsubscribe` and a new subscription cancel the pulls of the old one, and a pull that finishes for an old subscription does not change the current one.
 
 ## Discovery
 
@@ -101,16 +126,32 @@ The ladder tries one mode at a time, in this order. A later call that receives H
 
 1. UsernameToken PasswordDigest. The digest is SHA-1 over the raw nonce bytes, the exact Created string, and the password. The nonce input is the raw nonce, not its base64 form. Created is the exact string placed in the Created element.
 2. HTTP Digest, with MD5 offered first.
-3. PasswordText.
-4. HTTP Basic.
+3. PasswordText, only over HTTPS.
+4. HTTP Basic, only over HTTPS.
 
-`auto` is the default. It remembers the mode that worked and uses that mode on later calls.
+`auto` is the default. Over plain HTTP it never sends a cleartext password, whatever the camera answers and whatever the clock offset is. PasswordText and HTTP Basic stay available over HTTP when the caller chooses that mode with `WithAuth`.
 
-The clock offset comes from one `GetSystemDateAndTime`. A PasswordDigest request carries the device time twice in the same Security header: in the UsernameToken `wsu:Created` and in a `wsu:Timestamp` with `wsu:Created` and `wsu:Expires`. Both Created values are the same string, the local clock plus that offset written in UTC with whole seconds. Expires is five minutes after Created, the freshness guideline of the UsernameToken profile. The digest hashes only the UsernameToken Created string; the Timestamp does not change the digest input. PasswordText, HTTP Digest, and HTTP Basic carry no Created or Timestamp.
+`auto` remembers the mode that worked and uses that mode on later calls. A remembered mode weaker than PasswordDigest is dropped after five minutes, or when a new device time is set, and the ladder starts again from the top.
+
+The security header is built by the SOAP encoder as the first header block. The ladder never edits the request bytes.
+
+The clock offset comes from `GetSystemDateAndTime`; an authenticated answer replaces an anonymous one. A PasswordDigest request carries the device time twice in the same Security header: in the UsernameToken `wsu:Created` and in a `wsu:Timestamp` with `wsu:Created` and `wsu:Expires`. Both Created values are the same string, the local clock plus that offset written in UTC with whole seconds. Expires is five minutes after Created, the freshness guideline of the UsernameToken profile. The digest hashes only the UsernameToken Created string; the Timestamp does not change the digest input. PasswordText, HTTP Digest, and HTTP Basic carry no Created or Timestamp.
 
 A request does not send HTTP Digest and a UsernameToken as two competing defaults at once. The ladder tries the next mode on HTTP 401 or `NotAuthorized`.
 
 The authentication client holds its lock only while it reads or changes the remembered mode, the digest challenge, and the nonce count. HTTP exchanges run at the same time, so an open `PullMessages` long poll does not delay a media or PTZ call to the same device.
+
+## SOAP requests
+
+Requests are SOAP 1.2. The encoder takes the namespace of each element from its schema, through the `ns=<prefix>` tag option; an element without it inherits its parent namespace, and an empty prefix is unqualified. `wsa:Address` goes out as `wsa:Address`. Every prefix used is declared once on the envelope.
+
+An optional element, a choice member, and an optional attribute are pointer fields. A nil pointer is omitted. A value field and a non-nil pointer are always written, so a set zero is sent: `AbsoluteMove` to 0,0 carries its position, a pan-only move can leave `y` nil, a PTZ `Stop` sends `PanTilt` and `Zoom` only when set, and an empty required element such as the `FindRecordings` scope is sent.
+
+A field tagged `,chardata` holds simple or mixed content. A `soap.Any` (`onvif.AnyXML`) field tagged `,any` holds `xs:any` content as XML: it is written as given (after a well-formedness check) and filled on decode with the original elements and their in-scope namespace declarations.
+
+A request header is structured: `soap.Header` carries WS-Addressing (`Action`, `To` with `mustUnderstand`, and reference parameters marked `IsReferenceParameter`) and extra blocks. The transport does not splice headers into the bytes.
+
+The answer is read as SOAP 1.2 or SOAP 1.1. The envelope has exactly one `Body`; a second `Body` fails the call. Bytes that are not UTF-8 are read as Latin-1 when the HTTP charset or the XML declaration names it, and otherwise each invalid byte becomes U+FFFD; an unknown charset does not fail the call.
 
 ## XML: lenient fields, strict document
 
@@ -135,14 +176,15 @@ ODM, the owner's reference client, uses `XmlConvert.ToBoolean`, which accepts on
 Present:
 
 - This document.
-- The SOAP codec in `internal/soap`.
+- The SOAP codec and transport in `internal/soap`.
 - The ONVIF 26.06 WSDL snapshot in `spec/`.
 - Generated bindings: 614 service operations in the 25 service WSDLs, plus 13 notification operations.
 - The generator in `tools/gen`.
 - `Session.Open` and `Session.Connect`, with the authentication ladder.
 - `Discover.Probe`.
 - The media facade and the session profile cache.
-- Pull-point subscriptions: create, pull, renew, and unsubscribe.
+- Pull-point subscriptions: create, pull, renew, and unsubscribe, with parsed events.
+- `Session.Snapshot`.
 - `internal/auth` and `internal/discover`.
 - The developer program in `tools/ui`, in its own module.
 

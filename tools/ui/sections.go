@@ -77,8 +77,8 @@ var knownSections = []knownSection{
 	{namespaceDeviceIO, "deviceio", "Device I/O", kindDeviceIO},
 }
 
-// buildPlan matches the namespaces exactly as the camera sent them. Each
-// returned service is one section. Media is left out when Media2 is
+// buildPlan matches the namespaces the camera sent, in any spelling
+// onvif.SameNamespace accepts. Each returned service is one section. Media is left out when Media2 is
 // present, because the page uses Media2 for the same profiles. The
 // device section is always present: Connect reached the device service.
 func buildPlan(services []onvif.Service) planView {
@@ -114,8 +114,16 @@ func buildPlan(services []onvif.Service) planView {
 	for _, s := range p.Sections {
 		ids[s.ID] = true
 	}
+	isUsed := func(ns string) bool {
+		for u := range used {
+			if onvif.SameNamespace(u, ns) {
+				return true
+			}
+		}
+		return false
+	}
 	for _, svc := range services {
-		if used[svc.Namespace] || svc.XAddr == "" {
+		if isUsed(svc.Namespace) || svc.XAddr == "" {
 			continue
 		}
 		used[svc.Namespace] = true

@@ -10,24 +10,27 @@ package receiver
 
 import (
 	"context"
+	"encoding/xml"
 	"github.com/deepch/onvif/internal/soap"
 	"github.com/deepch/onvif/schema"
 )
 
 // The schema allows extra elements.
 type Capabilities struct {
-	RTP_Multicast        bool `soap:"RTP_Multicast,attr,xs:boolean"`
-	RTP_TCP              bool `soap:"RTP_TCP,attr,xs:boolean"`
-	RTP_RTSP_TCP         bool `soap:"RTP_RTSP_TCP,attr,xs:boolean"`
-	SupportedReceivers   int  `soap:"SupportedReceivers,attr,xs:int"`
-	MaximumRTSPURILength int  `soap:"MaximumRTSPURILength,attr,xs:int"`
+	RTP_Multicast        *bool `soap:"RTP_Multicast,attr,xs:boolean"`
+	RTP_TCP              *bool `soap:"RTP_TCP,attr,xs:boolean"`
+	RTP_RTSP_TCP         *bool `soap:"RTP_RTSP_TCP,attr,xs:boolean"`
+	SupportedReceivers   int   `soap:"SupportedReceivers,attr,xs:int"`
+	MaximumRTSPURILength *int  `soap:"MaximumRTSPURILength,attr,xs:int"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 type ConfigureReceiverRequest struct {
 	// Local element form: qualified.
-	ReceiverToken schema.ReferenceToken `soap:"ReceiverToken,xs:string"`
+	ReceiverToken schema.ReferenceToken `soap:"ReceiverToken,xs:string,ns=trv"`
 	// Local element form: qualified.
-	Configuration schema.ReceiverConfiguration `soap:"Configuration"`
+	Configuration schema.ReceiverConfiguration `soap:"Configuration,ns=trv"`
 }
 
 // Response value.
@@ -37,19 +40,19 @@ type ConfigureReceiverResponse struct {
 
 type CreateReceiverRequest struct {
 	// Local element form: qualified.
-	Configuration schema.ReceiverConfiguration `soap:"Configuration"`
+	Configuration schema.ReceiverConfiguration `soap:"Configuration,ns=trv"`
 }
 
 // Response value.
 type CreateReceiverResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	Receiver schema.Receiver `soap:"Receiver"`
+	Receiver schema.Receiver `soap:"Receiver,ns=trv"`
 }
 
 type DeleteReceiverRequest struct {
 	// Local element form: qualified.
-	ReceiverToken schema.ReferenceToken `soap:"ReceiverToken,xs:string"`
+	ReceiverToken schema.ReferenceToken `soap:"ReceiverToken,xs:string,ns=trv"`
 }
 
 // Response value.
@@ -59,26 +62,26 @@ type DeleteReceiverResponse struct {
 
 type GetReceiverRequest struct {
 	// Local element form: qualified.
-	ReceiverToken schema.ReferenceToken `soap:"ReceiverToken,xs:string"`
+	ReceiverToken schema.ReferenceToken `soap:"ReceiverToken,xs:string,ns=trv"`
 }
 
 // Response value.
 type GetReceiverResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	Receiver schema.Receiver `soap:"Receiver"`
+	Receiver schema.Receiver `soap:"Receiver,ns=trv"`
 }
 
 type GetReceiverStateRequest struct {
 	// Local element form: qualified.
-	ReceiverToken schema.ReferenceToken `soap:"ReceiverToken,xs:string"`
+	ReceiverToken schema.ReferenceToken `soap:"ReceiverToken,xs:string,ns=trv"`
 }
 
 // Response value.
 type GetReceiverStateResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	ReceiverState schema.ReceiverStateInformation `soap:"ReceiverState"`
+	ReceiverState schema.ReceiverStateInformation `soap:"ReceiverState,ns=trv"`
 }
 
 type GetReceiversRequest struct {
@@ -88,7 +91,7 @@ type GetReceiversRequest struct {
 type GetReceiversResponse struct {
 	soap.Issues
 	// Local element form: qualified. Optional.
-	Receivers []schema.Receiver `soap:"Receivers"`
+	Receivers []schema.Receiver `soap:"Receivers,ns=trv"`
 }
 
 type GetServiceCapabilitiesRequest struct {
@@ -98,14 +101,14 @@ type GetServiceCapabilitiesRequest struct {
 type GetServiceCapabilitiesResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	Capabilities Capabilities `soap:"Capabilities"`
+	Capabilities Capabilities `soap:"Capabilities,ns=trv"`
 }
 
 type SetReceiverModeRequest struct {
 	// Local element form: qualified.
-	ReceiverToken schema.ReferenceToken `soap:"ReceiverToken,xs:string"`
+	ReceiverToken schema.ReferenceToken `soap:"ReceiverToken,xs:string,ns=trv"`
 	// Local element form: qualified.
-	Mode schema.ReceiverMode `soap:"Mode,xs:string"`
+	Mode schema.ReceiverMode `soap:"Mode,xs:string,ns=trv"`
 }
 
 // Response value.
@@ -113,104 +116,168 @@ type SetReceiverModeResponse struct {
 	soap.Issues
 }
 
-// ActionGetServiceCapabilities is the SOAP action for GetServiceCapabilities.
+// ActionGetServiceCapabilities is the SOAP action for GetServiceCapabilities, as the WSDL binding writes it.
 const ActionGetServiceCapabilities = "http://www.onvif.org/ver10/receiver/wsdl/GetServiceCapabilities"
+
+// OpGetServiceCapabilities describes GetServiceCapabilities. The body element is the WSDL input element.
+var OpGetServiceCapabilities = soap.Operation{
+	Service: "http://www.onvif.org/ver10/receiver/wsdl",
+	Name:    "GetServiceCapabilities",
+	Action:  ActionGetServiceCapabilities,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/receiver/wsdl", Local: "GetServiceCapabilities"},
+}
 
 // GetServiceCapabilities is a service portType operation.
 func GetServiceCapabilities(ctx context.Context, caller soap.Caller, req GetServiceCapabilitiesRequest) (*GetServiceCapabilitiesResponse, error) {
 	resp := new(GetServiceCapabilitiesResponse)
-	err := caller.Call(ctx, "", ActionGetServiceCapabilities, req, resp)
+	err := caller.Call(ctx, OpGetServiceCapabilities, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetReceivers is the SOAP action for GetReceivers.
+// ActionGetReceivers is the SOAP action for GetReceivers, as the WSDL binding writes it.
 const ActionGetReceivers = "http://www.onvif.org/ver10/receiver/wsdl/GetReceivers"
+
+// OpGetReceivers describes GetReceivers. The body element is the WSDL input element.
+var OpGetReceivers = soap.Operation{
+	Service: "http://www.onvif.org/ver10/receiver/wsdl",
+	Name:    "GetReceivers",
+	Action:  ActionGetReceivers,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/receiver/wsdl", Local: "GetReceivers"},
+}
 
 // GetReceivers is a service portType operation.
 func GetReceivers(ctx context.Context, caller soap.Caller, req GetReceiversRequest) (*GetReceiversResponse, error) {
 	resp := new(GetReceiversResponse)
-	err := caller.Call(ctx, "", ActionGetReceivers, req, resp)
+	err := caller.Call(ctx, OpGetReceivers, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetReceiver is the SOAP action for GetReceiver.
+// ActionGetReceiver is the SOAP action for GetReceiver, as the WSDL binding writes it.
 const ActionGetReceiver = "http://www.onvif.org/ver10/receiver/wsdl/GetReceiver"
+
+// OpGetReceiver describes GetReceiver. The body element is the WSDL input element.
+var OpGetReceiver = soap.Operation{
+	Service: "http://www.onvif.org/ver10/receiver/wsdl",
+	Name:    "GetReceiver",
+	Action:  ActionGetReceiver,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/receiver/wsdl", Local: "GetReceiver"},
+}
 
 // GetReceiver is a service portType operation.
 func GetReceiver(ctx context.Context, caller soap.Caller, req GetReceiverRequest) (*GetReceiverResponse, error) {
 	resp := new(GetReceiverResponse)
-	err := caller.Call(ctx, "", ActionGetReceiver, req, resp)
+	err := caller.Call(ctx, OpGetReceiver, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionCreateReceiver is the SOAP action for CreateReceiver.
+// ActionCreateReceiver is the SOAP action for CreateReceiver, as the WSDL binding writes it.
 const ActionCreateReceiver = "http://www.onvif.org/ver10/receiver/wsdl/CreateReceiver"
+
+// OpCreateReceiver describes CreateReceiver. The body element is the WSDL input element.
+var OpCreateReceiver = soap.Operation{
+	Service: "http://www.onvif.org/ver10/receiver/wsdl",
+	Name:    "CreateReceiver",
+	Action:  ActionCreateReceiver,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/receiver/wsdl", Local: "CreateReceiver"},
+}
 
 // CreateReceiver is a service portType operation.
 func CreateReceiver(ctx context.Context, caller soap.Caller, req CreateReceiverRequest) (*CreateReceiverResponse, error) {
 	resp := new(CreateReceiverResponse)
-	err := caller.Call(ctx, "", ActionCreateReceiver, req, resp)
+	err := caller.Call(ctx, OpCreateReceiver, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionDeleteReceiver is the SOAP action for DeleteReceiver.
+// ActionDeleteReceiver is the SOAP action for DeleteReceiver, as the WSDL binding writes it.
 const ActionDeleteReceiver = "http://www.onvif.org/ver10/receiver/wsdl/DeleteReceiver"
+
+// OpDeleteReceiver describes DeleteReceiver. The body element is the WSDL input element.
+var OpDeleteReceiver = soap.Operation{
+	Service: "http://www.onvif.org/ver10/receiver/wsdl",
+	Name:    "DeleteReceiver",
+	Action:  ActionDeleteReceiver,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/receiver/wsdl", Local: "DeleteReceiver"},
+}
 
 // DeleteReceiver is a service portType operation.
 func DeleteReceiver(ctx context.Context, caller soap.Caller, req DeleteReceiverRequest) (*DeleteReceiverResponse, error) {
 	resp := new(DeleteReceiverResponse)
-	err := caller.Call(ctx, "", ActionDeleteReceiver, req, resp)
+	err := caller.Call(ctx, OpDeleteReceiver, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionConfigureReceiver is the SOAP action for ConfigureReceiver.
+// ActionConfigureReceiver is the SOAP action for ConfigureReceiver, as the WSDL binding writes it.
 const ActionConfigureReceiver = "http://www.onvif.org/ver10/receiver/wsdl/ConfigureReceiver"
+
+// OpConfigureReceiver describes ConfigureReceiver. The body element is the WSDL input element.
+var OpConfigureReceiver = soap.Operation{
+	Service: "http://www.onvif.org/ver10/receiver/wsdl",
+	Name:    "ConfigureReceiver",
+	Action:  ActionConfigureReceiver,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/receiver/wsdl", Local: "ConfigureReceiver"},
+}
 
 // ConfigureReceiver is a service portType operation.
 func ConfigureReceiver(ctx context.Context, caller soap.Caller, req ConfigureReceiverRequest) (*ConfigureReceiverResponse, error) {
 	resp := new(ConfigureReceiverResponse)
-	err := caller.Call(ctx, "", ActionConfigureReceiver, req, resp)
+	err := caller.Call(ctx, OpConfigureReceiver, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionSetReceiverMode is the SOAP action for SetReceiverMode.
+// ActionSetReceiverMode is the SOAP action for SetReceiverMode, as the WSDL binding writes it.
 const ActionSetReceiverMode = "http://www.onvif.org/ver10/receiver/wsdl/SetReceiverMode"
+
+// OpSetReceiverMode describes SetReceiverMode. The body element is the WSDL input element.
+var OpSetReceiverMode = soap.Operation{
+	Service: "http://www.onvif.org/ver10/receiver/wsdl",
+	Name:    "SetReceiverMode",
+	Action:  ActionSetReceiverMode,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/receiver/wsdl", Local: "SetReceiverMode"},
+}
 
 // SetReceiverMode is a service portType operation.
 func SetReceiverMode(ctx context.Context, caller soap.Caller, req SetReceiverModeRequest) (*SetReceiverModeResponse, error) {
 	resp := new(SetReceiverModeResponse)
-	err := caller.Call(ctx, "", ActionSetReceiverMode, req, resp)
+	err := caller.Call(ctx, OpSetReceiverMode, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetReceiverState is the SOAP action for GetReceiverState.
+// ActionGetReceiverState is the SOAP action for GetReceiverState, as the WSDL binding writes it.
 const ActionGetReceiverState = "http://www.onvif.org/ver10/receiver/wsdl/GetReceiverState"
+
+// OpGetReceiverState describes GetReceiverState. The body element is the WSDL input element.
+var OpGetReceiverState = soap.Operation{
+	Service: "http://www.onvif.org/ver10/receiver/wsdl",
+	Name:    "GetReceiverState",
+	Action:  ActionGetReceiverState,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/receiver/wsdl", Local: "GetReceiverState"},
+}
 
 // GetReceiverState is a service portType operation.
 func GetReceiverState(ctx context.Context, caller soap.Caller, req GetReceiverStateRequest) (*GetReceiverStateResponse, error) {
 	resp := new(GetReceiverStateResponse)
-	err := caller.Call(ctx, "", ActionGetReceiverState, req, resp)
+	err := caller.Call(ctx, OpGetReceiverState, req, resp)
 	if err != nil {
 		return nil, err
 	}

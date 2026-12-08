@@ -10,43 +10,50 @@ package analytics
 
 import (
 	"context"
+	"encoding/xml"
 	"github.com/deepch/onvif/internal/soap"
 	"github.com/deepch/onvif/schema"
 )
 
 // The schema allows extra elements.
 type Capabilities struct {
-	RuleSupport                        bool              `soap:"RuleSupport,attr,xs:boolean"`
-	AnalyticsModuleSupport             bool              `soap:"AnalyticsModuleSupport,attr,xs:boolean"`
-	CellBasedSceneDescriptionSupported bool              `soap:"CellBasedSceneDescriptionSupported,attr,xs:boolean"`
-	RuleOptionsSupported               bool              `soap:"RuleOptionsSupported,attr,xs:boolean"`
-	AnalyticsModuleOptionsSupported    bool              `soap:"AnalyticsModuleOptionsSupported,attr,xs:boolean"`
-	SupportedMetadata                  bool              `soap:"SupportedMetadata,attr,xs:boolean"`
-	ImageSendingType                   schema.StringList `soap:"ImageSendingType,attr,xs:string"`
+	RuleSupport                        *bool              `soap:"RuleSupport,attr,xs:boolean"`
+	AnalyticsModuleSupport             *bool              `soap:"AnalyticsModuleSupport,attr,xs:boolean"`
+	CellBasedSceneDescriptionSupported *bool              `soap:"CellBasedSceneDescriptionSupported,attr,xs:boolean"`
+	RuleOptionsSupported               *bool              `soap:"RuleOptionsSupported,attr,xs:boolean"`
+	AnalyticsModuleOptionsSupported    *bool              `soap:"AnalyticsModuleOptionsSupported,attr,xs:boolean"`
+	SupportedMetadata                  *bool              `soap:"SupportedMetadata,attr,xs:boolean"`
+	ImageSendingType                   *schema.StringList `soap:"ImageSendingType,attr,xs:string"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The schema allows extra elements.
 type ConfigOptions struct {
-	RuleType        string `soap:"RuleType,attr,xs:QName"`
-	Name            string `soap:"Name,attr,xs:string"`
-	Type            string `soap:"Type,attr,xs:QName"`
-	AnalyticsModule string `soap:"AnalyticsModule,attr,xs:QName"`
-	MinOccurs       int    `soap:"minOccurs,attr,xs:int"`
-	MaxOccurs       int    `soap:"maxOccurs,attr,xs:int"`
+	RuleType        *string `soap:"RuleType,attr,xs:QName"`
+	Name            string  `soap:"Name,attr,xs:string"`
+	Type            *string `soap:"Type,attr,xs:QName"`
+	AnalyticsModule *string `soap:"AnalyticsModule,attr,xs:QName"`
+	MinOccurs       *int    `soap:"minOccurs,attr,xs:int"`
+	MaxOccurs       *int    `soap:"maxOccurs,attr,xs:int"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The schema allows extra elements.
 type MetadataInfo struct {
 	// Local element form: qualified.
-	SampleFrame schema.Frame `soap:"SampleFrame"`
+	SampleFrame schema.Frame `soap:"SampleFrame,ns=tan"`
 	Type        string       `soap:"Type,attr,xs:QName"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 type CreateAnalyticsModulesRequest struct {
 	// Local element form: qualified.
-	ConfigurationToken schema.ReferenceToken `soap:"ConfigurationToken,xs:string"`
+	ConfigurationToken schema.ReferenceToken `soap:"ConfigurationToken,xs:string,ns=tan"`
 	// Local element form: qualified.
-	AnalyticsModule []schema.Config `soap:"AnalyticsModule"`
+	AnalyticsModule []schema.Config `soap:"AnalyticsModule,ns=tan"`
 }
 
 // Response value.
@@ -56,9 +63,9 @@ type CreateAnalyticsModulesResponse struct {
 
 type CreateRulesRequest struct {
 	// Local element form: qualified.
-	ConfigurationToken schema.ReferenceToken `soap:"ConfigurationToken,xs:string"`
+	ConfigurationToken schema.ReferenceToken `soap:"ConfigurationToken,xs:string,ns=tan"`
 	// Local element form: qualified.
-	Rule []schema.Config `soap:"Rule"`
+	Rule []schema.Config `soap:"Rule,ns=tan"`
 }
 
 // Response value.
@@ -68,9 +75,9 @@ type CreateRulesResponse struct {
 
 type DeleteAnalyticsModulesRequest struct {
 	// Local element form: qualified.
-	ConfigurationToken schema.ReferenceToken `soap:"ConfigurationToken,xs:string"`
+	ConfigurationToken schema.ReferenceToken `soap:"ConfigurationToken,xs:string,ns=tan"`
 	// Local element form: qualified.
-	AnalyticsModuleName []string `soap:"AnalyticsModuleName,xs:string"`
+	AnalyticsModuleName []string `soap:"AnalyticsModuleName,xs:string,ns=tan"`
 }
 
 // Response value.
@@ -80,9 +87,9 @@ type DeleteAnalyticsModulesResponse struct {
 
 type DeleteRulesRequest struct {
 	// Local element form: qualified.
-	ConfigurationToken schema.ReferenceToken `soap:"ConfigurationToken,xs:string"`
+	ConfigurationToken schema.ReferenceToken `soap:"ConfigurationToken,xs:string,ns=tan"`
 	// Local element form: qualified.
-	RuleName []string `soap:"RuleName,xs:string"`
+	RuleName []string `soap:"RuleName,xs:string,ns=tan"`
 }
 
 // Response value.
@@ -92,54 +99,54 @@ type DeleteRulesResponse struct {
 
 type GetAnalyticsModuleOptionsRequest struct {
 	// Local element form: qualified. Optional.
-	Type string `soap:"Type,xs:QName"`
+	Type *string `soap:"Type,xs:QName,ns=tan"`
 	// Local element form: qualified.
-	ConfigurationToken schema.ReferenceToken `soap:"ConfigurationToken,xs:string"`
+	ConfigurationToken schema.ReferenceToken `soap:"ConfigurationToken,xs:string,ns=tan"`
 }
 
 // Response value.
 type GetAnalyticsModuleOptionsResponse struct {
 	soap.Issues
 	// Local element form: qualified. Optional.
-	Options []ConfigOptions `soap:"Options"`
+	Options []ConfigOptions `soap:"Options,ns=tan"`
 }
 
 type GetAnalyticsModulesRequest struct {
 	// Local element form: qualified.
-	ConfigurationToken schema.ReferenceToken `soap:"ConfigurationToken,xs:string"`
+	ConfigurationToken schema.ReferenceToken `soap:"ConfigurationToken,xs:string,ns=tan"`
 }
 
 // Response value.
 type GetAnalyticsModulesResponse struct {
 	soap.Issues
 	// Local element form: qualified. Optional.
-	AnalyticsModule []schema.Config `soap:"AnalyticsModule"`
+	AnalyticsModule []schema.Config `soap:"AnalyticsModule,ns=tan"`
 }
 
 type GetRuleOptionsRequest struct {
 	// Local element form: qualified. Optional.
-	RuleType string `soap:"RuleType,xs:QName"`
+	RuleType *string `soap:"RuleType,xs:QName,ns=tan"`
 	// Local element form: qualified.
-	ConfigurationToken schema.ReferenceToken `soap:"ConfigurationToken,xs:string"`
+	ConfigurationToken schema.ReferenceToken `soap:"ConfigurationToken,xs:string,ns=tan"`
 }
 
 // Response value.
 type GetRuleOptionsResponse struct {
 	soap.Issues
 	// Local element form: qualified. Optional.
-	RuleOptions []ConfigOptions `soap:"RuleOptions"`
+	RuleOptions []ConfigOptions `soap:"RuleOptions,ns=tan"`
 }
 
 type GetRulesRequest struct {
 	// Local element form: qualified.
-	ConfigurationToken schema.ReferenceToken `soap:"ConfigurationToken,xs:string"`
+	ConfigurationToken schema.ReferenceToken `soap:"ConfigurationToken,xs:string,ns=tan"`
 }
 
 // Response value.
 type GetRulesResponse struct {
 	soap.Issues
 	// Local element form: qualified. Optional.
-	Rule []schema.Config `soap:"Rule"`
+	Rule []schema.Config `soap:"Rule,ns=tan"`
 }
 
 type GetServiceCapabilitiesRequest struct {
@@ -149,50 +156,50 @@ type GetServiceCapabilitiesRequest struct {
 type GetServiceCapabilitiesResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	Capabilities Capabilities `soap:"Capabilities"`
+	Capabilities Capabilities `soap:"Capabilities,ns=tan"`
 }
 
 type GetSupportedAnalyticsModulesRequest struct {
 	// Local element form: qualified.
-	ConfigurationToken schema.ReferenceToken `soap:"ConfigurationToken,xs:string"`
+	ConfigurationToken schema.ReferenceToken `soap:"ConfigurationToken,xs:string,ns=tan"`
 }
 
 // Response value.
 type GetSupportedAnalyticsModulesResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	SupportedAnalyticsModules schema.SupportedAnalyticsModules `soap:"SupportedAnalyticsModules"`
+	SupportedAnalyticsModules schema.SupportedAnalyticsModules `soap:"SupportedAnalyticsModules,ns=tan"`
 }
 
 type GetSupportedMetadataRequest struct {
 	// Local element form: qualified. Optional.
-	Type string `soap:"Type,xs:QName"`
+	Type *string `soap:"Type,xs:QName,ns=tan"`
 }
 
 // Response value.
 type GetSupportedMetadataResponse struct {
 	soap.Issues
 	// Local element form: qualified. Optional.
-	AnalyticsModule []MetadataInfo `soap:"AnalyticsModule"`
+	AnalyticsModule []MetadataInfo `soap:"AnalyticsModule,ns=tan"`
 }
 
 type GetSupportedRulesRequest struct {
 	// Local element form: qualified.
-	ConfigurationToken schema.ReferenceToken `soap:"ConfigurationToken,xs:string"`
+	ConfigurationToken schema.ReferenceToken `soap:"ConfigurationToken,xs:string,ns=tan"`
 }
 
 // Response value.
 type GetSupportedRulesResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	SupportedRules schema.SupportedRules `soap:"SupportedRules"`
+	SupportedRules schema.SupportedRules `soap:"SupportedRules,ns=tan"`
 }
 
 type ModifyAnalyticsModulesRequest struct {
 	// Local element form: qualified.
-	ConfigurationToken schema.ReferenceToken `soap:"ConfigurationToken,xs:string"`
+	ConfigurationToken schema.ReferenceToken `soap:"ConfigurationToken,xs:string,ns=tan"`
 	// Local element form: qualified.
-	AnalyticsModule []schema.Config `soap:"AnalyticsModule"`
+	AnalyticsModule []schema.Config `soap:"AnalyticsModule,ns=tan"`
 }
 
 // Response value.
@@ -202,9 +209,9 @@ type ModifyAnalyticsModulesResponse struct {
 
 type ModifyRulesRequest struct {
 	// Local element form: qualified.
-	ConfigurationToken schema.ReferenceToken `soap:"ConfigurationToken,xs:string"`
+	ConfigurationToken schema.ReferenceToken `soap:"ConfigurationToken,xs:string,ns=tan"`
 	// Local element form: qualified.
-	Rule []schema.Config `soap:"Rule"`
+	Rule []schema.Config `soap:"Rule,ns=tan"`
 }
 
 // Response value.
@@ -212,182 +219,294 @@ type ModifyRulesResponse struct {
 	soap.Issues
 }
 
-// ActionGetSupportedRules is the SOAP action for GetSupportedRules.
+// ActionGetSupportedRules is the SOAP action for GetSupportedRules, as the WSDL binding writes it.
 const ActionGetSupportedRules = "http://www.onvif.org/ver20/analytics/wsdl/GetSupportedRules"
+
+// OpGetSupportedRules describes GetSupportedRules. The body element is the WSDL input element.
+var OpGetSupportedRules = soap.Operation{
+	Service: "http://www.onvif.org/ver20/analytics/wsdl",
+	Name:    "GetSupportedRules",
+	Action:  ActionGetSupportedRules,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver20/analytics/wsdl", Local: "GetSupportedRules"},
+}
 
 // GetSupportedRules is a service portType operation.
 func GetSupportedRules(ctx context.Context, caller soap.Caller, req GetSupportedRulesRequest) (*GetSupportedRulesResponse, error) {
 	resp := new(GetSupportedRulesResponse)
-	err := caller.Call(ctx, "", ActionGetSupportedRules, req, resp)
+	err := caller.Call(ctx, OpGetSupportedRules, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionCreateRules is the SOAP action for CreateRules.
+// ActionCreateRules is the SOAP action for CreateRules, as the WSDL binding writes it.
 const ActionCreateRules = "http://www.onvif.org/ver20/analytics/wsdl/CreateRules"
+
+// OpCreateRules describes CreateRules. The body element is the WSDL input element.
+var OpCreateRules = soap.Operation{
+	Service: "http://www.onvif.org/ver20/analytics/wsdl",
+	Name:    "CreateRules",
+	Action:  ActionCreateRules,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver20/analytics/wsdl", Local: "CreateRules"},
+}
 
 // CreateRules is a service portType operation.
 func CreateRules(ctx context.Context, caller soap.Caller, req CreateRulesRequest) (*CreateRulesResponse, error) {
 	resp := new(CreateRulesResponse)
-	err := caller.Call(ctx, "", ActionCreateRules, req, resp)
+	err := caller.Call(ctx, OpCreateRules, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionDeleteRules is the SOAP action for DeleteRules.
+// ActionDeleteRules is the SOAP action for DeleteRules, as the WSDL binding writes it.
 const ActionDeleteRules = "http://www.onvif.org/ver20/analytics/wsdl/DeleteRules"
+
+// OpDeleteRules describes DeleteRules. The body element is the WSDL input element.
+var OpDeleteRules = soap.Operation{
+	Service: "http://www.onvif.org/ver20/analytics/wsdl",
+	Name:    "DeleteRules",
+	Action:  ActionDeleteRules,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver20/analytics/wsdl", Local: "DeleteRules"},
+}
 
 // DeleteRules is a service portType operation.
 func DeleteRules(ctx context.Context, caller soap.Caller, req DeleteRulesRequest) (*DeleteRulesResponse, error) {
 	resp := new(DeleteRulesResponse)
-	err := caller.Call(ctx, "", ActionDeleteRules, req, resp)
+	err := caller.Call(ctx, OpDeleteRules, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetRules is the SOAP action for GetRules.
+// ActionGetRules is the SOAP action for GetRules, as the WSDL binding writes it.
 const ActionGetRules = "http://www.onvif.org/ver20/analytics/wsdl/GetRules"
+
+// OpGetRules describes GetRules. The body element is the WSDL input element.
+var OpGetRules = soap.Operation{
+	Service: "http://www.onvif.org/ver20/analytics/wsdl",
+	Name:    "GetRules",
+	Action:  ActionGetRules,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver20/analytics/wsdl", Local: "GetRules"},
+}
 
 // GetRules is a service portType operation.
 func GetRules(ctx context.Context, caller soap.Caller, req GetRulesRequest) (*GetRulesResponse, error) {
 	resp := new(GetRulesResponse)
-	err := caller.Call(ctx, "", ActionGetRules, req, resp)
+	err := caller.Call(ctx, OpGetRules, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetRuleOptions is the SOAP action for GetRuleOptions.
+// ActionGetRuleOptions is the SOAP action for GetRuleOptions, as the WSDL binding writes it.
 const ActionGetRuleOptions = "http://www.onvif.org/ver20/analytics/wsdl/GetRuleOptions"
+
+// OpGetRuleOptions describes GetRuleOptions. The body element is the WSDL input element.
+var OpGetRuleOptions = soap.Operation{
+	Service: "http://www.onvif.org/ver20/analytics/wsdl",
+	Name:    "GetRuleOptions",
+	Action:  ActionGetRuleOptions,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver20/analytics/wsdl", Local: "GetRuleOptions"},
+}
 
 // GetRuleOptions is a service portType operation.
 func GetRuleOptions(ctx context.Context, caller soap.Caller, req GetRuleOptionsRequest) (*GetRuleOptionsResponse, error) {
 	resp := new(GetRuleOptionsResponse)
-	err := caller.Call(ctx, "", ActionGetRuleOptions, req, resp)
+	err := caller.Call(ctx, OpGetRuleOptions, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionModifyRules is the SOAP action for ModifyRules.
+// ActionModifyRules is the SOAP action for ModifyRules, as the WSDL binding writes it.
 const ActionModifyRules = "http://www.onvif.org/ver20/analytics/wsdl/ModifyRules"
+
+// OpModifyRules describes ModifyRules. The body element is the WSDL input element.
+var OpModifyRules = soap.Operation{
+	Service: "http://www.onvif.org/ver20/analytics/wsdl",
+	Name:    "ModifyRules",
+	Action:  ActionModifyRules,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver20/analytics/wsdl", Local: "ModifyRules"},
+}
 
 // ModifyRules is a service portType operation.
 func ModifyRules(ctx context.Context, caller soap.Caller, req ModifyRulesRequest) (*ModifyRulesResponse, error) {
 	resp := new(ModifyRulesResponse)
-	err := caller.Call(ctx, "", ActionModifyRules, req, resp)
+	err := caller.Call(ctx, OpModifyRules, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetServiceCapabilities is the SOAP action for GetServiceCapabilities.
+// ActionGetServiceCapabilities is the SOAP action for GetServiceCapabilities, as the WSDL binding writes it.
 const ActionGetServiceCapabilities = "http://www.onvif.org/ver20/analytics/wsdl/GetServiceCapabilities"
+
+// OpGetServiceCapabilities describes GetServiceCapabilities. The body element is the WSDL input element.
+var OpGetServiceCapabilities = soap.Operation{
+	Service: "http://www.onvif.org/ver20/analytics/wsdl",
+	Name:    "GetServiceCapabilities",
+	Action:  ActionGetServiceCapabilities,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver20/analytics/wsdl", Local: "GetServiceCapabilities"},
+}
 
 // GetServiceCapabilities is a service portType operation.
 func GetServiceCapabilities(ctx context.Context, caller soap.Caller, req GetServiceCapabilitiesRequest) (*GetServiceCapabilitiesResponse, error) {
 	resp := new(GetServiceCapabilitiesResponse)
-	err := caller.Call(ctx, "", ActionGetServiceCapabilities, req, resp)
+	err := caller.Call(ctx, OpGetServiceCapabilities, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetSupportedAnalyticsModules is the SOAP action for GetSupportedAnalyticsModules.
+// ActionGetSupportedAnalyticsModules is the SOAP action for GetSupportedAnalyticsModules, as the WSDL binding writes it.
 const ActionGetSupportedAnalyticsModules = "http://www.onvif.org/ver20/analytics/wsdl/GetSupportedAnalyticsModules"
+
+// OpGetSupportedAnalyticsModules describes GetSupportedAnalyticsModules. The body element is the WSDL input element.
+var OpGetSupportedAnalyticsModules = soap.Operation{
+	Service: "http://www.onvif.org/ver20/analytics/wsdl",
+	Name:    "GetSupportedAnalyticsModules",
+	Action:  ActionGetSupportedAnalyticsModules,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver20/analytics/wsdl", Local: "GetSupportedAnalyticsModules"},
+}
 
 // GetSupportedAnalyticsModules is a service portType operation.
 func GetSupportedAnalyticsModules(ctx context.Context, caller soap.Caller, req GetSupportedAnalyticsModulesRequest) (*GetSupportedAnalyticsModulesResponse, error) {
 	resp := new(GetSupportedAnalyticsModulesResponse)
-	err := caller.Call(ctx, "", ActionGetSupportedAnalyticsModules, req, resp)
+	err := caller.Call(ctx, OpGetSupportedAnalyticsModules, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetAnalyticsModuleOptions is the SOAP action for GetAnalyticsModuleOptions.
+// ActionGetAnalyticsModuleOptions is the SOAP action for GetAnalyticsModuleOptions, as the WSDL binding writes it.
 const ActionGetAnalyticsModuleOptions = "http://www.onvif.org/ver20/analytics/wsdl/GetAnalyticsModuleOptions"
+
+// OpGetAnalyticsModuleOptions describes GetAnalyticsModuleOptions. The body element is the WSDL input element.
+var OpGetAnalyticsModuleOptions = soap.Operation{
+	Service: "http://www.onvif.org/ver20/analytics/wsdl",
+	Name:    "GetAnalyticsModuleOptions",
+	Action:  ActionGetAnalyticsModuleOptions,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver20/analytics/wsdl", Local: "GetAnalyticsModuleOptions"},
+}
 
 // GetAnalyticsModuleOptions is a service portType operation.
 func GetAnalyticsModuleOptions(ctx context.Context, caller soap.Caller, req GetAnalyticsModuleOptionsRequest) (*GetAnalyticsModuleOptionsResponse, error) {
 	resp := new(GetAnalyticsModuleOptionsResponse)
-	err := caller.Call(ctx, "", ActionGetAnalyticsModuleOptions, req, resp)
+	err := caller.Call(ctx, OpGetAnalyticsModuleOptions, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionCreateAnalyticsModules is the SOAP action for CreateAnalyticsModules.
+// ActionCreateAnalyticsModules is the SOAP action for CreateAnalyticsModules, as the WSDL binding writes it.
 const ActionCreateAnalyticsModules = "http://www.onvif.org/ver20/analytics/wsdl/CreateAnalyticsModules"
+
+// OpCreateAnalyticsModules describes CreateAnalyticsModules. The body element is the WSDL input element.
+var OpCreateAnalyticsModules = soap.Operation{
+	Service: "http://www.onvif.org/ver20/analytics/wsdl",
+	Name:    "CreateAnalyticsModules",
+	Action:  ActionCreateAnalyticsModules,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver20/analytics/wsdl", Local: "CreateAnalyticsModules"},
+}
 
 // CreateAnalyticsModules is a service portType operation.
 func CreateAnalyticsModules(ctx context.Context, caller soap.Caller, req CreateAnalyticsModulesRequest) (*CreateAnalyticsModulesResponse, error) {
 	resp := new(CreateAnalyticsModulesResponse)
-	err := caller.Call(ctx, "", ActionCreateAnalyticsModules, req, resp)
+	err := caller.Call(ctx, OpCreateAnalyticsModules, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionDeleteAnalyticsModules is the SOAP action for DeleteAnalyticsModules.
+// ActionDeleteAnalyticsModules is the SOAP action for DeleteAnalyticsModules, as the WSDL binding writes it.
 const ActionDeleteAnalyticsModules = "http://www.onvif.org/ver20/analytics/wsdl/DeleteAnalyticsModules"
+
+// OpDeleteAnalyticsModules describes DeleteAnalyticsModules. The body element is the WSDL input element.
+var OpDeleteAnalyticsModules = soap.Operation{
+	Service: "http://www.onvif.org/ver20/analytics/wsdl",
+	Name:    "DeleteAnalyticsModules",
+	Action:  ActionDeleteAnalyticsModules,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver20/analytics/wsdl", Local: "DeleteAnalyticsModules"},
+}
 
 // DeleteAnalyticsModules is a service portType operation.
 func DeleteAnalyticsModules(ctx context.Context, caller soap.Caller, req DeleteAnalyticsModulesRequest) (*DeleteAnalyticsModulesResponse, error) {
 	resp := new(DeleteAnalyticsModulesResponse)
-	err := caller.Call(ctx, "", ActionDeleteAnalyticsModules, req, resp)
+	err := caller.Call(ctx, OpDeleteAnalyticsModules, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetAnalyticsModules is the SOAP action for GetAnalyticsModules.
+// ActionGetAnalyticsModules is the SOAP action for GetAnalyticsModules, as the WSDL binding writes it.
 const ActionGetAnalyticsModules = "http://www.onvif.org/ver20/analytics/wsdl/GetAnalyticsModules"
+
+// OpGetAnalyticsModules describes GetAnalyticsModules. The body element is the WSDL input element.
+var OpGetAnalyticsModules = soap.Operation{
+	Service: "http://www.onvif.org/ver20/analytics/wsdl",
+	Name:    "GetAnalyticsModules",
+	Action:  ActionGetAnalyticsModules,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver20/analytics/wsdl", Local: "GetAnalyticsModules"},
+}
 
 // GetAnalyticsModules is a service portType operation.
 func GetAnalyticsModules(ctx context.Context, caller soap.Caller, req GetAnalyticsModulesRequest) (*GetAnalyticsModulesResponse, error) {
 	resp := new(GetAnalyticsModulesResponse)
-	err := caller.Call(ctx, "", ActionGetAnalyticsModules, req, resp)
+	err := caller.Call(ctx, OpGetAnalyticsModules, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionModifyAnalyticsModules is the SOAP action for ModifyAnalyticsModules.
+// ActionModifyAnalyticsModules is the SOAP action for ModifyAnalyticsModules, as the WSDL binding writes it.
 const ActionModifyAnalyticsModules = "http://www.onvif.org/ver20/analytics/wsdl/ModifyAnalyticsModules"
+
+// OpModifyAnalyticsModules describes ModifyAnalyticsModules. The body element is the WSDL input element.
+var OpModifyAnalyticsModules = soap.Operation{
+	Service: "http://www.onvif.org/ver20/analytics/wsdl",
+	Name:    "ModifyAnalyticsModules",
+	Action:  ActionModifyAnalyticsModules,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver20/analytics/wsdl", Local: "ModifyAnalyticsModules"},
+}
 
 // ModifyAnalyticsModules is a service portType operation.
 func ModifyAnalyticsModules(ctx context.Context, caller soap.Caller, req ModifyAnalyticsModulesRequest) (*ModifyAnalyticsModulesResponse, error) {
 	resp := new(ModifyAnalyticsModulesResponse)
-	err := caller.Call(ctx, "", ActionModifyAnalyticsModules, req, resp)
+	err := caller.Call(ctx, OpModifyAnalyticsModules, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetSupportedMetadata is the SOAP action for GetSupportedMetadata.
+// ActionGetSupportedMetadata is the SOAP action for GetSupportedMetadata, as the WSDL binding writes it.
 const ActionGetSupportedMetadata = "http://www.onvif.org/ver20/analytics/wsdl/GetSupportedMetadata"
+
+// OpGetSupportedMetadata describes GetSupportedMetadata. The body element is the WSDL input element.
+var OpGetSupportedMetadata = soap.Operation{
+	Service: "http://www.onvif.org/ver20/analytics/wsdl",
+	Name:    "GetSupportedMetadata",
+	Action:  ActionGetSupportedMetadata,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver20/analytics/wsdl", Local: "GetSupportedMetadata"},
+}
 
 // GetSupportedMetadata is a service portType operation.
 func GetSupportedMetadata(ctx context.Context, caller soap.Caller, req GetSupportedMetadataRequest) (*GetSupportedMetadataResponse, error) {
 	resp := new(GetSupportedMetadataResponse)
-	err := caller.Call(ctx, "", ActionGetSupportedMetadata, req, resp)
+	err := caller.Call(ctx, OpGetSupportedMetadata, req, resp)
 	if err != nil {
 		return nil, err
 	}

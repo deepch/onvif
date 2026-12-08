@@ -10,21 +10,24 @@ package imaging
 
 import (
 	"context"
+	"encoding/xml"
 	"github.com/deepch/onvif/internal/soap"
 	"github.com/deepch/onvif/schema"
 )
 
 // The schema allows extra elements.
 type Capabilities struct {
-	ImageStabilization bool `soap:"ImageStabilization,attr,xs:boolean"`
-	Presets            bool `soap:"Presets,attr,xs:boolean"`
-	AdaptablePreset    bool `soap:"AdaptablePreset,attr,xs:boolean"`
+	ImageStabilization *bool `soap:"ImageStabilization,attr,xs:boolean"`
+	Presets            *bool `soap:"Presets,attr,xs:boolean"`
+	AdaptablePreset    *bool `soap:"AdaptablePreset,attr,xs:boolean"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // Type describing the Imaging Preset settings. The schema allows extra elements.
 type ImagingPreset struct {
 	// Local element form: qualified.
-	Name  schema.Name           `soap:"Name,xs:string"`
+	Name  schema.Name           `soap:"Name,xs:string,ns=timg"`
 	Token schema.ReferenceToken `soap:"token,attr,xs:string"`
 	Type  string                `soap:"type,attr,xs:string"`
 }
@@ -34,62 +37,62 @@ type ImagingPresetType string
 
 type GetCurrentPresetRequest struct {
 	// Local element form: qualified.
-	VideoSourceToken schema.ReferenceToken `soap:"VideoSourceToken,xs:string"`
+	VideoSourceToken schema.ReferenceToken `soap:"VideoSourceToken,xs:string,ns=timg"`
 }
 
 // Response value.
 type GetCurrentPresetResponse struct {
 	soap.Issues
 	// Local element form: qualified. Optional.
-	Preset ImagingPreset `soap:"Preset"`
+	Preset *ImagingPreset `soap:"Preset,ns=timg"`
 }
 
 type GetImagingSettingsRequest struct {
 	// Local element form: qualified.
-	VideoSourceToken schema.ReferenceToken `soap:"VideoSourceToken,xs:string"`
+	VideoSourceToken schema.ReferenceToken `soap:"VideoSourceToken,xs:string,ns=timg"`
 }
 
 // Response value.
 type GetImagingSettingsResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	ImagingSettings schema.ImagingSettings20 `soap:"ImagingSettings"`
+	ImagingSettings schema.ImagingSettings20 `soap:"ImagingSettings,ns=timg"`
 }
 
 type GetMoveOptionsRequest struct {
 	// Local element form: qualified.
-	VideoSourceToken schema.ReferenceToken `soap:"VideoSourceToken,xs:string"`
+	VideoSourceToken schema.ReferenceToken `soap:"VideoSourceToken,xs:string,ns=timg"`
 }
 
 // Response value.
 type GetMoveOptionsResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	MoveOptions schema.MoveOptions20 `soap:"MoveOptions"`
+	MoveOptions schema.MoveOptions20 `soap:"MoveOptions,ns=timg"`
 }
 
 type GetOptionsRequest struct {
 	// Local element form: qualified.
-	VideoSourceToken schema.ReferenceToken `soap:"VideoSourceToken,xs:string"`
+	VideoSourceToken schema.ReferenceToken `soap:"VideoSourceToken,xs:string,ns=timg"`
 }
 
 // Response value.
 type GetOptionsResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	ImagingOptions schema.ImagingOptions20 `soap:"ImagingOptions"`
+	ImagingOptions schema.ImagingOptions20 `soap:"ImagingOptions,ns=timg"`
 }
 
 type GetPresetsRequest struct {
 	// Local element form: qualified.
-	VideoSourceToken schema.ReferenceToken `soap:"VideoSourceToken,xs:string"`
+	VideoSourceToken schema.ReferenceToken `soap:"VideoSourceToken,xs:string,ns=timg"`
 }
 
 // Response value.
 type GetPresetsResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	Preset []ImagingPreset `soap:"Preset"`
+	Preset []ImagingPreset `soap:"Preset,ns=timg"`
 }
 
 type GetServiceCapabilitiesRequest struct {
@@ -99,26 +102,26 @@ type GetServiceCapabilitiesRequest struct {
 type GetServiceCapabilitiesResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	Capabilities Capabilities `soap:"Capabilities"`
+	Capabilities Capabilities `soap:"Capabilities,ns=timg"`
 }
 
 type GetStatusRequest struct {
 	// Local element form: qualified.
-	VideoSourceToken schema.ReferenceToken `soap:"VideoSourceToken,xs:string"`
+	VideoSourceToken schema.ReferenceToken `soap:"VideoSourceToken,xs:string,ns=timg"`
 }
 
 // Response value.
 type GetStatusResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	Status schema.ImagingStatus20 `soap:"Status"`
+	Status schema.ImagingStatus20 `soap:"Status,ns=timg"`
 }
 
 type MoveRequest struct {
 	// Local element form: qualified.
-	VideoSourceToken schema.ReferenceToken `soap:"VideoSourceToken,xs:string"`
+	VideoSourceToken schema.ReferenceToken `soap:"VideoSourceToken,xs:string,ns=timg"`
 	// Local element form: qualified.
-	Focus schema.FocusMove `soap:"Focus"`
+	Focus schema.FocusMove `soap:"Focus,ns=timg"`
 }
 
 // Response value.
@@ -128,9 +131,9 @@ type MoveResponse struct {
 
 type SetCurrentPresetRequest struct {
 	// Local element form: qualified.
-	VideoSourceToken schema.ReferenceToken `soap:"VideoSourceToken,xs:string"`
+	VideoSourceToken schema.ReferenceToken `soap:"VideoSourceToken,xs:string,ns=timg"`
 	// Local element form: qualified.
-	PresetToken schema.ReferenceToken `soap:"PresetToken,xs:string"`
+	PresetToken schema.ReferenceToken `soap:"PresetToken,xs:string,ns=timg"`
 }
 
 // Response value.
@@ -140,11 +143,11 @@ type SetCurrentPresetResponse struct {
 
 type SetImagingSettingsRequest struct {
 	// Local element form: qualified.
-	VideoSourceToken schema.ReferenceToken `soap:"VideoSourceToken,xs:string"`
+	VideoSourceToken schema.ReferenceToken `soap:"VideoSourceToken,xs:string,ns=timg"`
 	// Local element form: qualified.
-	ImagingSettings schema.ImagingSettings20 `soap:"ImagingSettings"`
+	ImagingSettings schema.ImagingSettings20 `soap:"ImagingSettings,ns=timg"`
 	// Local element form: qualified. Optional.
-	ForcePersistence bool `soap:"ForcePersistence,xs:boolean"`
+	ForcePersistence *bool `soap:"ForcePersistence,xs:boolean,ns=timg"`
 }
 
 // Response value.
@@ -154,7 +157,7 @@ type SetImagingSettingsResponse struct {
 
 type StopRequest struct {
 	// Local element form: qualified.
-	VideoSourceToken schema.ReferenceToken `soap:"VideoSourceToken,xs:string"`
+	VideoSourceToken schema.ReferenceToken `soap:"VideoSourceToken,xs:string,ns=timg"`
 }
 
 // Response value.
@@ -162,143 +165,231 @@ type StopResponse struct {
 	soap.Issues
 }
 
-// ActionGetServiceCapabilities is the SOAP action for GetServiceCapabilities.
+// ActionGetServiceCapabilities is the SOAP action for GetServiceCapabilities, as the WSDL binding writes it.
 const ActionGetServiceCapabilities = "http://www.onvif.org/ver20/imaging/wsdl/GetServiceCapabilities"
+
+// OpGetServiceCapabilities describes GetServiceCapabilities. The body element is the WSDL input element.
+var OpGetServiceCapabilities = soap.Operation{
+	Service: "http://www.onvif.org/ver20/imaging/wsdl",
+	Name:    "GetServiceCapabilities",
+	Action:  ActionGetServiceCapabilities,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver20/imaging/wsdl", Local: "GetServiceCapabilities"},
+}
 
 // GetServiceCapabilities is a service portType operation.
 func GetServiceCapabilities(ctx context.Context, caller soap.Caller, req GetServiceCapabilitiesRequest) (*GetServiceCapabilitiesResponse, error) {
 	resp := new(GetServiceCapabilitiesResponse)
-	err := caller.Call(ctx, "", ActionGetServiceCapabilities, req, resp)
+	err := caller.Call(ctx, OpGetServiceCapabilities, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetImagingSettings is the SOAP action for GetImagingSettings.
+// ActionGetImagingSettings is the SOAP action for GetImagingSettings, as the WSDL binding writes it.
 const ActionGetImagingSettings = "http://www.onvif.org/ver20/imaging/wsdl/GetImagingSettings"
+
+// OpGetImagingSettings describes GetImagingSettings. The body element is the WSDL input element.
+var OpGetImagingSettings = soap.Operation{
+	Service: "http://www.onvif.org/ver20/imaging/wsdl",
+	Name:    "GetImagingSettings",
+	Action:  ActionGetImagingSettings,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver20/imaging/wsdl", Local: "GetImagingSettings"},
+}
 
 // GetImagingSettings is a service portType operation.
 func GetImagingSettings(ctx context.Context, caller soap.Caller, req GetImagingSettingsRequest) (*GetImagingSettingsResponse, error) {
 	resp := new(GetImagingSettingsResponse)
-	err := caller.Call(ctx, "", ActionGetImagingSettings, req, resp)
+	err := caller.Call(ctx, OpGetImagingSettings, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionSetImagingSettings is the SOAP action for SetImagingSettings.
+// ActionSetImagingSettings is the SOAP action for SetImagingSettings, as the WSDL binding writes it.
 const ActionSetImagingSettings = "http://www.onvif.org/ver20/imaging/wsdl/SetImagingSettings"
+
+// OpSetImagingSettings describes SetImagingSettings. The body element is the WSDL input element.
+var OpSetImagingSettings = soap.Operation{
+	Service: "http://www.onvif.org/ver20/imaging/wsdl",
+	Name:    "SetImagingSettings",
+	Action:  ActionSetImagingSettings,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver20/imaging/wsdl", Local: "SetImagingSettings"},
+}
 
 // SetImagingSettings is a service portType operation.
 func SetImagingSettings(ctx context.Context, caller soap.Caller, req SetImagingSettingsRequest) (*SetImagingSettingsResponse, error) {
 	resp := new(SetImagingSettingsResponse)
-	err := caller.Call(ctx, "", ActionSetImagingSettings, req, resp)
+	err := caller.Call(ctx, OpSetImagingSettings, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetOptions is the SOAP action for GetOptions.
+// ActionGetOptions is the SOAP action for GetOptions, as the WSDL binding writes it.
 const ActionGetOptions = "http://www.onvif.org/ver20/imaging/wsdl/GetOptions"
+
+// OpGetOptions describes GetOptions. The body element is the WSDL input element.
+var OpGetOptions = soap.Operation{
+	Service: "http://www.onvif.org/ver20/imaging/wsdl",
+	Name:    "GetOptions",
+	Action:  ActionGetOptions,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver20/imaging/wsdl", Local: "GetOptions"},
+}
 
 // GetOptions is a service portType operation.
 func GetOptions(ctx context.Context, caller soap.Caller, req GetOptionsRequest) (*GetOptionsResponse, error) {
 	resp := new(GetOptionsResponse)
-	err := caller.Call(ctx, "", ActionGetOptions, req, resp)
+	err := caller.Call(ctx, OpGetOptions, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionMove is the SOAP action for Move.
+// ActionMove is the SOAP action for Move, as the WSDL binding writes it.
 const ActionMove = "http://www.onvif.org/ver20/imaging/wsdl/Move"
+
+// OpMove describes Move. The body element is the WSDL input element.
+var OpMove = soap.Operation{
+	Service: "http://www.onvif.org/ver20/imaging/wsdl",
+	Name:    "Move",
+	Action:  ActionMove,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver20/imaging/wsdl", Local: "Move"},
+}
 
 // Move is a service portType operation.
 func Move(ctx context.Context, caller soap.Caller, req MoveRequest) (*MoveResponse, error) {
 	resp := new(MoveResponse)
-	err := caller.Call(ctx, "", ActionMove, req, resp)
+	err := caller.Call(ctx, OpMove, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetMoveOptions is the SOAP action for GetMoveOptions.
+// ActionGetMoveOptions is the SOAP action for GetMoveOptions, as the WSDL binding writes it.
 const ActionGetMoveOptions = "http://www.onvif.org/ver20/imaging/wsdl/GetMoveOptions"
+
+// OpGetMoveOptions describes GetMoveOptions. The body element is the WSDL input element.
+var OpGetMoveOptions = soap.Operation{
+	Service: "http://www.onvif.org/ver20/imaging/wsdl",
+	Name:    "GetMoveOptions",
+	Action:  ActionGetMoveOptions,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver20/imaging/wsdl", Local: "GetMoveOptions"},
+}
 
 // GetMoveOptions is a service portType operation.
 func GetMoveOptions(ctx context.Context, caller soap.Caller, req GetMoveOptionsRequest) (*GetMoveOptionsResponse, error) {
 	resp := new(GetMoveOptionsResponse)
-	err := caller.Call(ctx, "", ActionGetMoveOptions, req, resp)
+	err := caller.Call(ctx, OpGetMoveOptions, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionStop is the SOAP action for Stop.
+// ActionStop is the SOAP action for Stop, as the WSDL binding writes it.
 const ActionStop = "http://www.onvif.org/ver20/imaging/wsdl/FocusStop"
+
+// OpStop describes Stop. The body element is the WSDL input element.
+var OpStop = soap.Operation{
+	Service: "http://www.onvif.org/ver20/imaging/wsdl",
+	Name:    "Stop",
+	Action:  ActionStop,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver20/imaging/wsdl", Local: "Stop"},
+}
 
 // Stop is a service portType operation.
 func Stop(ctx context.Context, caller soap.Caller, req StopRequest) (*StopResponse, error) {
 	resp := new(StopResponse)
-	err := caller.Call(ctx, "", ActionStop, req, resp)
+	err := caller.Call(ctx, OpStop, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetStatus is the SOAP action for GetStatus.
+// ActionGetStatus is the SOAP action for GetStatus, as the WSDL binding writes it.
 const ActionGetStatus = "http://www.onvif.org/ver20/imaging/wsdl/GetStatus"
+
+// OpGetStatus describes GetStatus. The body element is the WSDL input element.
+var OpGetStatus = soap.Operation{
+	Service: "http://www.onvif.org/ver20/imaging/wsdl",
+	Name:    "GetStatus",
+	Action:  ActionGetStatus,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver20/imaging/wsdl", Local: "GetStatus"},
+}
 
 // GetStatus is a service portType operation.
 func GetStatus(ctx context.Context, caller soap.Caller, req GetStatusRequest) (*GetStatusResponse, error) {
 	resp := new(GetStatusResponse)
-	err := caller.Call(ctx, "", ActionGetStatus, req, resp)
+	err := caller.Call(ctx, OpGetStatus, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetPresets is the SOAP action for GetPresets.
+// ActionGetPresets is the SOAP action for GetPresets, as the WSDL binding writes it.
 const ActionGetPresets = "http://www.onvif.org/ver20/imaging/wsdl/GetPresets"
+
+// OpGetPresets describes GetPresets. The body element is the WSDL input element.
+var OpGetPresets = soap.Operation{
+	Service: "http://www.onvif.org/ver20/imaging/wsdl",
+	Name:    "GetPresets",
+	Action:  ActionGetPresets,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver20/imaging/wsdl", Local: "GetPresets"},
+}
 
 // GetPresets is a service portType operation.
 func GetPresets(ctx context.Context, caller soap.Caller, req GetPresetsRequest) (*GetPresetsResponse, error) {
 	resp := new(GetPresetsResponse)
-	err := caller.Call(ctx, "", ActionGetPresets, req, resp)
+	err := caller.Call(ctx, OpGetPresets, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetCurrentPreset is the SOAP action for GetCurrentPreset.
+// ActionGetCurrentPreset is the SOAP action for GetCurrentPreset, as the WSDL binding writes it.
 const ActionGetCurrentPreset = "http://www.onvif.org/ver20/imaging/wsdl/GetCurrentPreset"
+
+// OpGetCurrentPreset describes GetCurrentPreset. The body element is the WSDL input element.
+var OpGetCurrentPreset = soap.Operation{
+	Service: "http://www.onvif.org/ver20/imaging/wsdl",
+	Name:    "GetCurrentPreset",
+	Action:  ActionGetCurrentPreset,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver20/imaging/wsdl", Local: "GetCurrentPreset"},
+}
 
 // GetCurrentPreset is a service portType operation.
 func GetCurrentPreset(ctx context.Context, caller soap.Caller, req GetCurrentPresetRequest) (*GetCurrentPresetResponse, error) {
 	resp := new(GetCurrentPresetResponse)
-	err := caller.Call(ctx, "", ActionGetCurrentPreset, req, resp)
+	err := caller.Call(ctx, OpGetCurrentPreset, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionSetCurrentPreset is the SOAP action for SetCurrentPreset.
+// ActionSetCurrentPreset is the SOAP action for SetCurrentPreset, as the WSDL binding writes it.
 const ActionSetCurrentPreset = "http://www.onvif.org/ver20/imaging/wsdl/SetCurrentPreset"
+
+// OpSetCurrentPreset describes SetCurrentPreset. The body element is the WSDL input element.
+var OpSetCurrentPreset = soap.Operation{
+	Service: "http://www.onvif.org/ver20/imaging/wsdl",
+	Name:    "SetCurrentPreset",
+	Action:  ActionSetCurrentPreset,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver20/imaging/wsdl", Local: "SetCurrentPreset"},
+}
 
 // SetCurrentPreset is a service portType operation.
 func SetCurrentPreset(ctx context.Context, caller soap.Caller, req SetCurrentPresetRequest) (*SetCurrentPresetResponse, error) {
 	resp := new(SetCurrentPresetResponse)
-	err := caller.Call(ctx, "", ActionSetCurrentPreset, req, resp)
+	err := caller.Call(ctx, OpSetCurrentPreset, req, resp)
 	if err != nil {
 		return nil, err
 	}

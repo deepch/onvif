@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"crypto/md5"
 	"encoding/xml"
 	"fmt"
 	"io"
@@ -24,10 +25,10 @@ type fakeCam struct {
 	faults   map[string]string
 	calls    map[string]int
 	bodies   map[string][]string
-	// textOnly answers 401 to any call after the clock read that does
-	// not carry a WS-Security PasswordText, so the ladder sends the
-	// password in clear on the wire.
-	textOnly bool
+	// loginOnly answers 401 to any call after the clock read that does
+	// not carry a WS-Security UsernameToken, so every later call goes
+	// through the session's authentication ladder.
+	loginOnly bool
 	// password is what GetUsers returns as a user password.
 	password string
 	created  int
@@ -45,7 +46,7 @@ type fakeCam struct {
 	hold chan struct{}
 	held int
 	// snapshot is what GET /snapshot.jpg answers: "jpeg" or "html".
-	// It asks for HTTP Basic with the test password first.
+	// It asks for HTTP Digest with the test password first.
 	snapshot string
 }
 
@@ -165,9 +166,8 @@ func (c *fakeCam) serveSnapshot(w http.ResponseWriter, r *http.Request) {
 	c.calls["SnapshotGET"]++
 	mode := c.snapshot
 	c.mu.Unlock()
-	user, pass, ok := r.BasicAuth()
-	if !ok || user != "admin" || pass != testPassword {
-		w.Header().Set("WWW-Authenticate", `Basic realm="cam"`)
+	if !snapshotDigestOK(r) {
+		w.Header().Set("WWW-Authenticate", `Digest realm="cam", qop="auth", nonce="n1", algorithm=MD5`)
 		w.WriteHeader(http.StatusUnauthorized)
 		return
 	}
@@ -178,6 +178,27 @@ func (c *fakeCam) serveSnapshot(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("Content-Type", "image/jpeg")
 	_, _ = w.Write(fakeJPEG)
+}
+
+// snapshotDigestOK checks an HTTP Digest MD5 qop=auth answer for user
+// admin and the test password.
+func snapshotDigestOK(r *http.Request) bool {
+	header, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Digest ")
+	if !ok {
+		return false
+	}
+	p := map[string]string{}
+	for _, part := range strings.Split(header, ",") {
+		k, v, _ := strings.Cut(strings.TrimSpace(part), "=")
+		p[strings.ToLower(k)] = strings.Trim(v, `"`)
+	}
+	if p["username"] != "admin" || p["realm"] != "cam" || p["nonce"] != "n1" {
+		return false
+	}
+	h := func(s string) string { return fmt.Sprintf("%x", md5.Sum([]byte(s))) }
+	ha1 := h("admin:cam:" + testPassword)
+	ha2 := h(r.Method + ":" + p["uri"])
+	return p["response"] == h(ha1+":n1:"+p["nc"]+":"+p["cnonce"]+":auth:"+ha2)
 }
 
 func (c *fakeCam) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -197,7 +218,7 @@ func (c *fakeCam) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	c.bodies[op] = append(c.bodies[op], string(body))
 	c.paths[op] = append(c.paths[op], r.URL.Path)
 	reason, faulted := c.faults[op]
-	textOnly := c.textOnly
+	loginOnly := c.loginOnly
 	hold := c.hold
 	if op == "PullMessages" && hold != nil {
 		c.held++
@@ -211,7 +232,7 @@ func (c *fakeCam) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	if textOnly && op != "GetSystemDateAndTime" && !bytes.Contains(body, []byte("#PasswordText")) {
+	if loginOnly && op != "GetSystemDateAndTime" && !bytes.Contains(body, []byte("UsernameToken")) {
 		w.WriteHeader(http.StatusUnauthorized)
 		return
 	}

@@ -2,7 +2,6 @@ package onvif
 
 import (
 	"context"
-	"encoding/base64"
 	"errors"
 	"fmt"
 	"io"
@@ -92,7 +91,7 @@ func TestConnectBindsAdvertisedServices(t *testing.T) {
 			t.Fatalf("call %d = %+v", i, hits[i])
 		}
 	}
-	if !strings.Contains(hits[1].body, "<u:IncludeCapability>true</u:IncludeCapability>") {
+	if !strings.Contains(hits[1].body, "<tds:IncludeCapability>true</tds:IncludeCapability>") {
 		t.Fatalf("GetServices body = %s", hits[1].body)
 	}
 	if strings.Contains(hits[1].body, "Header") || hits[1].authorization != "" {
@@ -101,33 +100,33 @@ func TestConnectBindsAdvertisedServices(t *testing.T) {
 
 	deviceNS := "http://www.onvif.org/ver10/device/wsdl"
 	mediaNS := "http://www.onvif.org/ver10/media/wsdl"
-	if s.addrs[deviceNS] != srv.URL+"/advertised" {
-		t.Fatalf("device URL = %q", s.addrs[deviceNS])
+	if addrOf(s, deviceNS) != srv.URL+"/advertised" {
+		t.Fatalf("device URL = %q", addrOf(s, deviceNS))
 	}
-	if s.addrs[mediaNS] != srv.URL+"/onvif/media" {
-		t.Fatalf("media URL = %q", s.addrs[mediaNS])
+	if addrOf(s, mediaNS) != srv.URL+"/onvif/media" {
+		t.Fatalf("media URL = %q", addrOf(s, mediaNS))
 	}
-	if _, ok := s.addrs["http://www.onvif.org/ver20/media/wsdl"]; ok {
+	if _, ok := s.XAddr("http://www.onvif.org/ver20/media/wsdl"); ok {
 		t.Fatal("bound a bad media2 XAddr")
 	}
-	if _, ok := s.addrs["http://www.onvif.org/ver20/ptz/wsdl"]; ok {
+	if _, ok := s.XAddr("http://www.onvif.org/ver20/ptz/wsdl"); ok {
 		t.Fatal("bound a relative XAddr")
 	}
-	if _, ok := s.addrs["http://www.onvif.org/ver10/events/wsdl"]; ok {
+	if _, ok := s.XAddr("http://www.onvif.org/ver10/events/wsdl"); ok {
 		t.Fatal("bound an empty XAddr")
 	}
-	if s.addrs["http://www.onvif.org/ver20/analytics/wsdl"] != "http://192.0.2.1/onvif/analytics" {
-		t.Fatalf("analytics URL = %q", s.addrs["http://www.onvif.org/ver20/analytics/wsdl"])
+	if addrOf(s, "http://www.onvif.org/ver20/analytics/wsdl") != "http://192.0.2.1/onvif/analytics" {
+		t.Fatalf("analytics URL = %q", addrOf(s, "http://www.onvif.org/ver20/analytics/wsdl"))
 	}
 
 	var box struct{ soap.Issues }
-	if err := s.transport.Call(ctx, "", mediaNS+"/GetProfiles", struct{}{}, &box); err != nil {
+	if err := s.Call(ctx, actionOp("", mediaNS+"/GetProfiles"), struct{}{}, &box); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.transport.Call(ctx, "", deviceNS+"/GetHostname", struct{}{}, &box); err != nil {
+	if err := s.Call(ctx, actionOp("", deviceNS+"/GetHostname"), struct{}{}, &box); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.transport.Call(ctx, "", "http://www.onvif.org/ver20/ptz/wsdl/GetNodes", struct{}{}, &box); err == nil {
+	if err := s.Call(ctx, actionOp("", "http://www.onvif.org/ver20/ptz/wsdl/GetNodes"), struct{}{}, &box); err == nil {
 		t.Fatal("unbound service was called")
 	}
 	cam.mu.Lock()
@@ -193,8 +192,8 @@ func TestConnectDoesNotRetryGetServices(t *testing.T) {
 	if cam.hits[1].action != device.ActionGetServices {
 		t.Fatalf("second call = %+v", cam.hits[1])
 	}
-	if len(s.addrs) != 0 {
-		t.Fatalf("bound %+v", s.addrs)
+	if len(s.Services()) != 0 {
+		t.Fatalf("bound %+v", s.Services())
 	}
 }
 
@@ -210,8 +209,8 @@ func TestConnectDoesNotBindWhenCapabilitiesFail(t *testing.T) {
 	if err := s.Connect(context.Background()); err == nil {
 		t.Fatal("Connect succeeded")
 	}
-	if len(s.addrs) != 0 {
-		t.Fatalf("bound %+v", s.addrs)
+	if len(s.Services()) != 0 {
+		t.Fatalf("bound %+v", s.Services())
 	}
 	cam.mu.Lock()
 	defer cam.mu.Unlock()
@@ -261,7 +260,7 @@ func TestConnectVerifiesTLS(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	base, ok := authed.wire.base.(*http.Transport)
+	base, ok := authed.client.Transport.(*http.Transport)
 	if !ok || base.TLSClientConfig == nil || !base.TLSClientConfig.InsecureSkipVerify {
 		t.Fatal("credentials dropped the TLS config")
 	}
@@ -292,13 +291,15 @@ func TestConnectDoesNotRetryGetServicesAfterAuth(t *testing.T) {
 		t.Fatal(err)
 	}
 	err = s.Connect(context.Background())
-	if err == nil || errors.Is(err, ErrNotAuthorized) {
+	if !errors.Is(err, ErrNotAuthorized) {
 		t.Fatalf("error = %v", err)
 	}
 	mu.Lock()
 	got := append([]hit(nil), hits...)
 	mu.Unlock()
-	if len(got) != 3 {
+	// The time call, then GetServices once with each mode the ladder may
+	// use over plain HTTP. Connect does not send GetServices again.
+	if len(got) != 4 {
 		t.Fatalf("calls = %d %+v", len(got), got)
 	}
 	if strings.Contains(got[0].body, "UsernameToken") {
@@ -309,6 +310,14 @@ func TestConnectDoesNotRetryGetServicesAfterAuth(t *testing.T) {
 	}
 	if got[2].action != device.ActionGetServices || !strings.Contains(got[2].body, "PasswordDigest") {
 		t.Fatalf("GetServices = %+v", got[2])
+	}
+	if got[3].action != device.ActionGetServices || strings.Contains(got[3].body, "UsernameToken") || got[3].authorization != "" {
+		t.Fatalf("digest probe = %+v", got[3])
+	}
+	for _, call := range got {
+		if strings.Contains(call.body, "PasswordText") || strings.HasPrefix(call.authorization, "Basic ") {
+			t.Fatalf("cleartext over plain HTTP: %+v", call)
+		}
 	}
 }
 
@@ -404,7 +413,10 @@ func TestConnectDigestAfterUnauthorized(t *testing.T) {
 	mu.Lock()
 	got := append([]hit(nil), hits...)
 	mu.Unlock()
-	if len(got) != 5 {
+	// HTTP Digest answered the time call that PasswordDigest failed with
+	// no device clock. With the clock known, the next call tries
+	// PasswordDigest once more before it settles on HTTP Digest.
+	if len(got) != 6 {
 		t.Fatalf("calls = %d %+v", len(got), got)
 	}
 	if got[0].action != device.ActionGetSystemDateAndTime || got[0].authorization != "" || strings.Contains(got[0].body, "UsernameToken") {
@@ -416,20 +428,23 @@ func TestConnectDigestAfterUnauthorized(t *testing.T) {
 	if strings.Contains(got[1].body, pass) {
 		t.Fatal("password digest body contains the password")
 	}
-	for i, want := range []string{device.ActionGetSystemDateAndTime, device.ActionGetServices, device.ActionGetCapabilities} {
-		call := got[i+2]
+	if got[3].action != device.ActionGetServices || !strings.Contains(got[3].body, "PasswordDigest") {
+		t.Fatalf("climb back = %+v", got[3])
+	}
+	for i, want := range map[int]string{2: device.ActionGetSystemDateAndTime, 4: device.ActionGetServices, 5: device.ActionGetCapabilities} {
+		call := got[i]
 		if call.action != want || !strings.HasPrefix(call.authorization, "Digest ") || strings.Contains(call.body, "UsernameToken") {
-			t.Fatalf("call %d = %+v", i+2, call)
+			t.Fatalf("call %d = %+v", i, call)
 		}
 		if !digestMatches(call.authorization, user, pass, realm, nonce) {
-			t.Fatalf("call %d digest = %s", i+2, call.authorization)
+			t.Fatalf("call %d digest = %s", i, call.authorization)
 		}
 	}
-	if !strings.Contains(got[3].body, "<u:IncludeCapability>true</u:IncludeCapability>") {
-		t.Fatalf("GetServices body = %s", got[3].body)
+	if !strings.Contains(got[4].body, "<tds:IncludeCapability>true</tds:IncludeCapability>") {
+		t.Fatalf("GetServices body = %s", got[4].body)
 	}
-	if s.addrs["http://www.onvif.org/ver10/media/wsdl"] != srv.URL+"/onvif/media" {
-		t.Fatalf("media URL = %q", s.addrs["http://www.onvif.org/ver10/media/wsdl"])
+	if addrOf(s, "http://www.onvif.org/ver10/media/wsdl") != srv.URL+"/onvif/media" {
+		t.Fatalf("media URL = %q", addrOf(s, "http://www.onvif.org/ver10/media/wsdl"))
 	}
 }
 
@@ -517,8 +532,10 @@ func TestProfilesHTTP401UsesStoredCredentials(t *testing.T) {
 	if err := s.Connect(context.Background()); err != nil {
 		t.Fatal(err)
 	}
-	if s.auth == nil || s.auth.Remembered() != "" || s.wire.on() {
-		t.Fatal("anonymous time started the ladder")
+	// The anonymous time call answered; Connect asked once more with the
+	// credentials, so the clock comes from an authenticated answer.
+	if s.auth == nil || s.auth.Remembered() != auth.ModePasswordDigest || !s.authEnabled() {
+		t.Fatal("Connect did not read the clock with authentication")
 	}
 	list, err := s.Profiles(context.Background())
 	if err != nil {
@@ -527,7 +544,7 @@ func TestProfilesHTTP401UsesStoredCredentials(t *testing.T) {
 	if list.Service != NamespaceMedia || len(list.Profiles) != 0 {
 		t.Fatalf("profiles = %+v", list)
 	}
-	if s.auth.Remembered() != auth.ModePasswordDigest || !s.wire.on() {
+	if s.auth.Remembered() != auth.ModePasswordDigest || !s.authEnabled() {
 		t.Fatal("profile 401 did not keep password digest")
 	}
 	mu.Lock()
@@ -539,14 +556,11 @@ func TestProfilesHTTP401UsesStoredCredentials(t *testing.T) {
 			profiles = append(profiles, call)
 		}
 	}
-	if len(profiles) != 2 {
+	if len(profiles) != 1 {
 		t.Fatalf("GetProfiles calls = %+v", profiles)
 	}
-	if strings.Contains(profiles[0].body, "UsernameToken") || profiles[0].authorization != "" {
-		t.Fatalf("first profile call carried authentication: %+v", profiles[0])
-	}
-	if !strings.Contains(profiles[1].body, "PasswordDigest") || strings.Contains(profiles[1].body, pass) {
-		t.Fatalf("retry = %s", profiles[1].body)
+	if !strings.Contains(profiles[0].body, "PasswordDigest") || strings.Contains(profiles[0].body, pass) {
+		t.Fatalf("profile call = %s", profiles[0].body)
 	}
 }
 
@@ -651,7 +665,9 @@ func TestConnectLadderExhausted(t *testing.T) {
 	mu.Lock()
 	got := append([]hit(nil), hits...)
 	mu.Unlock()
-	if len(got) != 5 {
+	// Over plain HTTP the ladder ends after PasswordDigest and the HTTP
+	// Digest probe. PasswordText and HTTP Basic are not tried.
+	if len(got) != 3 {
 		t.Fatalf("calls = %d %+v", len(got), got)
 	}
 	if got[0].action != device.ActionGetSystemDateAndTime || got[0].authorization != "" || strings.Contains(got[0].body, "UsernameToken") {
@@ -663,20 +679,13 @@ func TestConnectLadderExhausted(t *testing.T) {
 	if got[2].authorization != "" || strings.Contains(got[2].body, "UsernameToken") {
 		t.Fatalf("digest probe = %+v", got[2])
 	}
-	if !strings.Contains(got[3].body, "PasswordText") || got[3].authorization != "" {
-		t.Fatalf("password text call = %+v", got[3])
-	}
-	wantBasic := "Basic " + base64.StdEncoding.EncodeToString([]byte(user+":"+pass))
-	if got[4].authorization != wantBasic || strings.Contains(got[4].body, "UsernameToken") {
-		t.Fatalf("basic call = %+v", got[4])
-	}
 	for _, call := range got {
 		if call.action != device.ActionGetSystemDateAndTime {
 			t.Fatalf("call after the time ladder: %+v", call)
 		}
 	}
-	if len(s.addrs) != 0 {
-		t.Fatalf("bound %+v", s.addrs)
+	if len(s.Services()) != 0 {
+		t.Fatalf("bound %+v", s.Services())
 	}
 }
 
@@ -699,8 +708,11 @@ func TestServicesReturnsAdvertisedMedia(t *testing.T) {
 	if err := rec.session.Connect(context.Background()); err != nil {
 		t.Fatal(err)
 	}
+	// GetServices lists the media services; GetCapabilities adds the
+	// device service it did not list.
 	got := rec.session.Services()
 	want := []Service{
+		{Namespace: NamespaceDevice, XAddr: rec.base + scripted.DevicePath},
 		{Namespace: scripted.MediaNamespace, XAddr: rec.base + scripted.MediaPath},
 		{Namespace: scripted.Media2Namespace, XAddr: rec.base + scripted.Media2Path},
 	}
@@ -712,14 +724,9 @@ func TestServicesReturnsAdvertisedMedia(t *testing.T) {
 			t.Fatalf("services = %+v", got)
 		}
 	}
-	for _, svc := range got {
-		if svc.Namespace == deviceNamespace || svc.XAddr == rec.endpoint {
-			t.Fatalf("services = %+v", got)
-		}
-	}
-	got[0].XAddr = "changed"
+	got[1].XAddr = "changed"
 	again := rec.session.Services()
-	if again[0].XAddr != want[0].XAddr {
+	if again[1].XAddr != want[1].XAddr {
 		t.Fatalf("Services returned its stored address: %+v", again)
 	}
 }
@@ -760,7 +767,7 @@ func TestCallExplicitEndpoint(t *testing.T) {
 	before := len(rec.urls())
 	explicit := rec.base + "/explicit-endpoint"
 	var box struct{ soap.Issues }
-	if err := rec.session.Call(context.Background(), explicit, device.ActionGetSystemDateAndTime, device.GetSystemDateAndTimeRequest{}, &box); err != nil {
+	if err := rec.session.Call(context.Background(), actionOp(explicit, device.ActionGetSystemDateAndTime), device.GetSystemDateAndTimeRequest{}, &box); err != nil {
 		t.Fatal(err)
 	}
 	urls := rec.urls()
@@ -779,8 +786,8 @@ func TestCallUnboundNamespaceSendsNoHTTP(t *testing.T) {
 	}
 	before := rec.urls()
 	var box struct{ soap.Issues }
-	err := rec.session.Call(context.Background(), "", "http://www.onvif.org/ver20/ptz/wsdl/GetNodes", struct{}{}, &box)
-	if err == nil || !strings.Contains(err.Error(), "no service URL for http://www.onvif.org/ver20/ptz/wsdl") {
+	err := rec.session.Call(context.Background(), actionOp("", "http://www.onvif.org/ver20/ptz/wsdl/GetNodes"), struct{}{}, &box)
+	if !errors.Is(err, ErrNoService) || !strings.Contains(err.Error(), "http://www.onvif.org/ver20/ptz/wsdl") {
 		t.Fatalf("error = %v", err)
 	}
 	urls := rec.urls()
@@ -792,25 +799,26 @@ func TestCallUnboundNamespaceSendsNoHTTP(t *testing.T) {
 func TestRouteEventPortTypeUsesEventsXAddr(t *testing.T) {
 	const xaddr = "http://192.0.2.9/onvif/event_service"
 	unbound := &Session{}
-	_, err := unbound.route(event.ActionCreatePullPointSubscription)
-	if err == nil || !strings.Contains(err.Error(), "no service URL for "+eventsNamespace) {
+	_, err := unbound.route(event.OpCreatePullPointSubscription)
+	if !errors.Is(err, ErrNoService) || !strings.Contains(err.Error(), NamespaceEvents) {
 		t.Fatalf("error = %v", err)
 	}
 	if strings.Contains(err.Error(), "EventPortType") {
 		t.Fatalf("error = %v", err)
 	}
 
-	s := &Session{addrs: map[string]string{eventsNamespace: xaddr}}
-	for _, action := range []string{
-		event.ActionCreatePullPointSubscription,
-		event.ActionPullMessages,
+	s := &Session{services: []Service{{Namespace: NamespaceEvents, XAddr: xaddr}}}
+	for _, op := range []Operation{
+		event.OpCreatePullPointSubscription,
+		event.OpPullMessages,
+		event.OpRenew,
 	} {
-		got, err := s.route(action)
+		got, err := s.route(op)
 		if err != nil {
-			t.Fatalf("%s: %v", action, err)
+			t.Fatalf("%s: %v", op.Name, err)
 		}
-		if got != xaddr {
-			t.Fatalf("%s routed to %q", action, got)
+		if got.Endpoint != xaddr {
+			t.Fatalf("%s routed to %q", op.Name, got.Endpoint)
 		}
 	}
 }
@@ -818,7 +826,7 @@ func TestRouteEventPortTypeUsesEventsXAddr(t *testing.T) {
 func TestNilSessionCall(t *testing.T) {
 	var session *Session
 	var box struct{ soap.Issues }
-	if err := session.Call(context.Background(), "", device.ActionGetSystemDateAndTime, device.GetSystemDateAndTimeRequest{}, &box); err == nil {
+	if err := session.Call(context.Background(), actionOp("", device.ActionGetSystemDateAndTime), device.GetSystemDateAndTimeRequest{}, &box); err == nil {
 		t.Fatal("nil session call succeeded")
 	}
 }
@@ -1417,7 +1425,7 @@ func sameProfiles(a, b ProfileList) bool {
 
 func profileServicesXML(base string) string {
 	return `<tds:GetServicesResponse xmlns:tds="http://www.onvif.org/ver10/device/wsdl" xmlns:tt="http://www.onvif.org/ver10/schema">` +
-		serviceXML(deviceNamespace, base+"/advertised") +
+		serviceXML(NamespaceDevice, base+"/advertised") +
 		serviceXML(NamespaceMedia2, base+"/onvif/media2") +
 		serviceXML(NamespaceMedia, base+"/onvif/media") +
 		`</tds:GetServicesResponse>`

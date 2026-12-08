@@ -317,7 +317,7 @@ func TestDeleteNeedsConfirm(t *testing.T) {
 
 func TestDebugLogKeepsFaultAndHidesPassword(t *testing.T) {
 	cam := newFakeCam(t, twoProfiles()...)
-	cam.textOnly = true
+	cam.loginOnly = true
 	cam.password = testPassword
 	cam.fault("GetDNS", "DNS is not supported.")
 	app := newApp()
@@ -328,8 +328,8 @@ func TestDebugLogKeepsFaultAndHidesPassword(t *testing.T) {
 	postJSON(t, srv.URL+"/api/tool", `{"group":"network","token":"","service":""}`)
 	postJSON(t, srv.URL+"/api/tool", `{"group":"device","token":"","service":""}`)
 
-	if body := cam.lastBody("GetDNS"); !strings.Contains(body, testPassword) {
-		t.Fatalf("the fake camera did not get the PasswordText login: %s", body)
+	if body := cam.lastBody("GetDNS"); !strings.Contains(body, "#PasswordDigest") || strings.Contains(body, testPassword) {
+		t.Fatalf("the fake camera did not get the PasswordDigest login: %s", body)
 	}
 
 	res, err := http.Get(srv.URL + "/api/debug")
@@ -349,20 +349,20 @@ func TestDebugLogKeepsFaultAndHidesPassword(t *testing.T) {
 	if strings.Contains(raw.String(), testPassword) {
 		t.Fatalf("password in debug log")
 	}
-	var fault, text bool
+	var fault, redacted bool
 	for _, e := range got.Debug {
 		if strings.Contains(e.Response, "DNS is not supported.") && strings.Contains(e.Response, "s:Fault") && strings.HasPrefix(e.Status, "400") && strings.Contains(e.Fault, "DNS is not supported.") {
 			fault = true
 		}
-		if strings.Contains(e.Request, "PasswordText") && strings.Contains(e.Request, "REDACTED") {
-			text = true
+		if strings.Contains(e.Response, "REDACTED") {
+			redacted = true
 		}
 	}
 	if !fault {
 		t.Fatalf("no fault entry in %d debug entries", len(got.Debug))
 	}
-	if !text {
-		t.Fatal("no redacted PasswordText request in the debug log")
+	if !redacted {
+		t.Fatal("the GetUsers password was not redacted in the debug log")
 	}
 	if len(got.Debug) > 1 && got.Debug[0].Time < got.Debug[len(got.Debug)-1].Time {
 		t.Fatal("debug log is not newest first")

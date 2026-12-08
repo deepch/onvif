@@ -10,255 +10,258 @@ package search
 
 import (
 	"context"
+	"encoding/xml"
 	"github.com/deepch/onvif/internal/soap"
 	"github.com/deepch/onvif/schema"
 )
 
 // The schema allows extra elements.
 type Capabilities struct {
-	MetadataSearch     bool `soap:"MetadataSearch,attr,xs:boolean"`
-	GeneralStartEvents bool `soap:"GeneralStartEvents,attr,xs:boolean"`
-	NLSearch           bool `soap:"NLSearch,attr,xs:boolean"`
-	ImageSearch        bool `soap:"ImageSearch,attr,xs:boolean"`
+	MetadataSearch     *bool `soap:"MetadataSearch,attr,xs:boolean"`
+	GeneralStartEvents *bool `soap:"GeneralStartEvents,attr,xs:boolean"`
+	NLSearch           *bool `soap:"NLSearch,attr,xs:boolean"`
+	ImageSearch        *bool `soap:"ImageSearch,attr,xs:boolean"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // Ends an ongoing search session, freeing any resources.
 type EndSearchRequest struct {
 	// Local element form: qualified.
-	SearchToken schema.JobToken `soap:"SearchToken,xs:string"`
+	SearchToken schema.JobToken `soap:"SearchToken,xs:string,ns=tse"`
 }
 
 // Response value.
 type EndSearchResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	Endpoint string `soap:"Endpoint,xs:dateTime"`
+	Endpoint string `soap:"Endpoint,xs:dateTime,ns=tse"`
 }
 
 // Starts a search session and specifies the search parameters.
 type FindEventsRequest struct {
 	// Local element form: qualified.
-	StartPoint string `soap:"StartPoint,xs:dateTime"`
+	StartPoint string `soap:"StartPoint,xs:dateTime,ns=tse"`
 	// Local element form: qualified. Optional.
-	EndPoint string `soap:"EndPoint,xs:dateTime"`
+	EndPoint *string `soap:"EndPoint,xs:dateTime,ns=tse"`
 	// Local element form: qualified.
-	Scope schema.SearchScope `soap:"Scope"`
+	Scope schema.SearchScope `soap:"Scope,ns=tse"`
 	// Local element form: qualified.
-	SearchFilter schema.EventFilter `soap:"SearchFilter"`
+	SearchFilter schema.EventFilter `soap:"SearchFilter,ns=tse"`
 	// Local element form: qualified.
-	IncludeStartState bool `soap:"IncludeStartState,xs:boolean"`
+	IncludeStartState bool `soap:"IncludeStartState,xs:boolean,ns=tse"`
 	// Local element form: qualified. Optional.
-	MaxMatches int `soap:"MaxMatches,xs:int"`
+	MaxMatches *int `soap:"MaxMatches,xs:int,ns=tse"`
 	// Local element form: qualified.
-	KeepAliveTime string `soap:"KeepAliveTime,xs:duration"`
+	KeepAliveTime string `soap:"KeepAliveTime,xs:duration,ns=tse"`
 }
 
 // Response value.
 type FindEventsResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	SearchToken schema.JobToken `soap:"SearchToken,xs:string"`
+	SearchToken schema.JobToken `soap:"SearchToken,xs:string,ns=tse"`
 }
 
 // Starts a search session and specifies the search parameters.
 type FindMetadataRequest struct {
 	// Local element form: qualified.
-	StartPoint string `soap:"StartPoint,xs:dateTime"`
+	StartPoint string `soap:"StartPoint,xs:dateTime,ns=tse"`
 	// Local element form: qualified. Optional.
-	EndPoint string `soap:"EndPoint,xs:dateTime"`
+	EndPoint *string `soap:"EndPoint,xs:dateTime,ns=tse"`
 	// Local element form: qualified.
-	Scope schema.SearchScope `soap:"Scope"`
+	Scope schema.SearchScope `soap:"Scope,ns=tse"`
 	// Local element form: qualified.
-	MetadataFilter schema.MetadataFilter `soap:"MetadataFilter"`
+	MetadataFilter schema.MetadataFilter `soap:"MetadataFilter,ns=tse"`
 	// Local element form: qualified. Optional.
-	MaxMatches int `soap:"MaxMatches,xs:int"`
+	MaxMatches *int `soap:"MaxMatches,xs:int,ns=tse"`
 	// Local element form: qualified.
-	KeepAliveTime string `soap:"KeepAliveTime,xs:duration"`
+	KeepAliveTime string `soap:"KeepAliveTime,xs:duration,ns=tse"`
 }
 
 // Response value.
 type FindMetadataResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	SearchToken schema.JobToken `soap:"SearchToken,xs:string"`
+	SearchToken schema.JobToken `soap:"SearchToken,xs:string,ns=tse"`
 }
 
 // Starts a search session and specifies the search parameters.
 type FindPTZPositionRequest struct {
 	// Local element form: qualified.
-	StartPoint string `soap:"StartPoint,xs:dateTime"`
+	StartPoint string `soap:"StartPoint,xs:dateTime,ns=tse"`
 	// Local element form: qualified. Optional.
-	EndPoint string `soap:"EndPoint,xs:dateTime"`
+	EndPoint *string `soap:"EndPoint,xs:dateTime,ns=tse"`
 	// Local element form: qualified.
-	Scope schema.SearchScope `soap:"Scope"`
+	Scope schema.SearchScope `soap:"Scope,ns=tse"`
 	// Local element form: qualified.
-	SearchFilter schema.PTZPositionFilter `soap:"SearchFilter"`
+	SearchFilter schema.PTZPositionFilter `soap:"SearchFilter,ns=tse"`
 	// Local element form: qualified. Optional.
-	MaxMatches int `soap:"MaxMatches,xs:int"`
+	MaxMatches *int `soap:"MaxMatches,xs:int,ns=tse"`
 	// Local element form: qualified.
-	KeepAliveTime string `soap:"KeepAliveTime,xs:duration"`
+	KeepAliveTime string `soap:"KeepAliveTime,xs:duration,ns=tse"`
 }
 
 // Response value.
 type FindPTZPositionResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	SearchToken schema.JobToken `soap:"SearchToken,xs:string"`
+	SearchToken schema.JobToken `soap:"SearchToken,xs:string,ns=tse"`
 }
 
 type FindRecordingsRequest struct {
 	// Local element form: qualified.
-	Scope schema.SearchScope `soap:"Scope"`
+	Scope schema.SearchScope `soap:"Scope,ns=tse"`
 	// Local element form: qualified. Optional.
-	MaxMatches int `soap:"MaxMatches,xs:int"`
+	MaxMatches *int `soap:"MaxMatches,xs:int,ns=tse"`
 	// Local element form: qualified.
-	KeepAliveTime string `soap:"KeepAliveTime,xs:duration"`
+	KeepAliveTime string `soap:"KeepAliveTime,xs:duration,ns=tse"`
 }
 
 // Response value.
 type FindRecordingsResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	SearchToken schema.JobToken `soap:"SearchToken,xs:string"`
+	SearchToken schema.JobToken `soap:"SearchToken,xs:string,ns=tse"`
 }
 
 // Gets results from a particular search session.
 type GetEventSearchResultsRequest struct {
 	// Local element form: qualified.
-	SearchToken schema.JobToken `soap:"SearchToken,xs:string"`
+	SearchToken schema.JobToken `soap:"SearchToken,xs:string,ns=tse"`
 	// Local element form: qualified. Optional.
-	MinResults int `soap:"MinResults,xs:int"`
+	MinResults *int `soap:"MinResults,xs:int,ns=tse"`
 	// Local element form: qualified. Optional.
-	MaxResults int `soap:"MaxResults,xs:int"`
+	MaxResults *int `soap:"MaxResults,xs:int,ns=tse"`
 	// Local element form: qualified. Optional.
-	WaitTime string `soap:"WaitTime,xs:duration"`
+	WaitTime *string `soap:"WaitTime,xs:duration,ns=tse"`
 }
 
 // Response value.
 type GetEventSearchResultsResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	ResultList schema.FindEventResultList `soap:"ResultList"`
+	ResultList schema.FindEventResultList `soap:"ResultList,ns=tse"`
 }
 
 type GetImageSearchResultsRequest struct {
 	// Local element form: qualified.
-	SearchToken schema.JobToken `soap:"SearchToken,xs:string"`
+	SearchToken schema.JobToken `soap:"SearchToken,xs:string,ns=tse"`
 	// Local element form: qualified. Optional.
-	MinResults int `soap:"MinResults,xs:int"`
+	MinResults *int `soap:"MinResults,xs:int,ns=tse"`
 	// Local element form: qualified. Optional.
-	MaxResults int `soap:"MaxResults,xs:int"`
+	MaxResults *int `soap:"MaxResults,xs:int,ns=tse"`
 	// Local element form: qualified. Optional.
-	WaitTime string `soap:"WaitTime,xs:duration"`
+	WaitTime *string `soap:"WaitTime,xs:duration,ns=tse"`
 }
 
 // Response value.
 type GetImageSearchResultsResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	ResultList schema.FindObjectImageResultList `soap:"ResultList"`
+	ResultList schema.FindObjectImageResultList `soap:"ResultList,ns=tse"`
 }
 
 type GetMediaAttributesRequest struct {
 	// Local element form: qualified. Optional.
-	RecordingTokens []schema.RecordingReference `soap:"RecordingTokens,xs:string"`
+	RecordingTokens []schema.RecordingReference `soap:"RecordingTokens,xs:string,ns=tse"`
 	// Local element form: qualified.
-	Time string `soap:"Time,xs:dateTime"`
+	Time string `soap:"Time,xs:dateTime,ns=tse"`
 }
 
 // Response value.
 type GetMediaAttributesResponse struct {
 	soap.Issues
 	// Local element form: qualified. Optional.
-	MediaAttributes []schema.MediaAttributes `soap:"MediaAttributes"`
+	MediaAttributes []schema.MediaAttributes `soap:"MediaAttributes,ns=tse"`
 }
 
 // Gets results from a particular search session.
 type GetMetadataSearchResultsRequest struct {
 	// Local element form: qualified.
-	SearchToken schema.JobToken `soap:"SearchToken,xs:string"`
+	SearchToken schema.JobToken `soap:"SearchToken,xs:string,ns=tse"`
 	// Local element form: qualified. Optional.
-	MinResults int `soap:"MinResults,xs:int"`
+	MinResults *int `soap:"MinResults,xs:int,ns=tse"`
 	// Local element form: qualified. Optional.
-	MaxResults int `soap:"MaxResults,xs:int"`
+	MaxResults *int `soap:"MaxResults,xs:int,ns=tse"`
 	// Local element form: qualified. Optional.
-	WaitTime string `soap:"WaitTime,xs:duration"`
+	WaitTime *string `soap:"WaitTime,xs:duration,ns=tse"`
 }
 
 // Response value.
 type GetMetadataSearchResultsResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	ResultList schema.FindMetadataResultList `soap:"ResultList"`
+	ResultList schema.FindMetadataResultList `soap:"ResultList,ns=tse"`
 }
 
 // Gets results from a particular search session.
 type GetNLSearchResultsRequest struct {
 	// Local element form: qualified.
-	SearchToken schema.JobToken `soap:"SearchToken,xs:string"`
+	SearchToken schema.JobToken `soap:"SearchToken,xs:string,ns=tse"`
 	// Local element form: qualified. Optional.
-	MinResults int `soap:"MinResults,xs:int"`
+	MinResults *int `soap:"MinResults,xs:int,ns=tse"`
 	// Local element form: qualified. Optional.
-	MaxResults int `soap:"MaxResults,xs:int"`
+	MaxResults *int `soap:"MaxResults,xs:int,ns=tse"`
 	// Local element form: qualified. Optional.
-	WaitTime string `soap:"WaitTime,xs:duration"`
+	WaitTime *string `soap:"WaitTime,xs:duration,ns=tse"`
 }
 
 // Response value.
 type GetNLSearchResultsResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	ResultList schema.FindNLSearchResultList `soap:"ResultList"`
+	ResultList schema.FindNLSearchResultList `soap:"ResultList,ns=tse"`
 }
 
 // Gets results from a particular search session.
 type GetPTZPositionSearchResultsRequest struct {
 	// Local element form: qualified.
-	SearchToken schema.JobToken `soap:"SearchToken,xs:string"`
+	SearchToken schema.JobToken `soap:"SearchToken,xs:string,ns=tse"`
 	// Local element form: qualified. Optional.
-	MinResults int `soap:"MinResults,xs:int"`
+	MinResults *int `soap:"MinResults,xs:int,ns=tse"`
 	// Local element form: qualified. Optional.
-	MaxResults int `soap:"MaxResults,xs:int"`
+	MaxResults *int `soap:"MaxResults,xs:int,ns=tse"`
 	// Local element form: qualified. Optional.
-	WaitTime string `soap:"WaitTime,xs:duration"`
+	WaitTime *string `soap:"WaitTime,xs:duration,ns=tse"`
 }
 
 // Response value.
 type GetPTZPositionSearchResultsResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	ResultList schema.FindPTZPositionResultList `soap:"ResultList"`
+	ResultList schema.FindPTZPositionResultList `soap:"ResultList,ns=tse"`
 }
 
 type GetRecordingInformationRequest struct {
 	// Local element form: qualified.
-	RecordingToken schema.RecordingReference `soap:"RecordingToken,xs:string"`
+	RecordingToken schema.RecordingReference `soap:"RecordingToken,xs:string,ns=tse"`
 }
 
 // Response value.
 type GetRecordingInformationResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	RecordingInformation schema.RecordingInformation `soap:"RecordingInformation"`
+	RecordingInformation schema.RecordingInformation `soap:"RecordingInformation,ns=tse"`
 }
 
 // Gets results from a particular recording listing session.
 type GetRecordingSearchResultsRequest struct {
 	// Local element form: qualified.
-	SearchToken schema.JobToken `soap:"SearchToken,xs:string"`
+	SearchToken schema.JobToken `soap:"SearchToken,xs:string,ns=tse"`
 	// Local element form: qualified. Optional.
-	MinResults int `soap:"MinResults,xs:int"`
+	MinResults *int `soap:"MinResults,xs:int,ns=tse"`
 	// Local element form: qualified. Optional.
-	MaxResults int `soap:"MaxResults,xs:int"`
+	MaxResults *int `soap:"MaxResults,xs:int,ns=tse"`
 	// Local element form: qualified. Optional.
-	WaitTime string `soap:"WaitTime,xs:duration"`
+	WaitTime *string `soap:"WaitTime,xs:duration,ns=tse"`
 }
 
 // Response value.
 type GetRecordingSearchResultsResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	ResultList schema.FindRecordingResultList `soap:"ResultList"`
+	ResultList schema.FindRecordingResultList `soap:"ResultList,ns=tse"`
 }
 
 type GetRecordingSummaryRequest struct {
@@ -268,20 +271,20 @@ type GetRecordingSummaryRequest struct {
 type GetRecordingSummaryResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	Summary schema.RecordingSummary `soap:"Summary"`
+	Summary schema.RecordingSummary `soap:"Summary,ns=tse"`
 }
 
 // Returns the state of an ongoing search session.
 type GetSearchStateRequest struct {
 	// Local element form: qualified.
-	SearchToken schema.JobToken `soap:"SearchToken,xs:string"`
+	SearchToken schema.JobToken `soap:"SearchToken,xs:string,ns=tse"`
 }
 
 // Response value.
 type GetSearchStateResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	State schema.SearchState `soap:"State,xs:string"`
+	State schema.SearchState `soap:"State,xs:string,ns=tse"`
 }
 
 type GetServiceCapabilitiesRequest struct {
@@ -291,287 +294,431 @@ type GetServiceCapabilitiesRequest struct {
 type GetServiceCapabilitiesResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	Capabilities Capabilities `soap:"Capabilities"`
+	Capabilities Capabilities `soap:"Capabilities,ns=tse"`
 }
 
 // Starts a search session and specifies the search parameters.
 type SearchImageByImageRequest struct {
 	// Local element form: qualified.
-	StartPoint string `soap:"StartPoint,xs:dateTime"`
+	StartPoint string `soap:"StartPoint,xs:dateTime,ns=tse"`
 	// Local element form: qualified. Optional.
-	EndPoint string `soap:"EndPoint,xs:dateTime"`
+	EndPoint *string `soap:"EndPoint,xs:dateTime,ns=tse"`
 	// Local element form: qualified. Optional.
-	RecordingToken schema.RecordingReference `soap:"RecordingToken,xs:string"`
+	RecordingToken *schema.RecordingReference `soap:"RecordingToken,xs:string,ns=tse"`
 	// Local element form: qualified. Optional.
-	TargetImageURI string `soap:"TargetImageURI,xs:anyURI"`
+	TargetImageURI *string `soap:"TargetImageURI,xs:anyURI,ns=tse"`
 	// Local element form: qualified. Optional.
-	TargetImageData string `soap:"TargetImageData,xs:base64Binary"`
+	TargetImageData *string `soap:"TargetImageData,xs:base64Binary,ns=tse"`
 	// Local element form: qualified. Optional.
-	MaxMatches int `soap:"MaxMatches,xs:int"`
+	MaxMatches *int `soap:"MaxMatches,xs:int,ns=tse"`
 	// Local element form: qualified.
-	KeepAliveTime string `soap:"KeepAliveTime,xs:duration"`
+	KeepAliveTime string `soap:"KeepAliveTime,xs:duration,ns=tse"`
 }
 
 // Response value.
 type SearchImageByImageResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	SearchToken schema.JobToken `soap:"SearchToken,xs:string"`
+	SearchToken schema.JobToken `soap:"SearchToken,xs:string,ns=tse"`
 }
 
 // Starts a search session and specifies the search parameters.
 type SearchImageByNLRequest struct {
 	// Local element form: qualified.
-	StartPoint string `soap:"StartPoint,xs:dateTime"`
+	StartPoint string `soap:"StartPoint,xs:dateTime,ns=tse"`
 	// Local element form: qualified. Optional.
-	EndPoint string `soap:"EndPoint,xs:dateTime"`
+	EndPoint *string `soap:"EndPoint,xs:dateTime,ns=tse"`
 	// Local element form: qualified. Optional.
-	RecordingToken schema.RecordingReference `soap:"RecordingToken,xs:string"`
+	RecordingToken *schema.RecordingReference `soap:"RecordingToken,xs:string,ns=tse"`
 	// Local element form: qualified.
-	Text string `soap:"Text,xs:string"`
+	Text string `soap:"Text,xs:string,ns=tse"`
 	// Local element form: qualified. Optional.
-	Similarity float64 `soap:"Similarity,xs:float"`
+	Similarity *float64 `soap:"Similarity,xs:float,ns=tse"`
 	// Local element form: qualified. Optional.
-	MaxMatches int `soap:"MaxMatches,xs:int"`
+	MaxMatches *int `soap:"MaxMatches,xs:int,ns=tse"`
 	// Local element form: qualified.
-	KeepAliveTime string `soap:"KeepAliveTime,xs:duration"`
+	KeepAliveTime string `soap:"KeepAliveTime,xs:duration,ns=tse"`
 }
 
 // Response value.
 type SearchImageByNLResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	SearchToken schema.JobToken `soap:"SearchToken,xs:string"`
+	SearchToken schema.JobToken `soap:"SearchToken,xs:string,ns=tse"`
 }
 
-// ActionGetServiceCapabilities is the SOAP action for GetServiceCapabilities.
+// ActionGetServiceCapabilities is the SOAP action for GetServiceCapabilities, as the WSDL binding writes it.
 const ActionGetServiceCapabilities = "http://www.onvif.org/ver10/search/wsdl/GetServiceCapabilities"
+
+// OpGetServiceCapabilities describes GetServiceCapabilities. The body element is the WSDL input element.
+var OpGetServiceCapabilities = soap.Operation{
+	Service: "http://www.onvif.org/ver10/search/wsdl",
+	Name:    "GetServiceCapabilities",
+	Action:  ActionGetServiceCapabilities,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/search/wsdl", Local: "GetServiceCapabilities"},
+}
 
 // GetServiceCapabilities is a service portType operation.
 func GetServiceCapabilities(ctx context.Context, caller soap.Caller, req GetServiceCapabilitiesRequest) (*GetServiceCapabilitiesResponse, error) {
 	resp := new(GetServiceCapabilitiesResponse)
-	err := caller.Call(ctx, "", ActionGetServiceCapabilities, req, resp)
+	err := caller.Call(ctx, OpGetServiceCapabilities, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetRecordingSummary is the SOAP action for GetRecordingSummary.
+// ActionGetRecordingSummary is the SOAP action for GetRecordingSummary, as the WSDL binding writes it.
 const ActionGetRecordingSummary = "http://www.onvif.org/ver10/search/wsdl/GetRecordingSummary"
+
+// OpGetRecordingSummary describes GetRecordingSummary. The body element is the WSDL input element.
+var OpGetRecordingSummary = soap.Operation{
+	Service: "http://www.onvif.org/ver10/search/wsdl",
+	Name:    "GetRecordingSummary",
+	Action:  ActionGetRecordingSummary,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/search/wsdl", Local: "GetRecordingSummary"},
+}
 
 // GetRecordingSummary is a service portType operation.
 func GetRecordingSummary(ctx context.Context, caller soap.Caller, req GetRecordingSummaryRequest) (*GetRecordingSummaryResponse, error) {
 	resp := new(GetRecordingSummaryResponse)
-	err := caller.Call(ctx, "", ActionGetRecordingSummary, req, resp)
+	err := caller.Call(ctx, OpGetRecordingSummary, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetRecordingInformation is the SOAP action for GetRecordingInformation.
+// ActionGetRecordingInformation is the SOAP action for GetRecordingInformation, as the WSDL binding writes it.
 const ActionGetRecordingInformation = "http://www.onvif.org/ver10/search/wsdl/GetRecordingInformation"
+
+// OpGetRecordingInformation describes GetRecordingInformation. The body element is the WSDL input element.
+var OpGetRecordingInformation = soap.Operation{
+	Service: "http://www.onvif.org/ver10/search/wsdl",
+	Name:    "GetRecordingInformation",
+	Action:  ActionGetRecordingInformation,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/search/wsdl", Local: "GetRecordingInformation"},
+}
 
 // GetRecordingInformation is a service portType operation.
 func GetRecordingInformation(ctx context.Context, caller soap.Caller, req GetRecordingInformationRequest) (*GetRecordingInformationResponse, error) {
 	resp := new(GetRecordingInformationResponse)
-	err := caller.Call(ctx, "", ActionGetRecordingInformation, req, resp)
+	err := caller.Call(ctx, OpGetRecordingInformation, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetMediaAttributes is the SOAP action for GetMediaAttributes.
+// ActionGetMediaAttributes is the SOAP action for GetMediaAttributes, as the WSDL binding writes it.
 const ActionGetMediaAttributes = "http://www.onvif.org/ver10/search/wsdl/GetMediaAttributes"
+
+// OpGetMediaAttributes describes GetMediaAttributes. The body element is the WSDL input element.
+var OpGetMediaAttributes = soap.Operation{
+	Service: "http://www.onvif.org/ver10/search/wsdl",
+	Name:    "GetMediaAttributes",
+	Action:  ActionGetMediaAttributes,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/search/wsdl", Local: "GetMediaAttributes"},
+}
 
 // GetMediaAttributes is a service portType operation.
 func GetMediaAttributes(ctx context.Context, caller soap.Caller, req GetMediaAttributesRequest) (*GetMediaAttributesResponse, error) {
 	resp := new(GetMediaAttributesResponse)
-	err := caller.Call(ctx, "", ActionGetMediaAttributes, req, resp)
+	err := caller.Call(ctx, OpGetMediaAttributes, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionFindRecordings is the SOAP action for FindRecordings.
+// ActionFindRecordings is the SOAP action for FindRecordings, as the WSDL binding writes it.
 const ActionFindRecordings = "http://www.onvif.org/ver10/search/wsdl/FindRecordings"
+
+// OpFindRecordings describes FindRecordings. The body element is the WSDL input element.
+var OpFindRecordings = soap.Operation{
+	Service: "http://www.onvif.org/ver10/search/wsdl",
+	Name:    "FindRecordings",
+	Action:  ActionFindRecordings,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/search/wsdl", Local: "FindRecordings"},
+}
 
 // FindRecordings is a service portType operation.
 func FindRecordings(ctx context.Context, caller soap.Caller, req FindRecordingsRequest) (*FindRecordingsResponse, error) {
 	resp := new(FindRecordingsResponse)
-	err := caller.Call(ctx, "", ActionFindRecordings, req, resp)
+	err := caller.Call(ctx, OpFindRecordings, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetRecordingSearchResults is the SOAP action for GetRecordingSearchResults.
+// ActionGetRecordingSearchResults is the SOAP action for GetRecordingSearchResults, as the WSDL binding writes it.
 const ActionGetRecordingSearchResults = "http://www.onvif.org/ver10/search/wsdl/GetRecordingSearchResults"
+
+// OpGetRecordingSearchResults describes GetRecordingSearchResults. The body element is the WSDL input element.
+var OpGetRecordingSearchResults = soap.Operation{
+	Service: "http://www.onvif.org/ver10/search/wsdl",
+	Name:    "GetRecordingSearchResults",
+	Action:  ActionGetRecordingSearchResults,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/search/wsdl", Local: "GetRecordingSearchResults"},
+}
 
 // GetRecordingSearchResults is a service portType operation.
 func GetRecordingSearchResults(ctx context.Context, caller soap.Caller, req GetRecordingSearchResultsRequest) (*GetRecordingSearchResultsResponse, error) {
 	resp := new(GetRecordingSearchResultsResponse)
-	err := caller.Call(ctx, "", ActionGetRecordingSearchResults, req, resp)
+	err := caller.Call(ctx, OpGetRecordingSearchResults, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionFindEvents is the SOAP action for FindEvents.
+// ActionFindEvents is the SOAP action for FindEvents, as the WSDL binding writes it.
 const ActionFindEvents = "http://www.onvif.org/ver10/search/wsdl/FindEvents"
+
+// OpFindEvents describes FindEvents. The body element is the WSDL input element.
+var OpFindEvents = soap.Operation{
+	Service: "http://www.onvif.org/ver10/search/wsdl",
+	Name:    "FindEvents",
+	Action:  ActionFindEvents,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/search/wsdl", Local: "FindEvents"},
+}
 
 // FindEvents is a service portType operation.
 func FindEvents(ctx context.Context, caller soap.Caller, req FindEventsRequest) (*FindEventsResponse, error) {
 	resp := new(FindEventsResponse)
-	err := caller.Call(ctx, "", ActionFindEvents, req, resp)
+	err := caller.Call(ctx, OpFindEvents, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetEventSearchResults is the SOAP action for GetEventSearchResults.
+// ActionGetEventSearchResults is the SOAP action for GetEventSearchResults, as the WSDL binding writes it.
 const ActionGetEventSearchResults = "http://www.onvif.org/ver10/search/wsdl/GetEventSearchResults"
+
+// OpGetEventSearchResults describes GetEventSearchResults. The body element is the WSDL input element.
+var OpGetEventSearchResults = soap.Operation{
+	Service: "http://www.onvif.org/ver10/search/wsdl",
+	Name:    "GetEventSearchResults",
+	Action:  ActionGetEventSearchResults,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/search/wsdl", Local: "GetEventSearchResults"},
+}
 
 // GetEventSearchResults is a service portType operation.
 func GetEventSearchResults(ctx context.Context, caller soap.Caller, req GetEventSearchResultsRequest) (*GetEventSearchResultsResponse, error) {
 	resp := new(GetEventSearchResultsResponse)
-	err := caller.Call(ctx, "", ActionGetEventSearchResults, req, resp)
+	err := caller.Call(ctx, OpGetEventSearchResults, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionFindPTZPosition is the SOAP action for FindPTZPosition.
+// ActionFindPTZPosition is the SOAP action for FindPTZPosition, as the WSDL binding writes it.
 const ActionFindPTZPosition = "http://www.onvif.org/ver10/search/wsdl/FindPTZPosition"
+
+// OpFindPTZPosition describes FindPTZPosition. The body element is the WSDL input element.
+var OpFindPTZPosition = soap.Operation{
+	Service: "http://www.onvif.org/ver10/search/wsdl",
+	Name:    "FindPTZPosition",
+	Action:  ActionFindPTZPosition,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/search/wsdl", Local: "FindPTZPosition"},
+}
 
 // FindPTZPosition is a service portType operation.
 func FindPTZPosition(ctx context.Context, caller soap.Caller, req FindPTZPositionRequest) (*FindPTZPositionResponse, error) {
 	resp := new(FindPTZPositionResponse)
-	err := caller.Call(ctx, "", ActionFindPTZPosition, req, resp)
+	err := caller.Call(ctx, OpFindPTZPosition, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetPTZPositionSearchResults is the SOAP action for GetPTZPositionSearchResults.
+// ActionGetPTZPositionSearchResults is the SOAP action for GetPTZPositionSearchResults, as the WSDL binding writes it.
 const ActionGetPTZPositionSearchResults = "http://www.onvif.org/ver10/search/wsdl/GetPTZPositionSearchResults"
+
+// OpGetPTZPositionSearchResults describes GetPTZPositionSearchResults. The body element is the WSDL input element.
+var OpGetPTZPositionSearchResults = soap.Operation{
+	Service: "http://www.onvif.org/ver10/search/wsdl",
+	Name:    "GetPTZPositionSearchResults",
+	Action:  ActionGetPTZPositionSearchResults,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/search/wsdl", Local: "GetPTZPositionSearchResults"},
+}
 
 // GetPTZPositionSearchResults is a service portType operation.
 func GetPTZPositionSearchResults(ctx context.Context, caller soap.Caller, req GetPTZPositionSearchResultsRequest) (*GetPTZPositionSearchResultsResponse, error) {
 	resp := new(GetPTZPositionSearchResultsResponse)
-	err := caller.Call(ctx, "", ActionGetPTZPositionSearchResults, req, resp)
+	err := caller.Call(ctx, OpGetPTZPositionSearchResults, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetSearchState is the SOAP action for GetSearchState.
+// ActionGetSearchState is the SOAP action for GetSearchState, as the WSDL binding writes it.
 const ActionGetSearchState = "http://www.onvif.org/ver10/search/wsdl/GetSearchState"
+
+// OpGetSearchState describes GetSearchState. The body element is the WSDL input element.
+var OpGetSearchState = soap.Operation{
+	Service: "http://www.onvif.org/ver10/search/wsdl",
+	Name:    "GetSearchState",
+	Action:  ActionGetSearchState,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/search/wsdl", Local: "GetSearchState"},
+}
 
 // GetSearchState is a service portType operation.
 func GetSearchState(ctx context.Context, caller soap.Caller, req GetSearchStateRequest) (*GetSearchStateResponse, error) {
 	resp := new(GetSearchStateResponse)
-	err := caller.Call(ctx, "", ActionGetSearchState, req, resp)
+	err := caller.Call(ctx, OpGetSearchState, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionEndSearch is the SOAP action for EndSearch.
+// ActionEndSearch is the SOAP action for EndSearch, as the WSDL binding writes it.
 const ActionEndSearch = "http://www.onvif.org/ver10/search/wsdl/EndSearch"
+
+// OpEndSearch describes EndSearch. The body element is the WSDL input element.
+var OpEndSearch = soap.Operation{
+	Service: "http://www.onvif.org/ver10/search/wsdl",
+	Name:    "EndSearch",
+	Action:  ActionEndSearch,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/search/wsdl", Local: "EndSearch"},
+}
 
 // EndSearch is a service portType operation.
 func EndSearch(ctx context.Context, caller soap.Caller, req EndSearchRequest) (*EndSearchResponse, error) {
 	resp := new(EndSearchResponse)
-	err := caller.Call(ctx, "", ActionEndSearch, req, resp)
+	err := caller.Call(ctx, OpEndSearch, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionFindMetadata is the SOAP action for FindMetadata.
+// ActionFindMetadata is the SOAP action for FindMetadata, as the WSDL binding writes it.
 const ActionFindMetadata = "http://www.onvif.org/ver10/search/wsdl/FindMetadata"
+
+// OpFindMetadata describes FindMetadata. The body element is the WSDL input element.
+var OpFindMetadata = soap.Operation{
+	Service: "http://www.onvif.org/ver10/search/wsdl",
+	Name:    "FindMetadata",
+	Action:  ActionFindMetadata,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/search/wsdl", Local: "FindMetadata"},
+}
 
 // FindMetadata is a service portType operation.
 func FindMetadata(ctx context.Context, caller soap.Caller, req FindMetadataRequest) (*FindMetadataResponse, error) {
 	resp := new(FindMetadataResponse)
-	err := caller.Call(ctx, "", ActionFindMetadata, req, resp)
+	err := caller.Call(ctx, OpFindMetadata, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetMetadataSearchResults is the SOAP action for GetMetadataSearchResults.
+// ActionGetMetadataSearchResults is the SOAP action for GetMetadataSearchResults, as the WSDL binding writes it.
 const ActionGetMetadataSearchResults = "http://www.onvif.org/ver10/search/wsdl/GetMetadataSearchResults"
+
+// OpGetMetadataSearchResults describes GetMetadataSearchResults. The body element is the WSDL input element.
+var OpGetMetadataSearchResults = soap.Operation{
+	Service: "http://www.onvif.org/ver10/search/wsdl",
+	Name:    "GetMetadataSearchResults",
+	Action:  ActionGetMetadataSearchResults,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/search/wsdl", Local: "GetMetadataSearchResults"},
+}
 
 // GetMetadataSearchResults is a service portType operation.
 func GetMetadataSearchResults(ctx context.Context, caller soap.Caller, req GetMetadataSearchResultsRequest) (*GetMetadataSearchResultsResponse, error) {
 	resp := new(GetMetadataSearchResultsResponse)
-	err := caller.Call(ctx, "", ActionGetMetadataSearchResults, req, resp)
+	err := caller.Call(ctx, OpGetMetadataSearchResults, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionSearchImageByNL is the SOAP action for SearchImageByNL.
+// ActionSearchImageByNL is the SOAP action for SearchImageByNL, as the WSDL binding writes it.
 const ActionSearchImageByNL = "http://www.onvif.org/ver10/search/wsdl/SearchImageByNL"
+
+// OpSearchImageByNL describes SearchImageByNL. The body element is the WSDL input element.
+var OpSearchImageByNL = soap.Operation{
+	Service: "http://www.onvif.org/ver10/search/wsdl",
+	Name:    "SearchImageByNL",
+	Action:  ActionSearchImageByNL,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/search/wsdl", Local: "SearchImageByNLRequest"},
+}
 
 // SearchImageByNL is a service portType operation.
 func SearchImageByNL(ctx context.Context, caller soap.Caller, req SearchImageByNLRequest) (*SearchImageByNLResponse, error) {
 	resp := new(SearchImageByNLResponse)
-	err := caller.Call(ctx, "", ActionSearchImageByNL, req, resp)
+	err := caller.Call(ctx, OpSearchImageByNL, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetNLSearchResults is the SOAP action for GetNLSearchResults.
+// ActionGetNLSearchResults is the SOAP action for GetNLSearchResults, as the WSDL binding writes it.
 const ActionGetNLSearchResults = "http://www.onvif.org/ver10/search/wsdl/GetNLSearchResults"
+
+// OpGetNLSearchResults describes GetNLSearchResults. The body element is the WSDL input element.
+var OpGetNLSearchResults = soap.Operation{
+	Service: "http://www.onvif.org/ver10/search/wsdl",
+	Name:    "GetNLSearchResults",
+	Action:  ActionGetNLSearchResults,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/search/wsdl", Local: "GetNLSearchResultsRequest"},
+}
 
 // GetNLSearchResults is a service portType operation.
 func GetNLSearchResults(ctx context.Context, caller soap.Caller, req GetNLSearchResultsRequest) (*GetNLSearchResultsResponse, error) {
 	resp := new(GetNLSearchResultsResponse)
-	err := caller.Call(ctx, "", ActionGetNLSearchResults, req, resp)
+	err := caller.Call(ctx, OpGetNLSearchResults, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionSearchImageByImage is the SOAP action for SearchImageByImage.
+// ActionSearchImageByImage is the SOAP action for SearchImageByImage, as the WSDL binding writes it.
 const ActionSearchImageByImage = "http://www.onvif.org/ver10/search/wsdl/SearchImageByImage"
+
+// OpSearchImageByImage describes SearchImageByImage. The body element is the WSDL input element.
+var OpSearchImageByImage = soap.Operation{
+	Service: "http://www.onvif.org/ver10/search/wsdl",
+	Name:    "SearchImageByImage",
+	Action:  ActionSearchImageByImage,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/search/wsdl", Local: "SearchImageByImageRequest"},
+}
 
 // SearchImageByImage is a service portType operation.
 func SearchImageByImage(ctx context.Context, caller soap.Caller, req SearchImageByImageRequest) (*SearchImageByImageResponse, error) {
 	resp := new(SearchImageByImageResponse)
-	err := caller.Call(ctx, "", ActionSearchImageByImage, req, resp)
+	err := caller.Call(ctx, OpSearchImageByImage, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetImageSearchResults is the SOAP action for GetImageSearchResults.
+// ActionGetImageSearchResults is the SOAP action for GetImageSearchResults, as the WSDL binding writes it.
 const ActionGetImageSearchResults = "http://www.onvif.org/ver10/search/wsdl/GetImageSearchResults"
+
+// OpGetImageSearchResults describes GetImageSearchResults. The body element is the WSDL input element.
+var OpGetImageSearchResults = soap.Operation{
+	Service: "http://www.onvif.org/ver10/search/wsdl",
+	Name:    "GetImageSearchResults",
+	Action:  ActionGetImageSearchResults,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/search/wsdl", Local: "GetImageSearchResultsRequest"},
+}
 
 // GetImageSearchResults is a service portType operation.
 func GetImageSearchResults(ctx context.Context, caller soap.Caller, req GetImageSearchResultsRequest) (*GetImageSearchResultsResponse, error) {
 	resp := new(GetImageSearchResultsResponse)
-	err := caller.Call(ctx, "", ActionGetImageSearchResults, req, resp)
+	err := caller.Call(ctx, OpGetImageSearchResults, req, resp)
 	if err != nil {
 		return nil, err
 	}

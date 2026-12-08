@@ -10,97 +10,122 @@ package display
 
 import (
 	"context"
+	"encoding/xml"
 	"github.com/deepch/onvif/internal/soap"
 	"github.com/deepch/onvif/schema"
 )
 
 // The schema allows extra elements.
 type Capabilities struct {
-	FixedLayout bool `soap:"FixedLayout,attr,xs:boolean"`
+	FixedLayout *bool `soap:"FixedLayout,attr,xs:boolean"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The schema allows extra elements.
 type CreatePaneConfigurationRequest struct {
 	// Local element form: qualified.
-	VideoOutput schema.ReferenceToken `soap:"VideoOutput,xs:string"`
+	VideoOutput schema.ReferenceToken `soap:"VideoOutput,xs:string,ns=tls"`
 	// Local element form: qualified.
-	PaneConfiguration schema.PaneConfiguration `soap:"PaneConfiguration"`
+	PaneConfiguration schema.PaneConfiguration `soap:"PaneConfiguration,ns=tls"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The schema allows extra elements. Response value.
 type CreatePaneConfigurationResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	PaneToken schema.ReferenceToken `soap:"PaneToken,xs:string"`
+	PaneToken schema.ReferenceToken `soap:"PaneToken,xs:string,ns=tls"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The schema allows extra elements.
 type DeletePaneConfigurationRequest struct {
 	// Local element form: qualified.
-	VideoOutput schema.ReferenceToken `soap:"VideoOutput,xs:string"`
+	VideoOutput schema.ReferenceToken `soap:"VideoOutput,xs:string,ns=tls"`
 	// Local element form: qualified.
-	PaneToken schema.ReferenceToken `soap:"PaneToken,xs:string"`
+	PaneToken schema.ReferenceToken `soap:"PaneToken,xs:string,ns=tls"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The schema allows extra elements. Response value.
 type DeletePaneConfigurationResponse struct {
 	soap.Issues
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The schema allows extra elements.
 type GetDisplayOptionsRequest struct {
 	// Local element form: qualified.
-	VideoOutput schema.ReferenceToken `soap:"VideoOutput,xs:string"`
+	VideoOutput schema.ReferenceToken `soap:"VideoOutput,xs:string,ns=tls"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The schema allows extra elements. Response value.
 type GetDisplayOptionsResponse struct {
 	soap.Issues
 	// Local element form: qualified. Optional.
-	LayoutOptions schema.LayoutOptions `soap:"LayoutOptions"`
+	LayoutOptions *schema.LayoutOptions `soap:"LayoutOptions,ns=tls"`
 	// Local element form: qualified.
-	CodingCapabilities schema.CodingCapabilities `soap:"CodingCapabilities"`
+	CodingCapabilities schema.CodingCapabilities `soap:"CodingCapabilities,ns=tls"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The schema allows extra elements.
 type GetLayoutRequest struct {
 	// Local element form: qualified.
-	VideoOutput schema.ReferenceToken `soap:"VideoOutput,xs:string"`
+	VideoOutput schema.ReferenceToken `soap:"VideoOutput,xs:string,ns=tls"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The schema allows extra elements. Response value.
 type GetLayoutResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	Layout schema.Layout `soap:"Layout"`
+	Layout schema.Layout `soap:"Layout,ns=tls"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The schema allows extra elements.
 type GetPaneConfigurationRequest struct {
 	// Local element form: qualified.
-	VideoOutput schema.ReferenceToken `soap:"VideoOutput,xs:string"`
+	VideoOutput schema.ReferenceToken `soap:"VideoOutput,xs:string,ns=tls"`
 	// Local element form: qualified.
-	Pane schema.ReferenceToken `soap:"Pane,xs:string"`
+	Pane schema.ReferenceToken `soap:"Pane,xs:string,ns=tls"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The schema allows extra elements. Response value.
 type GetPaneConfigurationResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	PaneConfiguration schema.PaneConfiguration `soap:"PaneConfiguration"`
+	PaneConfiguration schema.PaneConfiguration `soap:"PaneConfiguration,ns=tls"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The schema allows extra elements.
 type GetPaneConfigurationsRequest struct {
 	// Local element form: qualified.
-	VideoOutput schema.ReferenceToken `soap:"VideoOutput,xs:string"`
+	VideoOutput schema.ReferenceToken `soap:"VideoOutput,xs:string,ns=tls"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // Response value.
 type GetPaneConfigurationsResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	PaneConfiguration []schema.PaneConfiguration `soap:"PaneConfiguration"`
+	PaneConfiguration []schema.PaneConfiguration `soap:"PaneConfiguration,ns=tls"`
 }
 
 type GetServiceCapabilitiesRequest struct {
@@ -110,171 +135,261 @@ type GetServiceCapabilitiesRequest struct {
 type GetServiceCapabilitiesResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	Capabilities Capabilities `soap:"Capabilities"`
+	Capabilities Capabilities `soap:"Capabilities,ns=tls"`
 }
 
 // The schema allows extra elements.
 type SetLayoutRequest struct {
 	// Local element form: qualified.
-	VideoOutput schema.ReferenceToken `soap:"VideoOutput,xs:string"`
+	VideoOutput schema.ReferenceToken `soap:"VideoOutput,xs:string,ns=tls"`
 	// Local element form: qualified.
-	Layout schema.Layout `soap:"Layout"`
+	Layout schema.Layout `soap:"Layout,ns=tls"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The schema allows extra elements. Response value.
 type SetLayoutResponse struct {
 	soap.Issues
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The schema allows extra elements.
 type SetPaneConfigurationRequest struct {
 	// Local element form: qualified.
-	VideoOutput schema.ReferenceToken `soap:"VideoOutput,xs:string"`
+	VideoOutput schema.ReferenceToken `soap:"VideoOutput,xs:string,ns=tls"`
 	// Local element form: qualified.
-	PaneConfiguration schema.PaneConfiguration `soap:"PaneConfiguration"`
+	PaneConfiguration schema.PaneConfiguration `soap:"PaneConfiguration,ns=tls"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The schema allows extra elements. Response value.
 type SetPaneConfigurationResponse struct {
 	soap.Issues
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 type SetPaneConfigurationsRequest struct {
 	// Local element form: qualified.
-	VideoOutput schema.ReferenceToken `soap:"VideoOutput,xs:string"`
+	VideoOutput schema.ReferenceToken `soap:"VideoOutput,xs:string,ns=tls"`
 	// Local element form: qualified.
-	PaneConfiguration []schema.PaneConfiguration `soap:"PaneConfiguration"`
+	PaneConfiguration []schema.PaneConfiguration `soap:"PaneConfiguration,ns=tls"`
 }
 
 // The schema allows extra elements. Response value.
 type SetPaneConfigurationsResponse struct {
 	soap.Issues
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
-// ActionGetServiceCapabilities is the SOAP action for GetServiceCapabilities.
+// ActionGetServiceCapabilities is the SOAP action for GetServiceCapabilities, as the WSDL binding writes it.
 const ActionGetServiceCapabilities = "http://www.onvif.org/ver10/display/wsdl/GetServiceCapabilities"
+
+// OpGetServiceCapabilities describes GetServiceCapabilities. The body element is the WSDL input element.
+var OpGetServiceCapabilities = soap.Operation{
+	Service: "http://www.onvif.org/ver10/display/wsdl",
+	Name:    "GetServiceCapabilities",
+	Action:  ActionGetServiceCapabilities,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/display/wsdl", Local: "GetServiceCapabilities"},
+}
 
 // GetServiceCapabilities is a service portType operation.
 func GetServiceCapabilities(ctx context.Context, caller soap.Caller, req GetServiceCapabilitiesRequest) (*GetServiceCapabilitiesResponse, error) {
 	resp := new(GetServiceCapabilitiesResponse)
-	err := caller.Call(ctx, "", ActionGetServiceCapabilities, req, resp)
+	err := caller.Call(ctx, OpGetServiceCapabilities, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetLayout is the SOAP action for GetLayout.
+// ActionGetLayout is the SOAP action for GetLayout, as the WSDL binding writes it.
 const ActionGetLayout = "http://www.onvif.org/ver10/display/wsdl/GetLayout"
+
+// OpGetLayout describes GetLayout. The body element is the WSDL input element.
+var OpGetLayout = soap.Operation{
+	Service: "http://www.onvif.org/ver10/display/wsdl",
+	Name:    "GetLayout",
+	Action:  ActionGetLayout,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/display/wsdl", Local: "GetLayout"},
+}
 
 // GetLayout is a service portType operation.
 func GetLayout(ctx context.Context, caller soap.Caller, req GetLayoutRequest) (*GetLayoutResponse, error) {
 	resp := new(GetLayoutResponse)
-	err := caller.Call(ctx, "", ActionGetLayout, req, resp)
+	err := caller.Call(ctx, OpGetLayout, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionSetLayout is the SOAP action for SetLayout.
+// ActionSetLayout is the SOAP action for SetLayout, as the WSDL binding writes it.
 const ActionSetLayout = "http://www.onvif.org/ver10/display/wsdl/SetLayout"
+
+// OpSetLayout describes SetLayout. The body element is the WSDL input element.
+var OpSetLayout = soap.Operation{
+	Service: "http://www.onvif.org/ver10/display/wsdl",
+	Name:    "SetLayout",
+	Action:  ActionSetLayout,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/display/wsdl", Local: "SetLayout"},
+}
 
 // SetLayout is a service portType operation.
 func SetLayout(ctx context.Context, caller soap.Caller, req SetLayoutRequest) (*SetLayoutResponse, error) {
 	resp := new(SetLayoutResponse)
-	err := caller.Call(ctx, "", ActionSetLayout, req, resp)
+	err := caller.Call(ctx, OpSetLayout, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetDisplayOptions is the SOAP action for GetDisplayOptions.
+// ActionGetDisplayOptions is the SOAP action for GetDisplayOptions, as the WSDL binding writes it.
 const ActionGetDisplayOptions = "http://www.onvif.org/ver10/display/wsdl/GetDisplayOptions"
+
+// OpGetDisplayOptions describes GetDisplayOptions. The body element is the WSDL input element.
+var OpGetDisplayOptions = soap.Operation{
+	Service: "http://www.onvif.org/ver10/display/wsdl",
+	Name:    "GetDisplayOptions",
+	Action:  ActionGetDisplayOptions,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/display/wsdl", Local: "GetDisplayOptions"},
+}
 
 // GetDisplayOptions is a service portType operation.
 func GetDisplayOptions(ctx context.Context, caller soap.Caller, req GetDisplayOptionsRequest) (*GetDisplayOptionsResponse, error) {
 	resp := new(GetDisplayOptionsResponse)
-	err := caller.Call(ctx, "", ActionGetDisplayOptions, req, resp)
+	err := caller.Call(ctx, OpGetDisplayOptions, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetPaneConfigurations is the SOAP action for GetPaneConfigurations.
+// ActionGetPaneConfigurations is the SOAP action for GetPaneConfigurations, as the WSDL binding writes it.
 const ActionGetPaneConfigurations = "http://www.onvif.org/ver10/display/wsdl/GetPaneConfigurations"
+
+// OpGetPaneConfigurations describes GetPaneConfigurations. The body element is the WSDL input element.
+var OpGetPaneConfigurations = soap.Operation{
+	Service: "http://www.onvif.org/ver10/display/wsdl",
+	Name:    "GetPaneConfigurations",
+	Action:  ActionGetPaneConfigurations,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/display/wsdl", Local: "GetPaneConfigurations"},
+}
 
 // GetPaneConfigurations is a service portType operation.
 func GetPaneConfigurations(ctx context.Context, caller soap.Caller, req GetPaneConfigurationsRequest) (*GetPaneConfigurationsResponse, error) {
 	resp := new(GetPaneConfigurationsResponse)
-	err := caller.Call(ctx, "", ActionGetPaneConfigurations, req, resp)
+	err := caller.Call(ctx, OpGetPaneConfigurations, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetPaneConfiguration is the SOAP action for GetPaneConfiguration.
+// ActionGetPaneConfiguration is the SOAP action for GetPaneConfiguration, as the WSDL binding writes it.
 const ActionGetPaneConfiguration = "http://www.onvif.org/ver10/display/wsdl/GetPaneConfiguration"
+
+// OpGetPaneConfiguration describes GetPaneConfiguration. The body element is the WSDL input element.
+var OpGetPaneConfiguration = soap.Operation{
+	Service: "http://www.onvif.org/ver10/display/wsdl",
+	Name:    "GetPaneConfiguration",
+	Action:  ActionGetPaneConfiguration,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/display/wsdl", Local: "GetPaneConfiguration"},
+}
 
 // GetPaneConfiguration is a service portType operation.
 func GetPaneConfiguration(ctx context.Context, caller soap.Caller, req GetPaneConfigurationRequest) (*GetPaneConfigurationResponse, error) {
 	resp := new(GetPaneConfigurationResponse)
-	err := caller.Call(ctx, "", ActionGetPaneConfiguration, req, resp)
+	err := caller.Call(ctx, OpGetPaneConfiguration, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionSetPaneConfigurations is the SOAP action for SetPaneConfigurations.
+// ActionSetPaneConfigurations is the SOAP action for SetPaneConfigurations, as the WSDL binding writes it.
 const ActionSetPaneConfigurations = "http://www.onvif.org/ver10/display/wsdl/SetPaneConfigurations"
+
+// OpSetPaneConfigurations describes SetPaneConfigurations. The body element is the WSDL input element.
+var OpSetPaneConfigurations = soap.Operation{
+	Service: "http://www.onvif.org/ver10/display/wsdl",
+	Name:    "SetPaneConfigurations",
+	Action:  ActionSetPaneConfigurations,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/display/wsdl", Local: "SetPaneConfigurations"},
+}
 
 // SetPaneConfigurations is a service portType operation.
 func SetPaneConfigurations(ctx context.Context, caller soap.Caller, req SetPaneConfigurationsRequest) (*SetPaneConfigurationsResponse, error) {
 	resp := new(SetPaneConfigurationsResponse)
-	err := caller.Call(ctx, "", ActionSetPaneConfigurations, req, resp)
+	err := caller.Call(ctx, OpSetPaneConfigurations, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionSetPaneConfiguration is the SOAP action for SetPaneConfiguration.
+// ActionSetPaneConfiguration is the SOAP action for SetPaneConfiguration, as the WSDL binding writes it.
 const ActionSetPaneConfiguration = "http://www.onvif.org/ver10/display/wsdl/SetPaneConfiguration"
+
+// OpSetPaneConfiguration describes SetPaneConfiguration. The body element is the WSDL input element.
+var OpSetPaneConfiguration = soap.Operation{
+	Service: "http://www.onvif.org/ver10/display/wsdl",
+	Name:    "SetPaneConfiguration",
+	Action:  ActionSetPaneConfiguration,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/display/wsdl", Local: "SetPaneConfiguration"},
+}
 
 // SetPaneConfiguration is a service portType operation.
 func SetPaneConfiguration(ctx context.Context, caller soap.Caller, req SetPaneConfigurationRequest) (*SetPaneConfigurationResponse, error) {
 	resp := new(SetPaneConfigurationResponse)
-	err := caller.Call(ctx, "", ActionSetPaneConfiguration, req, resp)
+	err := caller.Call(ctx, OpSetPaneConfiguration, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionCreatePaneConfiguration is the SOAP action for CreatePaneConfiguration.
+// ActionCreatePaneConfiguration is the SOAP action for CreatePaneConfiguration, as the WSDL binding writes it.
 const ActionCreatePaneConfiguration = "http://www.onvif.org/ver10/display/wsdl/CreatePaneConfiguration"
+
+// OpCreatePaneConfiguration describes CreatePaneConfiguration. The body element is the WSDL input element.
+var OpCreatePaneConfiguration = soap.Operation{
+	Service: "http://www.onvif.org/ver10/display/wsdl",
+	Name:    "CreatePaneConfiguration",
+	Action:  ActionCreatePaneConfiguration,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/display/wsdl", Local: "CreatePaneConfiguration"},
+}
 
 // CreatePaneConfiguration is a service portType operation.
 func CreatePaneConfiguration(ctx context.Context, caller soap.Caller, req CreatePaneConfigurationRequest) (*CreatePaneConfigurationResponse, error) {
 	resp := new(CreatePaneConfigurationResponse)
-	err := caller.Call(ctx, "", ActionCreatePaneConfiguration, req, resp)
+	err := caller.Call(ctx, OpCreatePaneConfiguration, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionDeletePaneConfiguration is the SOAP action for DeletePaneConfiguration.
+// ActionDeletePaneConfiguration is the SOAP action for DeletePaneConfiguration, as the WSDL binding writes it.
 const ActionDeletePaneConfiguration = "http://www.onvif.org/ver10/display/wsdl/DeletePaneConfiguration"
+
+// OpDeletePaneConfiguration describes DeletePaneConfiguration. The body element is the WSDL input element.
+var OpDeletePaneConfiguration = soap.Operation{
+	Service: "http://www.onvif.org/ver10/display/wsdl",
+	Name:    "DeletePaneConfiguration",
+	Action:  ActionDeletePaneConfiguration,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/display/wsdl", Local: "DeletePaneConfiguration"},
+}
 
 // DeletePaneConfiguration is a service portType operation.
 func DeletePaneConfiguration(ctx context.Context, caller soap.Caller, req DeletePaneConfigurationRequest) (*DeletePaneConfigurationResponse, error) {
 	resp := new(DeletePaneConfigurationResponse)
-	err := caller.Call(ctx, "", ActionDeletePaneConfiguration, req, resp)
+	err := caller.Call(ctx, OpDeletePaneConfiguration, req, resp)
 	if err != nil {
 		return nil, err
 	}

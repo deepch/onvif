@@ -30,7 +30,8 @@ type fakeCaller struct {
 	handlers map[string]func(request, response any) error
 }
 
-func (f *fakeCaller) Call(ctx context.Context, endpoint, action string, request, response any) error {
+func (f *fakeCaller) Call(ctx context.Context, op onvif.Operation, request, response any) error {
+	endpoint, action := op.Endpoint, op.Action
 	if ctx == nil {
 		return errors.New("nil context")
 	}
