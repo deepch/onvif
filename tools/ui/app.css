@@ -924,7 +924,7 @@ button.quiet.danger { color: var(--err); }
   gap: 3px;
 }
 
-.ptz-pad button, .ptz-zoom button { width: 36px; height: 36px; padding: 0; border-radius: 50%; }
+.ptz-pad button, .ptz-zoom button { width: 36px; height: 36px; padding: 0; border-radius: 0; }
 
 .ptz-pad [data-move="up"] { grid-area: up; }
 .ptz-pad [data-move="left"] { grid-area: left; }
