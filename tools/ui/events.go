@@ -294,7 +294,7 @@ func eventItems(res onvif.PullResult, received time.Time, password string) []eve
 	notes := res.Notifications
 	if len(notes) == 0 {
 		for _, m := range res.Messages {
-			notes = append(notes, onvif.Notification{Topic: m.Topic.Value})
+			notes = append(notes, onvif.Notification{Topic: val(m.Topic).Value})
 		}
 	}
 	var secrets []string

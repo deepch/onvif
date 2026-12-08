@@ -38,7 +38,7 @@ func slowPullApp(t *testing.T) (*fakeCam, *app, string, *recordDial) {
 	cam.services = []string{nsDevice, nsMedia2, nsPTZ, nsEvents}
 	// Like the real camera, every call but the clock read needs a login,
 	// so each call goes through the session's authentication client.
-	cam.textOnly = true
+	cam.loginOnly = true
 	a := fastEvents(newApp())
 	dialer := &recordDial{}
 	a.dial = dialer.dial

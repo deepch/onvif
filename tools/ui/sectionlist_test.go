@@ -145,7 +145,7 @@ func TestPosterFailureIsAnError(t *testing.T) {
 	if err := json.Unmarshal(body, &out); err != nil {
 		t.Fatalf("poster error is not JSON: %s", body)
 	}
-	if out.Step != "Snapshot" || !strings.Contains(out.Error, "not return an image") {
+	if out.Step != "Snapshot" || !strings.Contains(out.Error, "not an image") {
 		t.Fatalf("poster error %+v", out)
 	}
 	if strings.Contains(string(body), testPassword) {

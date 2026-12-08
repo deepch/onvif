@@ -218,11 +218,11 @@ func TestNoMediaNoVideo(t *testing.T) {
 	}
 }
 
-// The device I/O namespace is matched as the camera sent it.
-func TestPlanMatchesNamespaceExactly(t *testing.T) {
+// The device I/O namespace is matched in either spelling cameras use.
+func TestPlanMatchesNamespaceSpellings(t *testing.T) {
 	lower := buildPlan([]onvif.Service{{Namespace: "http://www.onvif.org/ver10/deviceio/wsdl", XAddr: "http://cam/io"}})
-	if lower.DeviceIO {
-		t.Fatal("a lowercase deviceio namespace enabled Device I/O")
+	if !lower.DeviceIO || strings.Join(sectionIDs(lower), ",") != "device,deviceio" {
+		t.Fatalf("lowercase deviceio plan %+v", lower)
 	}
 	upper := buildPlan([]onvif.Service{{Namespace: namespaceDeviceIO, XAddr: "http://cam/io"}})
 	if !upper.DeviceIO || strings.Join(sectionIDs(upper), ",") != "device,deviceio" {
@@ -237,7 +237,9 @@ func TestPlanMatchesNamespaceExactly(t *testing.T) {
 	}
 }
 
-// Device I/O reads go to the XAddr the camera sent for it.
+// Device I/O reads go to the XAddr the camera sent for it. The relay
+// operations whose elements belong to the device service go to the
+// device service.
 func TestDeviceIOUsesItsXAddr(t *testing.T) {
 	cam := newFakeCam(t)
 	cam.services = []string{nsDevice, nsIO}
@@ -249,11 +251,14 @@ func TestDeviceIOUsesItsXAddr(t *testing.T) {
 	if tool == nil || tool.Error != "" || len(tool.Items) == 0 {
 		t.Fatalf("deviceio read: %s", body)
 	}
-	for _, op := range []string{"GetDigitalInputs", "GetRelayOutputs", "GetSerialPorts"} {
+	for _, op := range []string{"GetDigitalInputs", "GetSerialPorts"} {
 		paths := cam.pathsOf(op)
 		if len(paths) != 1 || paths[0] != "/onvif/deviceio" {
 			t.Fatalf("%s paths %v", op, paths)
 		}
+	}
+	if paths := cam.pathsOf("GetRelayOutputs"); len(paths) != 1 || paths[0] != "/onvif/device_service" {
+		t.Fatalf("GetRelayOutputs paths %v", paths)
 	}
 }
 

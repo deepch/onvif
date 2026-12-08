@@ -138,12 +138,8 @@ var fullOps = []fullOp{
 	{service: "credential", namespace: "http://www.onvif.org/ver10/credential/wsdl", name: "GetCredentialState", skip: "needs Token"},
 	{service: "credential", namespace: "http://www.onvif.org/ver10/credential/wsdl", name: "GetCredentialIdentifiers", skip: "needs CredentialToken"},
 	{service: "credential", namespace: "http://www.onvif.org/ver10/credential/wsdl", name: "GetCredentialAccessProfiles", skip: "needs CredentialToken"},
-	{service: "credential", namespace: "http://www.onvif.org/ver10/credential/wsdl", name: "GetWhitelist", call: func(ctx context.Context, s *onvif.Session, tok string) (any, error) {
-		return credential.GetWhitelist(ctx, s, credential.GetWhitelistRequest{})
-	}},
-	{service: "credential", namespace: "http://www.onvif.org/ver10/credential/wsdl", name: "GetBlacklist", call: func(ctx context.Context, s *onvif.Session, tok string) (any, error) {
-		return credential.GetBlacklist(ctx, s, credential.GetBlacklistRequest{})
-	}},
+	{service: "credential", namespace: "http://www.onvif.org/ver10/credential/wsdl", name: "GetWhitelist", skip: "needs Any"},
+	{service: "credential", namespace: "http://www.onvif.org/ver10/credential/wsdl", name: "GetBlacklist", skip: "needs Any"},
 	{service: "device", namespace: "http://www.onvif.org/ver10/device/wsdl", name: "GetServices", call: func(ctx context.Context, s *onvif.Session, tok string) (any, error) {
 		return device.GetServices(ctx, s, device.GetServicesRequest{})
 	}},
@@ -241,9 +237,7 @@ var fullOps = []fullOp{
 	{service: "device", namespace: "http://www.onvif.org/ver10/device/wsdl", name: "GetRelayOutputs", call: func(ctx context.Context, s *onvif.Session, tok string) (any, error) {
 		return device.GetRelayOutputs(ctx, s, device.GetRelayOutputsRequest{})
 	}},
-	{service: "device", namespace: "http://www.onvif.org/ver10/device/wsdl", name: "GetDot11Capabilities", call: func(ctx context.Context, s *onvif.Session, tok string) (any, error) {
-		return device.GetDot11Capabilities(ctx, s, device.GetDot11CapabilitiesRequest{})
-	}},
+	{service: "device", namespace: "http://www.onvif.org/ver10/device/wsdl", name: "GetDot11Capabilities", skip: "needs Any"},
 	{service: "device", namespace: "http://www.onvif.org/ver10/device/wsdl", name: "GetDot11Status", skip: "needs InterfaceToken"},
 	{service: "device", namespace: "http://www.onvif.org/ver10/device/wsdl", name: "GetSystemUris", call: func(ctx context.Context, s *onvif.Session, tok string) (any, error) {
 		return device.GetSystemUris(ctx, s, device.GetSystemUrisRequest{})
@@ -291,15 +285,11 @@ var fullOps = []fullOp{
 	{service: "deviceio", namespace: "http://www.onvif.org/ver10/deviceio/wsdl", name: "GetVideoOutputs", call: func(ctx context.Context, s *onvif.Session, tok string) (any, error) {
 		return deviceio.GetVideoOutputs(ctx, s, deviceio.GetVideoOutputsRequest{})
 	}},
-	{service: "deviceio", namespace: "http://www.onvif.org/ver10/deviceio/wsdl", name: "GetVideoSourceConfiguration", need: needVideoSource, call: func(ctx context.Context, s *onvif.Session, tok string) (any, error) {
-		return deviceio.GetVideoSourceConfiguration(ctx, s, deviceio.GetVideoSourceConfigurationRequest{VideoSourceToken: schema.ReferenceToken(tok)})
-	}},
+	{service: "deviceio", namespace: "http://www.onvif.org/ver10/deviceio/wsdl", name: "GetVideoSourceConfiguration", skip: "needs Any"},
 	{service: "deviceio", namespace: "http://www.onvif.org/ver10/deviceio/wsdl", name: "GetVideoOutputConfiguration", skip: "needs VideoOutputToken"},
 	{service: "deviceio", namespace: "http://www.onvif.org/ver10/deviceio/wsdl", name: "GetAudioSourceConfiguration", skip: "needs AudioSourceToken"},
 	{service: "deviceio", namespace: "http://www.onvif.org/ver10/deviceio/wsdl", name: "GetAudioOutputConfiguration", skip: "needs AudioOutputToken"},
-	{service: "deviceio", namespace: "http://www.onvif.org/ver10/deviceio/wsdl", name: "GetVideoSourceConfigurationOptions", need: needVideoSource, call: func(ctx context.Context, s *onvif.Session, tok string) (any, error) {
-		return deviceio.GetVideoSourceConfigurationOptions(ctx, s, deviceio.GetVideoSourceConfigurationOptionsRequest{VideoSourceToken: schema.ReferenceToken(tok)})
-	}},
+	{service: "deviceio", namespace: "http://www.onvif.org/ver10/deviceio/wsdl", name: "GetVideoSourceConfigurationOptions", skip: "needs Any"},
 	{service: "deviceio", namespace: "http://www.onvif.org/ver10/deviceio/wsdl", name: "GetVideoOutputConfigurationOptions", skip: "needs VideoOutputToken"},
 	{service: "deviceio", namespace: "http://www.onvif.org/ver10/deviceio/wsdl", name: "GetAudioSourceConfigurationOptions", skip: "needs AudioSourceToken"},
 	{service: "deviceio", namespace: "http://www.onvif.org/ver10/deviceio/wsdl", name: "GetAudioOutputConfigurationOptions", skip: "needs AudioOutputToken"},
@@ -346,9 +336,7 @@ var fullOps = []fullOp{
 		return event.GetEventBrokers(ctx, s, event.GetEventBrokersRequest{})
 	}},
 	{service: "event", namespace: "http://docs.oasis-open.org/wsn/bw-2", name: "GetCurrentMessage", skip: "needs Topic"},
-	{service: "event", namespace: "http://docs.oasis-open.org/wsn/bw-2", name: "GetMessages", call: func(ctx context.Context, s *onvif.Session, tok string) (any, error) {
-		return event.GetMessages(ctx, s, schema.WsntGetMessages{})
-	}},
+	{service: "event", namespace: "http://docs.oasis-open.org/wsn/bw-2", name: "GetMessages", skip: "needs Any"},
 	{service: "imaging", namespace: "http://www.onvif.org/ver20/imaging/wsdl", name: "GetServiceCapabilities", call: func(ctx context.Context, s *onvif.Session, tok string) (any, error) {
 		return imaging.GetServiceCapabilities(ctx, s, imaging.GetServiceCapabilitiesRequest{})
 	}},
