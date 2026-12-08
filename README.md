@@ -159,6 +159,8 @@ if err := sub.Unsubscribe(ctx); err != nil {
 
 `examples/events` runs that sequence on a connected session.
 
+Each `PullResult.Notifications` entry has the topic, the `tt:Message` time, `PropertyOperation`, the `Source`, `Key`, and `Data` items, and the raw `NotificationMessage` XML as the camera sent it.
+
 ## Translations
 
 The sample code on every page is Go.

@@ -150,6 +150,7 @@ func (t *Transport) Call(ctx context.Context, endpoint, action string, request, 
 		}
 		return err
 	}
+	responseBody(ctx, data)
 	return decodeResponse(resp.StatusCode, data, response)
 }
 

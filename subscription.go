@@ -121,7 +121,12 @@ type CreateResult struct {
 
 // PullResult is one PullMessages response.
 type PullResult struct {
-	Messages        []schema.WsntNotificationMessageHolderType
+	Messages []schema.WsntNotificationMessageHolderType
+	// Notifications holds each message as the device sent it: the topic,
+	// the tt:Message time, PropertyOperation, Source, Key, and Data items,
+	// and the raw XML. It follows the order of the response. When the
+	// response body could not be read again, only Topic is set.
+	Notifications   []Notification
 	CurrentTime     time.Time
 	TerminationTime time.Time
 
@@ -235,6 +240,8 @@ func (s *Subscription) Pull(ctx context.Context) (PullResult, error) {
 	timeout := s.pullTimeout
 	limit := s.limit
 	step := 0
+	var body []byte
+	ctx = soap.WithResponseBody(ctx, func(b []byte) { body = append(body[:0], b...) })
 	resp, err := s.pullCall(ctx, timeout, limit)
 	for err != nil && retryablePullFault(err) {
 		nextTimeout, nextLimit, nextStep, ok := s.nextPull(err, timeout, limit, step)
@@ -255,7 +262,27 @@ func (s *Subscription) Pull(ctx context.Context) (PullResult, error) {
 			s.httpTimeout = s.pullTimeout + httpTimeoutMargin
 		}
 	}
-	return s.finishPull(resp), nil
+	res := s.finishPull(resp)
+	res.Notifications = notificationsFor(res.Messages, body)
+	return res, nil
+}
+
+// notificationsFor reads the notifications from the response body. A
+// caller that does not pass the body through gets the decoded topics.
+func notificationsFor(msgs []schema.WsntNotificationMessageHolderType, body []byte) []Notification {
+	if len(body) > 0 {
+		if out := parseNotifications(body); len(out) > 0 {
+			return out
+		}
+	}
+	if len(msgs) == 0 {
+		return nil
+	}
+	out := make([]Notification, len(msgs))
+	for i, m := range msgs {
+		out[i].Topic = strings.Join(strings.Fields(m.Topic.Value), " ")
+	}
+	return out
 }
 
 func (s *Subscription) pullCall(ctx context.Context, timeout time.Duration, limit int) (*event.PullMessagesResponse, error) {
