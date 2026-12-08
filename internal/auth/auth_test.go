@@ -100,28 +100,47 @@ func TestCreatedFollowsDeviceOffset(t *testing.T) {
 	client.SetDeviceTime(device, sample)
 	client.SetRandom(&cycleReader{b: nonce})
 
-	for i, wantCreated := range []string{"2020-01-02T01:05:35Z", "2020-01-02T01:06:35Z"} {
+	cases := []struct{ created, expires string }{
+		{"2020-01-02T01:05:35Z", "2020-01-02T01:10:35Z"},
+		{"2020-01-02T01:06:35Z", "2020-01-02T01:11:35Z"},
+	}
+	for i, want := range cases {
 		resp, err := client.Do(context.Background(), srv.Client(), newReq(t, http.MethodPost, srv.URL, envelopeWithHeader))
 		if err != nil {
 			t.Fatalf("call %d: %v", i, err)
 		}
 		resp.Body.Close()
 		body := bodies[i]
-		created := elementText(t, body, "Created")
-		if created != wantCreated {
-			t.Fatalf("Created = %s, want %s", created, wantCreated)
+		security := elementText(t, body, "Security")
+		token := elementText(t, security, "UsernameToken")
+		stamp := elementText(t, security, "Timestamp")
+		created := elementText(t, token, "Created")
+		if created != want.created {
+			t.Fatalf("UsernameToken Created = %s, want %s", created, want.created)
 		}
-		raw, err := base64.StdEncoding.DecodeString(elementText(t, body, "Nonce"))
+		if got := elementText(t, stamp, "Created"); got != want.created {
+			t.Fatalf("Timestamp Created = %s, want %s", got, want.created)
+		}
+		if got := elementText(t, stamp, "Expires"); got != want.expires {
+			t.Fatalf("Timestamp Expires = %s, want %s", got, want.expires)
+		}
+		if !strings.Contains(body, `<Timestamp xmlns="http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-wssecurity-utility-1.0.xsd">`) {
+			t.Fatalf("Timestamp is not in the wsu namespace: %s", body)
+		}
+		if strings.Contains(token, "Expires") {
+			t.Fatalf("UsernameToken carries Expires: %s", token)
+		}
+		raw, err := base64.StdEncoding.DecodeString(elementText(t, token, "Nonce"))
 		if err != nil {
 			t.Fatal(err)
 		}
 		if !bytes.Equal(raw, nonce) {
 			t.Fatalf("nonce = %x, want %x", raw, nonce)
 		}
-		got := elementText(t, body, "Password")
-		want := auth.PasswordDigest(raw, created, password)
-		if got != want {
-			t.Fatalf("Password = %s, want digest of the Created string %s", got, want)
+		got := elementText(t, token, "Password")
+		wantDigest := auth.PasswordDigest(raw, created, password)
+		if got != wantDigest {
+			t.Fatalf("Password = %s, want digest of the UsernameToken Created string %s", got, wantDigest)
 		}
 		if !strings.Contains(body, "s:mustUnderstand=\"1\"") {
 			t.Fatalf("security header missing mustUnderstand: %s", body)
@@ -231,7 +250,7 @@ func TestPasswordTextIsSeparate(t *testing.T) {
 	if !strings.Contains(got.body, "PasswordText") {
 		t.Fatalf("body missing PasswordText: %s", got.body)
 	}
-	if strings.Contains(got.body, "PasswordDigest") || strings.Contains(got.body, "<Nonce") {
+	if strings.Contains(got.body, "PasswordDigest") || strings.Contains(got.body, "<Nonce") || strings.Contains(got.body, "<Timestamp") {
 		t.Fatalf("PasswordText request carried digest material: %s", got.body)
 	}
 	if !strings.Contains(got.body, "a&amp;b") || !strings.Contains(got.body, "p&amp;ss&lt;w&#34;ord") {

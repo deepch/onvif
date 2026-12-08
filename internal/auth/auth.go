@@ -9,7 +9,9 @@
 // HTTP Digest selects MD5 before any other algorithm.
 //
 // Created comes from an injected clock plus the offset learned from one
-// device UTC time. The digest hashes that exact Created string.
+// device UTC time. The digest hashes that exact Created string. A
+// PasswordDigest request also carries a wsu:Timestamp with the same Created
+// and an Expires five minutes later; the Timestamp is not hashed.
 package auth
 
 import (
@@ -303,24 +305,37 @@ func (c *Client) secureBody(body []byte, digest bool) ([]byte, error) {
 		return nil, err
 	}
 	var nonce []byte
-	var created string
+	var created, expires string
 	if digest {
 		nonce, err = c.readRandom(nonceSize)
 		if err != nil {
 			return nil, err
 		}
-		created = c.created()
+		now := c.deviceNow()
+		created = formatTime(now)
+		expires = formatTime(now.Add(timestampTTL))
 	}
-	block := usernameToken(env.prefix, ns, c.username, c.password, digest, nonce, created)
+	block := usernameToken(env.prefix, ns, c.username, c.password, digest, nonce, created, expires)
 	return insertSecurity(string(body), env, block)
 }
 
-func (c *Client) created() string {
+// timestampTTL is the gap between wsu:Timestamp Created and Expires. The
+// UsernameToken profile, section 3.1, gives five minutes as the guideline
+// freshness window for rejecting stale tokens.
+const timestampTTL = 5 * time.Minute
+
+// deviceNow is the injected clock plus the device offset, in UTC.
+func (c *Client) deviceNow() time.Time {
 	now := time.Now()
 	if c.clock != nil {
 		now = c.clock()
 	}
-	return now.Add(c.offset).UTC().Format("2006-01-02T15:04:05Z")
+	return now.Add(c.offset).UTC()
+}
+
+// formatTime writes t as xsd:dateTime in UTC with whole seconds.
+func formatTime(t time.Time) string {
+	return t.UTC().Format("2006-01-02T15:04:05Z")
 }
 
 func (c *Client) readRandom(n int) ([]byte, error) {

@@ -102,7 +102,7 @@ The ladder tries one mode at a time, in this order. A later call that receives H
 
 `auto` is the default. It remembers the mode that worked and uses that mode on later calls.
 
-The clock offset comes from one `GetSystemDateAndTime`. Created follows that offset.
+The clock offset comes from one `GetSystemDateAndTime`. A PasswordDigest request carries the device time twice in the same Security header: in the UsernameToken `wsu:Created` and in a `wsu:Timestamp` with `wsu:Created` and `wsu:Expires`. Both Created values are the same string, the local clock plus that offset written in UTC with whole seconds. Expires is five minutes after Created, the freshness guideline of the UsernameToken profile. The digest hashes only the UsernameToken Created string; the Timestamp does not change the digest input. PasswordText, HTTP Digest, and HTTP Basic carry no Created or Timestamp.
 
 A request does not send HTTP Digest and a UsernameToken as two competing defaults at once. The ladder tries the next mode on HTTP 401 or `NotAuthorized`.
 
