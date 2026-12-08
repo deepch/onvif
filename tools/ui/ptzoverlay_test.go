@@ -2,6 +2,7 @@ package main
 
 import (
 	"net/http"
+	"os"
 	"strings"
 	"testing"
 )
@@ -153,5 +154,18 @@ func TestPanOnlyMoveHasNoY(t *testing.T) {
 	}
 	if cam.count("Stop") != 1 {
 		t.Fatal("release did not send Stop")
+	}
+}
+
+// The move pad and zoom buttons on the picture are square, not round,
+// and keep their 36px size.
+func TestPTZButtonsSquare(t *testing.T) {
+	css, err := os.ReadFile("app.css")
+	if err != nil {
+		t.Fatal(err)
+	}
+	rule := ".ptz-pad button, .ptz-zoom button { width: 36px; height: 36px; padding: 0; border-radius: 0; }"
+	if !strings.Contains(string(css), rule) {
+		t.Fatalf("app.css has no square PTZ button rule %q", rule)
 	}
 }
