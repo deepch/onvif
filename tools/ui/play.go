@@ -74,16 +74,16 @@ func (a *app) handleMSE(w http.ResponseWriter, r *http.Request) {
 		if !errors.Is(err, errNotConnected) && !errors.Is(err, errBusy) && !errors.Is(err, errNoStream) {
 			status = http.StatusBadRequest
 		}
-		a.write(w, status, &response{Error: err.Error()}, password)
+		a.write(w, status, &response{Error: err.Error(), Step: "Play"}, password)
 		return
 	}
 	defer a.endPlay(v)
 
 	start := time.Now()
 	client, err := a.dialer()(target, rtspDialTimeout)
-	a.record("Play", start, err, password)
+	a.record("RTSPDial", start, err, password)
 	if err != nil {
-		a.write(w, http.StatusBadGateway, &response{Error: err.Error()}, password)
+		a.write(w, http.StatusBadGateway, &response{Error: err.Error(), Step: "RTSPDial"}, password)
 		return
 	}
 	// vdk skips audio tracks when this is set, and still depacketizes H.265.
@@ -97,14 +97,15 @@ func (a *app) handleMSE(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	streamsStart := time.Now()
 	streams, err := client.Streams()
 	if err != nil {
 		if v.stopping() {
 			a.write(w, http.StatusConflict, &response{Error: "stopped"}, password)
 			return
 		}
-		a.record("Play", start, err, password)
-		a.write(w, http.StatusBadGateway, &response{Error: err.Error()}, password)
+		a.record("RTSPStreams", streamsStart, err, password)
+		a.write(w, http.StatusBadGateway, &response{Error: err.Error(), Step: "RTSPStreams"}, password)
 		return
 	}
 
@@ -112,27 +113,30 @@ func (a *app) handleMSE(w http.ResponseWriter, r *http.Request) {
 	// frame is the codec string and the following binary frames are fMP4.
 	mux, err := mse.NewMuxer(r, w)
 	if err != nil {
-		a.record("Play", start, err, password)
+		a.record("Websocket", streamsStart, err, password)
 		return
 	}
 	defer mux.WriteTrailer()
 
 	if err := mux.WriteHeader(streams); err != nil {
-		a.record("Play", start, err, password)
+		a.record("MSEHeader", streamsStart, err, password)
 		return
 	}
+	a.record("RTSPStreams", streamsStart, nil, password)
 
+	// RTSPRead and MSEWrite durations cover the whole time the picture played.
+	playStart := time.Now()
 	for {
 		pkt, err := client.ReadPacket()
 		if err != nil {
 			if !v.stopping() {
-				a.record("Play", start, err, password)
+				a.record("RTSPRead", playStart, err, password)
 			}
 			return
 		}
 		if err := mux.WritePacket(pkt); err != nil {
 			if !v.stopping() {
-				a.record("Play", start, err, password)
+				a.record("MSEWrite", playStart, err, password)
 			}
 			return
 		}

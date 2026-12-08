@@ -16,28 +16,44 @@
       <span>onvif</span>
     </a>
     <form class="cred" id="search-form" method="post" action="/api/discover">
-      <input id="username" name="username" type="text" autocomplete="username" placeholder="Username" aria-label="Username" spellcheck="false">
-      <input id="password" name="password" type="password" autocomplete="current-password" placeholder="Password" aria-label="Password">
       <button class="primary" type="submit" id="search">Search</button>
     </form>
   </header>
   <div class="layout">
     <aside class="side">
+      <div class="side-head">
+        <span class="side-title">Cameras</span>
+        <span class="status" id="search-status" data-tone="idle" role="status">Not searched</span>
+      </div>
+      <form class="login" id="login" data-tone="idle" autocomplete="on" onsubmit="return false">
+        <span class="login-title">Camera login</span>
+        <input id="username" name="username" type="text" autocomplete="username" placeholder="Username" aria-label="Username" spellcheck="false">
+        <input id="password" name="password" type="password" autocomplete="current-password" placeholder="Password" aria-label="Password">
+        <p class="login-note" id="login-note" role="status">Used for every camera below and the address.</p>
+        <button class="quiet login-anyway" type="button" id="login-anyway" hidden>Connect without login</button>
+      </form>
       <nav id="cameras" class="cameras" aria-label="Cameras">
         <button class="empty" type="button" id="search-empty">Search the local network.</button>
       </nav>
       <form class="manual" id="manual" method="post" action="/api/connect">
         <label for="address">Address</label>
         <div class="manual-row">
-          <input id="address" name="address" type="text" autocomplete="off" spellcheck="false">
+          <input id="address" name="address" type="text" autocomplete="off" spellcheck="false" placeholder="Host or device_service URL">
           <button class="quiet" type="submit" id="open">Open</button>
         </div>
       </form>
     </aside>
     <main>
       <section class="card" id="card">
+        <div class="statusbar" aria-label="Status">
+          <span class="chip" id="chip-search" data-tone="idle"><span class="chip-label">Search</span> <b>Not searched</b></span>
+          <span class="chip" id="chip-device" data-tone="idle"><span class="chip-label">Device</span> <b>Disconnected</b></span>
+          <span class="chip" id="chip-play" data-tone="idle"><span class="chip-label">Playback</span> <b>Idle</b></span>
+        </div>
         <div id="stage" class="stage is-idle">
-          <video id="video" playsinline></video>
+          <video id="video" playsinline muted></video>
+          <span class="badge badge-play" id="play-badge" data-tone="idle">Idle</span>
+          <span class="badge badge-audio" title="The RTSP reader skips audio tracks.">Audio off</span>
           <div class="stage-note">
             <p id="stage-text" role="status">Pick a camera</p>
             <button class="primary" type="button" id="retry" hidden>Retry</button>
@@ -48,23 +64,35 @@
           <select id="profile" aria-label="Profile" disabled>
             <option value="">Profile</option>
           </select>
-          <button class="primary" type="button" id="play">Play</button>
+          <button class="primary" type="button" id="play" disabled>Play</button>
         </div>
-        <ul class="facts">
-          <li><span>Model</span> <b id="model">—</b></li>
-          <li><span>Firmware</span> <b id="firmware">—</b></li>
-          <li><span>Profiles</span> <b id="count">—</b></li>
-        </ul>
+        <p class="last-error" id="last-error" role="alert" hidden></p>
+        <dl class="facts">
+          <div><dt>Device</dt><dd id="device-state">Disconnected</dd></div>
+          <div><dt>Address</dt><dd id="device-address">—</dd></div>
+          <div><dt>Model</dt><dd id="model">—</dd></div>
+          <div><dt>Firmware</dt><dd id="firmware">—</dd></div>
+          <div><dt>Profile</dt><dd id="profile-shown">—</dd></div>
+          <div><dt>Stream</dt><dd id="stream-shown">—</dd></div>
+        </dl>
       </section>
-      <details class="details">
-        <summary>Details</summary>
-        <div class="detail-log" id="detail-log"></div>
-        <pre id="detail-raw"></pre>
-      </details>
+      <section class="card calls">
+        <h3>Calls</h3>
+        <table class="call-log">
+          <thead><tr><th>Call</th><th>Result</th><th>Time</th></tr></thead>
+          <tbody id="call-log"><tr class="call-none"><td colspan="3">No calls yet.</td></tr></tbody>
+        </table>
+        <details class="details">
+          <summary>Details</summary>
+          <div class="detail-log" id="detail-log"></div>
+          <pre id="detail-raw"></pre>
+        </details>
+      </section>
     </main>
   </div>
 <script>
 (function () {
+  var CALLS_SHOWN = 8;
   var profiles = [];
   var socket = null;
   var mediaSource = null;
@@ -72,10 +100,14 @@
   var queue = [];
   var objectURL = "";
   var selectedXaddr = "";
+  var selectedButton = null;
   var connected = false;
   var live = false;
   var playGen = 0;
+  var connectGen = 0;
   var retryAction = null;
+  var deviceState = "disconnected";
+  var playState = "idle";
 
   var username = document.getElementById("username");
   var password = document.getElementById("password");
@@ -84,32 +116,12 @@
   var stageText = document.getElementById("stage-text");
   var retry = document.getElementById("retry");
   var playButton = document.getElementById("play");
+  var profileSelect = document.getElementById("profile");
   var cameraName = document.getElementById("camera-name");
-  var model = document.getElementById("model");
-  var firmware = document.getElementById("firmware");
-  var count = document.getElementById("count");
+  var lastError = document.getElementById("last-error");
 
-  function showIdle() {
-    stage.className = "stage is-idle";
-    stageText.textContent = "Pick a camera";
-    retry.hidden = true;
-  }
-
-  function showPlaying() {
-    stage.className = "stage is-playing";
-    retry.hidden = true;
-  }
-
-  function showError(message) {
-    stage.className = "stage is-error";
-    stageText.textContent = message || "Something went wrong.";
-    retry.hidden = false;
-    setLive(false);
-  }
-
-  function setLive(on) {
-    live = on;
-    playButton.textContent = on ? "Stop" : "Play";
+  function text(id, value) {
+    document.getElementById(id).textContent = dash(value);
   }
 
   function dash(value) {
@@ -117,13 +129,133 @@
     return String(value);
   }
 
+  function setChip(id, tone, value) {
+    var chip = document.getElementById(id);
+    chip.dataset.tone = tone;
+    chip.querySelector("b").textContent = value;
+  }
+
+  // failure turns a response or a thrown error into "Step failed: message".
+  function failure(step, err) {
+    var name = (err && err.step) || step;
+    var message = (err && err.message) || "unknown error";
+    return name + " failed: " + message;
+  }
+
+  function showLastError(message) {
+    lastError.textContent = message;
+    lastError.hidden = !message;
+  }
+
+  // Search status: idle, searching, N found, or the search error.
+  function setSearch(tone, value) {
+    var status = document.getElementById("search-status");
+    status.dataset.tone = tone;
+    status.textContent = value;
+    status.title = value;
+    setChip("chip-search", tone, value);
+  }
+
+  // Device status: disconnected, connecting, connected, unauthorized, or the error.
+  var deviceWords = {
+    disconnected: ["idle", "Disconnected"],
+    connecting: ["busy", "Connecting…"],
+    connected: ["ok", "Connected"],
+    unauthorized: ["bad", "Unauthorized"],
+    error: ["bad", "Connect failed"]
+  };
+
+  function setDevice(state, detail) {
+    deviceState = state;
+    var word = deviceWords[state];
+    setChip("chip-device", word[0], word[1]);
+    var shown = detail ? word[1] + " · " + detail : word[1];
+    var cell = document.getElementById("device-state");
+    cell.textContent = shown;
+    cell.dataset.tone = word[0];
+    if (selectedButton) {
+      var tag = selectedButton.querySelector(".camera-state");
+      if (tag) {
+        tag.textContent = word[1];
+        tag.dataset.tone = word[0];
+      }
+    }
+    playButton.disabled = !(connected && profiles.length) && !live;
+  }
+
+  // Playback status on the stage: idle, dialing, playing, stopped, or the error.
+  var playWords = {
+    idle: ["idle", "Idle"],
+    dialing: ["busy", "Dialing…"],
+    playing: ["ok", "Playing"],
+    stopped: ["idle", "Stopped"],
+    error: ["bad", "Play failed"]
+  };
+
+  function setPlay(state) {
+    playState = state;
+    var word = playWords[state];
+    var badge = document.getElementById("play-badge");
+    badge.dataset.tone = word[0];
+    badge.textContent = word[1];
+    setChip("chip-play", word[0], word[1]);
+    stage.className = "stage is-" + (state === "playing" ? "playing" : state === "error" ? "error" : "idle");
+  }
+
+  function stageNote(message, canRetry) {
+    stageText.textContent = message;
+    retry.hidden = !canRetry;
+  }
+
+  function setLive(on) {
+    live = on;
+    playButton.textContent = on ? "Stop" : "Play";
+    playButton.disabled = !on && !(connected && profiles.length);
+  }
+
   function clearFacts() {
-    model.textContent = "—";
-    firmware.textContent = "—";
-    count.textContent = "—";
+    text("device-address", "");
+    text("model", "");
+    text("firmware", "");
+    text("profile-shown", "");
+    text("stream-shown", "");
+  }
+
+  function renderCalls(log) {
+    var body = document.getElementById("call-log");
+    body.replaceChildren();
+    var rows = (log || []).slice(-CALLS_SHOWN).reverse();
+    if (!rows.length) {
+      var none = document.createElement("tr");
+      none.className = "call-none";
+      var cell = document.createElement("td");
+      cell.colSpan = 3;
+      cell.textContent = "No calls yet.";
+      none.appendChild(cell);
+      body.appendChild(none);
+      return;
+    }
+    rows.forEach(function (entry) {
+      var row = document.createElement("tr");
+      var op = document.createElement("td");
+      op.className = "call-op";
+      op.textContent = entry.operation;
+      var result = document.createElement("td");
+      result.className = entry.error ? "call-bad" : "call-ok";
+      result.textContent = entry.error ? entry.error : "OK";
+      result.title = entry.error || "OK";
+      var took = document.createElement("td");
+      took.className = "call-time";
+      took.textContent = entry.duration;
+      row.appendChild(op);
+      row.appendChild(result);
+      row.appendChild(took);
+      body.appendChild(row);
+    });
   }
 
   function renderDetails(data) {
+    renderCalls(data.log);
     var log = document.getElementById("detail-log");
     log.replaceChildren();
     (data.log || []).slice().reverse().forEach(function (entry) {
@@ -142,36 +274,108 @@
 
   function renderProfiles(list) {
     profiles = list || [];
-    var select = document.getElementById("profile");
-    select.replaceChildren();
+    profileSelect.replaceChildren();
     if (!profiles.length) {
       var empty = document.createElement("option");
       empty.value = "";
       empty.textContent = "Profile";
-      select.appendChild(empty);
-      select.disabled = true;
+      profileSelect.appendChild(empty);
+      profileSelect.disabled = true;
+      showProfile();
       return;
     }
     profiles.forEach(function (profile, index) {
       var option = document.createElement("option");
       option.value = String(index);
       option.textContent = profile.name || profile.token || "Profile";
-      select.appendChild(option);
+      profileSelect.appendChild(option);
     });
-    select.disabled = false;
+    profileSelect.disabled = false;
+    showProfile();
   }
 
   function selectedProfile() {
-    var select = document.getElementById("profile");
-    if (select.disabled || select.value === "") return null;
-    return profiles[Number(select.value)] || null;
+    if (profileSelect.disabled || profileSelect.value === "") return null;
+    return profiles[Number(profileSelect.value)] || null;
+  }
+
+  function showProfile() {
+    var profile = selectedProfile();
+    if (!profile) {
+      text("profile-shown", connected ? "No profiles" : "");
+      return;
+    }
+    var label = profile.name || profile.token;
+    if (profile.name && profile.token && profile.name !== profile.token) label += " (" + profile.token + ")";
+    text("profile-shown", label);
+  }
+
+  function showStream(stream) {
+    if (!stream || !stream.host) {
+      text("stream-shown", "");
+      return;
+    }
+    text("stream-shown", stream.host + (stream.path || ""));
   }
 
   function markSelected(button) {
+    selectedButton = button;
     var rows = document.querySelectorAll("button.camera");
     Array.prototype.forEach.call(rows, function (row) {
-      row.classList.toggle("is-selected", row === button);
+      var on = row === button;
+      row.classList.toggle("is-selected", on);
+      var tag = row.querySelector(".camera-state");
+      if (tag && !on) tag.textContent = "";
     });
+  }
+
+  var loginBox = document.getElementById("login");
+  var loginNote = document.getElementById("login-note");
+  var loginAnyway = document.getElementById("login-anyway");
+  var pendingConnect = null;
+
+  function missingLogin() {
+    var missing = [];
+    if (!username.value.trim()) missing.push("Username");
+    if (!password.value) missing.push("Password");
+    return missing;
+  }
+
+  function loginHint(tone, message, anyway) {
+    loginBox.dataset.tone = tone;
+    loginNote.textContent = message;
+    loginAnyway.hidden = !anyway;
+  }
+
+  function refreshLoginHint() {
+    var missing = missingLogin();
+    if (!missing.length) {
+      loginHint("ok", "Used for every camera below and the address.", false);
+      pendingConnect = null;
+      return;
+    }
+    if (loginBox.dataset.tone === "busy" && !pendingConnect) return;
+    if (pendingConnect || loginBox.dataset.tone === "bad") {
+      loginHint("bad", missing.join(" and ") + (missing.length > 1 ? " are" : " is") + " empty. Fill it in, then pick the camera again.", !!pendingConnect);
+      return;
+    }
+    loginHint("idle", "Used for every camera below and the address.", false);
+  }
+
+  // requireLogin stops a connect when a credential field is empty and says
+  // so next to the cameras, so a missing login is not found by a later 401.
+  function requireLogin(go) {
+    var missing = missingLogin();
+    if (!missing.length) {
+      pendingConnect = null;
+      go();
+      return;
+    }
+    pendingConnect = go;
+    loginHint("bad", missing.join(" and ") + (missing.length > 1 ? " are" : " is") + " empty. Fill it in, then pick the camera again.", true);
+    setDevice("disconnected");
+    stageNote("Enter the camera login on the left first.", false);
+    (missing[0] === "Username" ? username : password).focus();
   }
 
   function startSearch() {
@@ -193,27 +397,42 @@
   function renderCameras(list, searched) {
     var root = document.getElementById("cameras");
     root.replaceChildren();
+    selectedButton = null;
     if (!list || !list.length) {
-      showCameraPrompt(searched ? "No cameras found." : "Search the local network.");
+      showCameraPrompt(searched ? "No cameras found. Search again." : "Search the local network.");
       return;
     }
     list.forEach(function (cam) {
       var button = document.createElement("button");
       button.type = "button";
       button.className = "camera";
-      if (cam.xaddr && cam.xaddr === selectedXaddr) button.classList.add("is-selected");
       var name = document.createElement("span");
       name.className = "camera-name";
       name.textContent = cam.name || cam.address || "Camera";
       var addr = document.createElement("span");
       addr.className = "camera-address";
       addr.textContent = cam.address || "";
+      var tag = document.createElement("span");
+      tag.className = "camera-state";
       button.appendChild(name);
       button.appendChild(addr);
+      button.appendChild(tag);
+      if (cam.xaddr && cam.xaddr === selectedXaddr) {
+        button.classList.add("is-selected");
+        selectedButton = button;
+        var word = deviceWords[deviceState];
+        if (deviceState !== "disconnected") {
+          tag.textContent = word[1];
+          tag.dataset.tone = word[0];
+        }
+      }
       button.addEventListener("click", function () {
         selectedXaddr = cam.xaddr || "";
         markSelected(button);
-        connectAddress(cam.xaddr || cam.address, cam.name || cam.address);
+        cameraName.textContent = cam.name || cam.address || "";
+        requireLogin(function () {
+          connectAddress(cam.xaddr || cam.address, cam.name || cam.address);
+        });
       });
       root.appendChild(button);
     });
@@ -228,8 +447,24 @@
     var data = {};
     try { data = await res.json(); } catch (err) { data = {}; }
     if (data && data.log) renderDetails(data);
-    if (!res.ok) throw new Error((data && data.error) || ("HTTP " + res.status));
+    if (!res.ok) {
+      var failed = new Error((data && data.error) || ("HTTP " + res.status));
+      failed.step = data && data.step;
+      failed.unauthorized = !!(data && data.unauthorized);
+      throw failed;
+    }
     return data;
+  }
+
+  async function refreshState() {
+    try {
+      var res = await fetch("/api/state");
+      var data = await res.json();
+      if (data && data.log) renderDetails(data);
+      return data;
+    } catch (err) {
+      return null;
+    }
   }
 
   function resetMedia() {
@@ -268,28 +503,62 @@
   }
 
   async function connectAddress(address, label) {
+    var gen = ++connectGen;
     retryAction = function () { connectAddress(address, label); };
     connected = false;
-    await stopPlayback();
     cameraName.textContent = label || address || "";
     clearFacts();
     renderProfiles([]);
-    showIdle();
+    setDevice("connecting");
+    setPlay("idle");
+    stageNote("Connecting to " + (label || address) + "…", false);
+    await stopPlayback();
     try {
       var data = await post("/api/connect", {
         address: address,
         username: username.value,
         password: password.value
       });
+      if (gen !== connectGen) return;
       connected = true;
+      text("device-address", data.endpoint);
+      text("model", data.model);
+      text("firmware", data.firmware);
       renderProfiles(data.profiles || []);
-      model.textContent = dash(data.model);
-      firmware.textContent = dash(data.firmware);
-      count.textContent = data.profileCount == null ? "—" : String(data.profileCount);
-      showIdle();
+      if (data.unauthorized) {
+        var refused = (data.step || "Profiles") + " refused the username or password.";
+        setDevice("unauthorized", data.step || "Profiles");
+        showLastError(refused);
+        stageNote(refused + " Check the camera login on the left, then retry.", true);
+        loginHint("bad", "The camera refused this login.", false);
+        return;
+      }
+      setDevice("connected");
+      showLastError("");
+      stageNote(profiles.length ? "Connected. Pick a profile and press Play." : "Connected, but the camera has no profiles.", false);
     } catch (err) {
-      showError(err.message);
+      if (gen !== connectGen) return;
+      var message = failure("Connect", err);
+      text("device-address", "");
+      if (err.unauthorized) {
+        setDevice("unauthorized", err.step || "Connect");
+        message = (err.step || "Connect") + " refused the username or password.";
+        loginHint("bad", "The camera refused this login.", false);
+      } else {
+        setDevice("error", err.step || "Connect");
+      }
+      showLastError(message);
+      setPlay("idle");
+      stage.className = "stage is-error";
+      stageNote(message, true);
     }
+  }
+
+  function playFailed(message) {
+    setLive(false);
+    setPlay("error");
+    showLastError(message);
+    stageNote(message, true);
   }
 
   function drain() {
@@ -297,13 +566,15 @@
     try {
       sourceBuffer.appendBuffer(queue.shift());
     } catch (err) {
-      showError(err.message);
+      stopSocket();
+      playFailed("Browser buffer failed: " + err.message);
     }
   }
 
-  function attachCodec(codec) {
+  function attachCodec(codec, gen) {
     if (codec.indexOf('"') !== -1) {
-      showError("Codec string was rejected.");
+      stopSocket();
+      playFailed("Codec failed: the codec string was rejected.");
       return;
     }
     var video = document.getElementById("video");
@@ -312,18 +583,21 @@
     objectURL = URL.createObjectURL(mediaSource);
     video.src = objectURL;
     mediaSource.addEventListener("sourceopen", function () {
+      if (gen !== playGen) return;
       try {
         sourceBuffer = mediaSource.addSourceBuffer('video/mp4; codecs="' + codec + '"');
         sourceBuffer.mode = "segments";
         sourceBuffer.addEventListener("updateend", drain);
         drain();
-        showPlaying();
+        setPlay("playing");
         var playPromise = video.play();
         if (playPromise && playPromise.catch) playPromise.catch(function () { /* user can press play on the video */ });
       } catch (err) {
-        showError(err.message);
+        stopSocket();
+        playFailed("Browser codec " + codec + " failed: " + err.message);
       }
     }, { once: true });
+    refreshState();
   }
 
   function startMSE() {
@@ -335,7 +609,7 @@
     current.onmessage = function (event) {
       if (gen !== playGen || socket !== current) return;
       if (typeof event.data === "string") {
-        attachCodec(event.data);
+        attachCodec(event.data, gen);
         return;
       }
       queue.push(new Uint8Array(event.data));
@@ -347,18 +621,16 @@
     current.onclose = async function () {
       if (gen !== playGen) return;
       socket = null;
+      resetMedia();
       setLive(false);
-      var message = "Playback failed.";
-      try {
-        var res = await fetch("/api/state");
-        var data = await res.json();
-        if (data && data.log) {
-          renderDetails(data);
-          var last = data.log[data.log.length - 1];
-          if (last && last.error) message = last.error;
-        }
-      } catch (err) { /* keep the fallback */ }
-      showError(message);
+      var message = "Play failed: the stream closed.";
+      var data = await refreshState();
+      if (data && data.log) {
+        var last = data.log[data.log.length - 1];
+        if (last && last.error) message = last.operation + " failed: " + last.error;
+      }
+      if (gen !== playGen) return;
+      playFailed(message);
     };
   }
 
@@ -366,18 +638,31 @@
     var profile = selectedProfile();
     retryAction = play;
     if (!connected || !profile) {
-      showIdle();
+      stageNote(connected ? "Pick a profile first." : "Connect a camera first.", false);
       return;
     }
+    await stopPlayback();
+    var gen = playGen;
+    setLive(true);
+    setPlay("dialing");
+    stageNote("Asking the camera for the stream URI…", false);
+    showStream(null);
     try {
-      await stopPlayback();
-      showIdle();
-      await post("/api/stream", { token: profile.token, service: profile.service });
-      setLive(true);
+      var data = await post("/api/stream", { token: profile.token, service: profile.service });
+      if (gen !== playGen) return;
+      showStream(data.stream);
+      var where = data.stream && data.stream.host ? data.stream.host + (data.stream.path || "") : "the camera";
+      stageNote("Dialing " + where + "…", false);
       startMSE();
     } catch (err) {
+      if (gen !== playGen) return;
       setLive(false);
-      showError(err.message);
+      var message = failure("Stream", err);
+      if (err.unauthorized) {
+        setDevice("unauthorized", err.step || "Stream");
+        message = (err.step || "Stream") + " refused the username or password.";
+      }
+      playFailed(message);
     }
   }
 
@@ -389,18 +674,26 @@
     if (searchButton.disabled) return;
     searchButton.disabled = true;
     searchButton.textContent = "Searching…";
+    setSearch("busy", "Searching… up to 20 s");
     var prompt = document.getElementById("search-empty");
     if (prompt) {
       prompt.disabled = true;
-      prompt.textContent = "Searching…";
+      prompt.textContent = "Searching the local network…";
     }
-    retryAction = function () { document.getElementById("search-form").requestSubmit(); };
     try {
       var data = await post("/api/discover", {});
-      renderCameras(data.cameras || [], true);
+      var cams = data.cameras || [];
+      setSearch(cams.length ? "ok" : "idle", cams.length === 1 ? "1 camera found" : cams.length + " cameras found");
+      renderCameras(cams, true);
+      if (cams.length && missingLogin().length) {
+        loginHint("busy", "Enter the login for these cameras, then pick one.", false);
+        (username.value.trim() ? password : username).focus();
+      }
     } catch (err) {
-      showError(err.message);
-      showCameraPrompt("Search the local network.");
+      var message = failure("Discover", err);
+      setSearch("bad", message);
+      showLastError("Search: " + message);
+      showCameraPrompt(message + " Search again.");
     } finally {
       searchButton.disabled = false;
       searchButton.textContent = "Search";
@@ -413,15 +706,35 @@
     if (!raw) return;
     selectedXaddr = "";
     markSelected(null);
-    connectAddress(raw, raw);
+    cameraName.textContent = raw;
+    requireLogin(function () { connectAddress(raw, raw); });
+  });
+
+  profileSelect.addEventListener("change", function () {
+    showProfile();
+    showStream(null);
   });
 
   playButton.addEventListener("click", function () {
     if (live) {
-      stopPlayback().then(function () { showIdle(); });
+      stopPlayback().then(function () {
+        setPlay("stopped");
+        stageNote("Stopped. Press Play to start again.", false);
+        refreshState();
+      });
       return;
     }
     play();
+  });
+
+  username.addEventListener("input", refreshLoginHint);
+  password.addEventListener("input", refreshLoginHint);
+
+  loginAnyway.addEventListener("click", function () {
+    var go = pendingConnect;
+    pendingConnect = null;
+    loginHint("idle", "Used for every camera below and the address.", false);
+    if (go) go();
   });
 
   retry.addEventListener("click", function () {
