@@ -46,6 +46,8 @@ var (
 	errEmptyName      = errors.New("profile name is empty")
 	errUnknownGroup   = errors.New("unknown utility")
 	errUnknownCommand = errors.New("unknown PTZ command")
+	errNoPreset       = errors.New("pick a preset first")
+	errPTZNotBound    = errors.New("the PTZ service is not bound on this camera")
 )
 
 // profileDetail is what the utilities need from a full GetProfiles answer.
@@ -73,6 +75,9 @@ type toolView struct {
 	Items   []toolItem   `json:"items"`
 	Encoder *encoderView `json:"encoder,omitempty"`
 	PTZ     bool         `json:"ptz,omitempty"`
+	// NoPTZ is true when the profile has no PTZ configuration.
+	NoPTZ   bool         `json:"noPTZ,omitempty"`
+	Presets []presetView `json:"presets,omitempty"`
 }
 
 // encoderView holds the editable encoder fields and the choices the
@@ -104,7 +109,15 @@ type toolRequest struct {
 type ptzRequest struct {
 	Token   string `json:"token"`
 	Service string `json:"service"`
-	Command string `json:"command"`
+	Command string `json:"command,omitempty"`
+	// Preset is the preset token GotoPreset goes to.
+	Preset string `json:"preset,omitempty"`
+}
+
+// presetView is one PTZ preset of the playing profile.
+type presetView struct {
+	Token string `json:"token"`
+	Name  string `json:"name,omitempty"`
 }
 
 type encoderRequest struct {
@@ -526,19 +539,77 @@ func (a *app) readPTZ(ctx context.Context, session *onvif.Session, run *toolRun,
 	})
 }
 
-// handlePTZ sends ContinuousMove or Stop for a pad press. The profile
+// ptzTarget is the profile and PTZ caller a stage control acts on.
+type ptzTarget struct {
+	run     *toolRun
+	caller  soapCaller
+	profile schema.ReferenceToken
+	ctx     context.Context
+}
+
+// ptzStart checks the session, the PTZ binding, and the profile's PTZ
+// configuration before a stage control calls the camera. The profile
 // comes from the cached list. When its configuration tokens are not
-// cached yet, one GetProfiles reads them first, so the first press moves
-// the camera without a separate PTZ read. A refused press is written to
-// the call log, so it is never silent.
+// cached yet, one GetProfiles reads them first. A refusal is written to
+// the response and the call log, so it is never silent. cancel is nil
+// when ok is false.
+func (a *app) ptzStart(w http.ResponseWriter, r *http.Request, group, operation, token, service string) (ptzTarget, context.CancelFunc, bool) {
+	session := a.currentSession()
+	if session == nil {
+		a.write(w, http.StatusConflict, &response{Error: errNotConnected.Error()}, "")
+		return ptzTarget{}, nil, false
+	}
+	run := a.newRun(group)
+	run.direct = true
+	start := time.Now()
+	fail := func(err error) {
+		a.record(operation, start, err, run.password)
+		run.view.Error = scrub(err.Error(), run.password, "")
+		if errors.Is(err, errNoPTZ) {
+			run.view.NoPTZ = true
+		}
+		a.write(w, http.StatusConflict, &response{Tool: run.view, Error: run.view.Error, Step: operation, Unauthorized: unauthorized(err)}, run.password)
+	}
+	if !a.bound(namespacePTZ) {
+		fail(errPTZNotBound)
+		return ptzTarget{}, nil, false
+	}
+	profile, found := a.cachedProfile(token, service)
+	if !found {
+		fail(errNoProfile)
+		return ptzTarget{}, nil, false
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), ptzTimeout)
+	detail, err := a.profileDetail(ctx, session, run, profile)
+	if err != nil {
+		cancel()
+		fail(err)
+		return ptzTarget{}, nil, false
+	}
+	if detail.PTZConfig == "" && detail.PTZNode == "" {
+		cancel()
+		fail(errNoPTZ)
+		return ptzTarget{}, nil, false
+	}
+	c, err := a.via(session, namespacePTZ)
+	if err != nil {
+		cancel()
+		fail(err)
+		return ptzTarget{}, nil, false
+	}
+	run.view.Profile = profile.Token
+	run.view.PTZ = true
+	return ptzTarget{run: run, caller: c, profile: schema.ReferenceToken(profile.Token), ctx: ctx}, cancel, true
+}
+
+// handlePTZ sends ContinuousMove or Stop for a pad press.
 func (a *app) handlePTZ(w http.ResponseWriter, r *http.Request) {
 	var req ptzRequest
 	if err := decodeJSON(w, r, &req); err != nil {
 		a.write(w, http.StatusBadRequest, &response{Error: "invalid JSON"}, "")
 		return
 	}
-	session := a.currentSession()
-	if session == nil {
+	if a.currentSession() == nil {
 		a.write(w, http.StatusConflict, &response{Error: errNotConnected.Error()}, "")
 		return
 	}
@@ -551,54 +622,76 @@ func (a *app) handlePTZ(w http.ResponseWriter, r *http.Request) {
 	if stop {
 		operation = "Stop"
 	}
-	run := a.newRun("ptz")
-	run.direct = true
-	start := time.Now()
-	fail := func(err error) {
-		a.record(operation, start, err, run.password)
-		run.view.Error = scrub(err.Error(), run.password, "")
-		a.write(w, http.StatusConflict, &response{Tool: run.view, Error: err.Error(), Step: operation, Unauthorized: unauthorized(err)}, run.password)
-	}
-	if !a.bound(namespacePTZ) {
-		fail(errors.New("the PTZ service is not bound on this camera"))
+	t, cancel, ok := a.ptzStart(w, r, "ptz", operation, req.Token, req.Service)
+	if !ok {
 		return
 	}
-	profile, found := a.cachedProfile(req.Token, req.Service)
-	if !found {
-		fail(errNoProfile)
-		return
-	}
-	ctx, cancel := context.WithTimeout(r.Context(), ptzTimeout)
 	defer cancel()
-	detail, err := a.profileDetail(ctx, session, run, profile)
-	if err != nil {
-		fail(err)
-		return
-	}
-	if detail.PTZConfig == "" && detail.PTZNode == "" {
-		fail(errNoPTZ)
-		return
-	}
-	c, err := a.via(session, namespacePTZ)
-	if err != nil {
-		fail(err)
-		return
-	}
-	token := schema.ReferenceToken(profile.Token)
-	run.view.Profile = profile.Token
-	run.view.PTZ = true
 	if stop {
-		run.do("Stop", func() ([]string, error) {
-			_, err := ptz.Stop(ctx, c, ptz.StopRequest{ProfileToken: token, PanTilt: true, Zoom: true})
+		t.run.do("Stop", func() ([]string, error) {
+			_, err := ptz.Stop(t.ctx, t.caller, ptz.StopRequest{ProfileToken: t.profile, PanTilt: true, Zoom: true})
 			return []string{"stopped"}, err
 		})
 	} else {
-		run.do("ContinuousMove", func() ([]string, error) {
-			_, err := ptz.ContinuousMove(ctx, c, ptz.ContinuousMoveRequest{ProfileToken: token, Velocity: speed})
+		t.run.do("ContinuousMove", func() ([]string, error) {
+			_, err := ptz.ContinuousMove(t.ctx, t.caller, ptz.ContinuousMoveRequest{ProfileToken: t.profile, Velocity: speed})
 			return []string{req.Command}, err
 		})
 	}
-	a.write(w, http.StatusOK, &response{Tool: run.view, Unauthorized: run.unauthorized()}, run.password)
+	a.write(w, http.StatusOK, &response{Tool: t.run.view, Unauthorized: t.run.unauthorized()}, t.run.password)
+}
+
+// handlePresets reads the presets of one profile for the stage list.
+// Each preset keeps its name and token. NoPTZ is set when the profile
+// has no PTZ configuration, so the page can hide the controls.
+func (a *app) handlePresets(w http.ResponseWriter, r *http.Request) {
+	var req ptzRequest
+	if err := decodeJSON(w, r, &req); err != nil {
+		a.write(w, http.StatusBadRequest, &response{Error: "invalid JSON"}, "")
+		return
+	}
+	t, cancel, ok := a.ptzStart(w, r, "presets", "GetPresets", req.Token, req.Service)
+	if !ok {
+		return
+	}
+	defer cancel()
+	t.run.view.Presets = []presetView{}
+	t.run.do("GetPresets", func() ([]string, error) {
+		resp, err := ptz.GetPresets(t.ctx, t.caller, ptz.GetPresetsRequest{ProfileToken: t.profile})
+		if err != nil {
+			return nil, err
+		}
+		lines := []string{}
+		for _, p := range resp.Preset {
+			t.run.view.Presets = append(t.run.view.Presets, presetView{Token: string(p.Token), Name: string(p.Name)})
+			lines = append(lines, string(p.Name)+" ("+string(p.Token)+")")
+		}
+		return orNone(lines, "no presets"), nil
+	})
+	a.write(w, http.StatusOK, &response{Tool: t.run.view, Unauthorized: t.run.unauthorized()}, t.run.password)
+}
+
+// handleGotoPreset sends GotoPreset with the camera's default speed.
+func (a *app) handleGotoPreset(w http.ResponseWriter, r *http.Request) {
+	var req ptzRequest
+	if err := decodeJSON(w, r, &req); err != nil {
+		a.write(w, http.StatusBadRequest, &response{Error: "invalid JSON"}, "")
+		return
+	}
+	if strings.TrimSpace(req.Preset) == "" {
+		a.write(w, http.StatusBadRequest, &response{Error: errNoPreset.Error()}, "")
+		return
+	}
+	t, cancel, ok := a.ptzStart(w, r, "ptz", "GotoPreset", req.Token, req.Service)
+	if !ok {
+		return
+	}
+	defer cancel()
+	t.run.do("GotoPreset", func() ([]string, error) {
+		_, err := ptz.GotoPreset(t.ctx, t.caller, ptz.GotoPresetRequest{ProfileToken: t.profile, PresetToken: schema.ReferenceToken(req.Preset)})
+		return []string{req.Preset}, err
+	})
+	a.write(w, http.StatusOK, &response{Tool: t.run.view, Unauthorized: t.run.unauthorized()}, t.run.password)
 }
 
 // ptzVelocity is the speed of one pad button. The SOAP encoder omits a

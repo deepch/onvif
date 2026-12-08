@@ -196,6 +196,8 @@ func (a *app) handler() http.Handler {
 	mux.HandleFunc("GET /api/events", a.handleEvents)
 	mux.HandleFunc("POST /api/tool", a.handleTool)
 	mux.HandleFunc("POST /api/ptz", a.handlePTZ)
+	mux.HandleFunc("POST /api/ptz/presets", a.handlePresets)
+	mux.HandleFunc("POST /api/ptz/goto", a.handleGotoPreset)
 	mux.HandleFunc("POST /api/encoder", a.handleEncoder)
 	mux.HandleFunc("POST /api/profile/create", a.handleCreateProfile)
 	mux.HandleFunc("POST /api/profile/delete", a.handleDeleteProfile)

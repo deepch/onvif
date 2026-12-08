@@ -616,14 +616,6 @@ button.camera.is-selected {
 
 #play { flex: none; }
 
-.ptz-live {
-  flex: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-}
-
 .last-error {
   flex: none;
   margin: 0;
@@ -879,33 +871,157 @@ button.quiet.danger { color: var(--err); }
 
 .tool-sub-note { color: var(--muted); font-size: 13px; }
 
+/* PTZ overlay on the picture. Rendered only when the camera returned the
+   PTZ service, shown only while the picture plays. It stays faint until
+   the pointer is over the picture or a control has focus. */
+.ptz-slot { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+
+.stage:not(.is-playing) .ptz-slot { display: none; }
+
+.ptz-overlay {
+  position: absolute;
+  inset: 0;
+  opacity: 0.55;
+  transition: opacity 0.15s ease;
+}
+
+.stage:hover .ptz-overlay,
+.ptz-overlay:focus-within { opacity: 1; }
+
+@media (hover: none) {
+  .ptz-overlay { opacity: 0.9; }
+}
+
+.ptz-overlay button {
+  pointer-events: auto;
+  border: 1px solid rgb(255 255 255 / 22%);
+  background: rgb(15 23 42 / 55%);
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.ptz-overlay button:hover { background: rgb(15 23 42 / 78%); }
+.ptz-overlay button:active { background: rgb(37 99 235 / 80%); }
+.ptz-overlay button:focus-visible { outline: 2px solid #93c5fd; outline-offset: 1px; }
+
+.ptz-overlay svg { width: 16px; height: 16px; fill: currentColor; display: block; margin: auto; }
+
 .ptz-pad {
+  position: absolute;
+  left: 14px;
+  bottom: 14px;
   display: grid;
-  grid-template-columns: repeat(3, minmax(72px, 96px));
+  grid-template-columns: repeat(3, 36px);
+  grid-template-rows: repeat(3, 36px);
   grid-template-areas:
     ". up ."
     "left stop right"
-    ". down ."
-    "zin . zout";
-  gap: 6px;
-  margin: 0;
+    ". down .";
+  gap: 3px;
 }
 
-.ptz-live .ptz-pad { margin-top: 0; }
-
-.ptz-pad button { touch-action: none; user-select: none; }
-
-.ptz-note { margin: 0; max-width: 260px; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
-.ptz-note[data-tone="ok"] { color: var(--ok); }
-.ptz-note[data-tone="bad"] { color: var(--err); }
+.ptz-pad button, .ptz-zoom button { width: 36px; height: 36px; padding: 0; border-radius: 50%; }
 
 .ptz-pad [data-move="up"] { grid-area: up; }
 .ptz-pad [data-move="left"] { grid-area: left; }
 .ptz-pad [data-move="stop"] { grid-area: stop; }
 .ptz-pad [data-move="right"] { grid-area: right; }
 .ptz-pad [data-move="down"] { grid-area: down; }
-.ptz-pad [data-move="zoomin"] { grid-area: zin; }
-.ptz-pad [data-move="zoomout"] { grid-area: zout; }
+.ptz-pad [data-move="left"] svg { transform: rotate(-90deg); }
+.ptz-pad [data-move="right"] svg { transform: rotate(90deg); }
+.ptz-pad [data-move="down"] svg { transform: rotate(180deg); }
+
+.ptz-zoom {
+  position: absolute;
+  left: 140px;
+  bottom: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.ptz-presets {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: min(220px, 40%);
+  max-height: calc(100% - 64px);
+  display: flex;
+  flex-direction: column;
+  border-radius: 8px;
+  background: rgb(15 23 42 / 62%);
+  color: #fff;
+  font-size: 12.5px;
+  pointer-events: auto;
+}
+
+.ptz-presets-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px 6px 10px;
+  font-weight: 650;
+}
+
+.ptz-overlay .ptz-presets-toggle {
+  padding: 1px 8px;
+  border-radius: 5px;
+  background: transparent;
+  font-size: 11.5px;
+}
+
+.preset-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 0;
+  padding: 0 4px 4px;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.preset-none { padding: 4px 6px 6px; color: rgb(255 255 255 / 75%); overflow-wrap: anywhere; }
+
+.ptz-overlay .preset {
+  width: 100%;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 6px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  text-align: left;
+  touch-action: manipulation;
+}
+
+.preset-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.preset-token { flex: none; color: rgb(255 255 255 / 65%); font-family: var(--mono); font-size: 11px; }
+
+.ptz-note {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  max-width: 50%;
+  margin: 0;
+  padding: 3px 8px;
+  border-radius: 5px;
+  transform: translateX(-50%);
+  background: rgb(0 0 0 / 55%);
+  color: #fff;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.ptz-note[data-tone="ok"] { color: #bbf7d0; }
+.ptz-note[data-tone="bad"] { color: #fecaca; }
 
 .debug-log {
   max-height: 480px;
