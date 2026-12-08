@@ -32,13 +32,26 @@ func PasswordDigest(nonce []byte, created, password string) string {
 	return base64.StdEncoding.EncodeToString(h.Sum(nil))
 }
 
-func usernameToken(envelopePrefix, soapNS, username, password string, digest bool, nonce []byte, created string) string {
+// usernameToken builds the wsse:Security header block. For PasswordDigest
+// it writes a wsu:Timestamp (created, expires) before the UsernameToken.
+// The digest hashes only the UsernameToken Created string.
+func usernameToken(envelopePrefix, soapNS, username, password string, digest bool, nonce []byte, created, expires string) string {
 	var b strings.Builder
 	b.WriteString(`<Security xmlns="`)
 	b.WriteString(wsseNS)
 	b.WriteString(`" `)
 	b.WriteString(mustUnderstand(envelopePrefix, soapNS))
-	b.WriteString(`><UsernameToken><Username>`)
+	b.WriteString(`>`)
+	if digest {
+		b.WriteString(`<Timestamp xmlns="`)
+		b.WriteString(wsuNS)
+		b.WriteString(`"><Created>`)
+		xmlEscape(&b, created)
+		b.WriteString(`</Created><Expires>`)
+		xmlEscape(&b, expires)
+		b.WriteString(`</Expires></Timestamp>`)
+	}
+	b.WriteString(`<UsernameToken><Username>`)
 	xmlEscape(&b, username)
 	b.WriteString(`</Username><Password Type="`)
 	if digest {
