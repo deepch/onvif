@@ -14,6 +14,14 @@ const (
 	envelopeNamespace = "http://www.w3.org/2003/05/soap-envelope"
 	schemaNamespace   = "http://www.onvif.org/ver10/schema"
 	schemaPackage     = "github.com/deepch/onvif/schema"
+
+	// eventsNamespace is the targetNamespace of spec/wsdl/ver10/events/wsdl/event.wsdl.
+	eventsNamespace = "http://www.onvif.org/ver10/events/wsdl"
+	// wsnBindingNamespace is the targetNamespace of spec/wsdl/docs.oasis-open.org/wsn/bw-2.wsdl.
+	wsnBindingNamespace = "http://docs.oasis-open.org/wsn/bw-2/"
+	// wsnSchemaNamespace is the targetNamespace of spec/xsd/docs.oasis-open.org/wsn/b-2.xsd.
+	// It is not the bw-2 binding namespace.
+	wsnSchemaNamespace = "http://docs.oasis-open.org/wsn/b-2"
 )
 
 // SplitAction splits a SOAP action URI into the service namespace and the
@@ -59,15 +67,51 @@ func xmlName(s string) bool {
 	return true
 }
 
+// bodyElement returns the WSDL input element for a SOAP action.
+//
+// The last path segment is that element for GetDeviceInformation and for
+// GetPkcs10Request. Event actions put the port type and the message name
+// in the action. In event.wsdl the message CreatePullPointSubscriptionRequest
+// points at tev:CreatePullPointSubscription, and PullMessagesRequest points
+// at tev:PullMessages, both in the events target namespace. In bw-2.wsdl the
+// message RenewRequest points at wsnt:Renew, and UnsubscribeRequest points
+// at wsnt:Unsubscribe, both in the b-2 schema namespace.
+func bodyElement(action string) (namespace, local string, err error) {
+	namespace, local, err = SplitAction(action)
+	if err != nil {
+		return "", "", err
+	}
+	if strings.Contains(action, "EventPortType") || strings.Contains(action, "PullPointSubscription") {
+		return eventsNamespace, inputLocal(local), nil
+	}
+	if strings.HasPrefix(action, wsnBindingNamespace) {
+		return wsnSchemaNamespace, inputLocal(local), nil
+	}
+	return namespace, local, nil
+}
+
+// inputLocal turns a WSDL message name into the input element local name
+// for the event and WS-Notification actions above. Those messages are
+// named with a Request suffix. The element itself keeps a Request suffix
+// when the action's last segment is already the element, so this is not
+// applied to every action.
+func inputLocal(message string) string {
+	base, ok := strings.CutSuffix(message, "Request")
+	if ok && xmlName(base) {
+		return base
+	}
+	return message
+}
+
 // encodeEnvelope writes a SOAP 1.2 envelope for one operation.
 //
-// The operation element is in the service namespace. Child elements of a
+// The operation element is the WSDL input element. Child elements of a
 // struct use that struct's namespace: types from the schema package use
-// the tt namespace, and other structs stay in the service namespace.
+// the tt namespace, and other structs stay in the operation namespace.
 // Booleans are always written, because false is a value. Empty strings,
 // empty slices, and zero numbers are omitted.
 func encodeEnvelope(action string, request any) ([]byte, error) {
-	namespace, operation, err := SplitAction(action)
+	namespace, operation, err := bodyElement(action)
 	if err != nil {
 		return nil, err
 	}

@@ -126,10 +126,10 @@ func (d *device) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Generated clients name the body element with the SOAP action's last
-	// segment. Media actions end at the operation. Event actions end in
-	// Request, so those elements are CreatePullPointSubscriptionRequest,
-	// PullMessagesRequest, RenewRequest, and UnsubscribeRequest.
+	// The body element is the WSDL input element. Media actions end at
+	// the operation. Event actions are CreatePullPointSubscription and
+	// PullMessages. Renew and Unsubscribe are the WS-BaseNotification
+	// elements of those names.
 	switch op.local {
 	case "GetSystemDateAndTime":
 		writeSOAP(w, systemDateAndTimeResponse(), deviceNS+"/GetSystemDateAndTimeResponse")
@@ -141,13 +141,13 @@ func (d *device) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		serveProfiles(w, op.space)
 	case "GetStreamUri":
 		serveStreamURI(w, op.space, body)
-	case "CreatePullPointSubscriptionRequest":
+	case "CreatePullPointSubscription":
 		writeSOAP(w, pullPointSubscriptionResponse(base), eventNS+"/EventPortType/CreatePullPointSubscriptionResponse")
-	case "PullMessagesRequest":
+	case "PullMessages":
 		writeSOAP(w, pullMessagesResponse(), eventNS+"/PullPointSubscription/PullMessagesResponse")
-	case "RenewRequest":
+	case "Renew":
 		writeSOAP(w, renewResponse(), subscriptionNS+"/RenewResponse")
-	case "UnsubscribeRequest":
+	case "Unsubscribe":
 		writeSOAP(w, unsubscribeResponse(), subscriptionNS+"/UnsubscribeResponse")
 	default:
 		writeFault(w, "The operation is not supported.")
