@@ -7,8 +7,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/deepch/vdk/format/mse"
 	"github.com/deepch/vdk/format/rtsp"
+	"github.com/gobwas/ws"
+	"github.com/gobwas/ws/wsutil"
 )
 
 const rtspDialTimeout = 5 * time.Second
@@ -109,16 +110,37 @@ func (a *app) handleMSE(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// NewMuxer upgrades this response to the websocket. The first text
-	// frame is the codec string and the following binary frames are fMP4.
-	mux, err := mse.NewMuxer(r, w)
+	mux, codec, init, err := newLiveMuxer(streams)
+	if err != nil {
+		a.record("RTSPStreams", streamsStart, err, password)
+		a.write(w, http.StatusBadGateway, &response{Error: err.Error(), Step: "RTSPStreams"}, password)
+		return
+	}
+
+	// The websocket carries the codec string as the first text frame, the
+	// init segment, and then one binary frame per fMP4 fragment.
+	conn, _, _, err := ws.UpgradeHTTP(r, w)
 	if err != nil {
 		a.record("Websocket", streamsStart, err, password)
 		return
 	}
-	defer mux.WriteTrailer()
+	defer conn.Close()
+	go func() {
+		// Read and drop client frames. A closed page closes the RTSP
+		// client, so a blocked ReadPacket returns.
+		defer v.Close()
+		for {
+			if _, _, err := wsutil.NextReader(conn, ws.StateServerSide); err != nil {
+				return
+			}
+		}
+	}()
 
-	if err := mux.WriteHeader(streams); err != nil {
+	if err := wsutil.WriteServerText(conn, []byte(codec)); err != nil {
+		a.record("MSEHeader", streamsStart, err, password)
+		return
+	}
+	if err := wsutil.WriteServerBinary(conn, init); err != nil {
 		a.record("MSEHeader", streamsStart, err, password)
 		return
 	}
@@ -134,7 +156,11 @@ func (a *app) handleMSE(w http.ResponseWriter, r *http.Request) {
 			}
 			return
 		}
-		if err := mux.WritePacket(pkt); err != nil {
+		frag, err := mux.write(pkt)
+		if err == nil && frag != nil {
+			err = wsutil.WriteServerBinary(conn, frag)
+		}
+		if err != nil {
 			if !v.stopping() {
 				a.record("MSEWrite", playStart, err, password)
 			}
