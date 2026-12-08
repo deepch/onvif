@@ -1,8 +1,55 @@
 # onvif
 
+[English](../../README.md) | [简体中文](../zh/README.md) | [हिन्दी](../hi/README.md) | [Español](../es/README.md) | [Français](../fr/README.md) | **العربية** | [বাংলা](../bn/README.md) | [Português (Brasil)](../pt/README.md) | [Русский](../ru/README.md) | [اردو](../ur/README.md)
+
+عميل ONVIF للغة Go، مع برنامج محلي صغير يعثر على الكاميرات، ويعرض الصورة الحية في المتصفح، ويحرّك PTZ، ويفتح كل خدمة تعلنها الكاميرا.
+
+<p align="center">
+  <img src="../../doc/img/devices.png" alt="onvif-ui وقد عثر على الكاميرا Lobby على 10.0.0.20، مع صورتها الثابتة في قائمة الأجهزة والصورة الحية قيد التشغيل" width="96%">
+</p>
+<p align="center">
+  <img src="../../doc/img/live.png" alt="الصورة الحية مع أزرار PTZ المربعة وأزرار التكبير والإعدادات المسبقة Door و Gate" width="48%">
+  &nbsp;
+  <img src="../../doc/img/section.png" alt="قسم Media2 مفتوحًا، مع مشفّر الفيديو وبيانات GetProfiles للملف Main" width="48%">
+</p>
+
+تعرض اللقطات كاميرا وهمية: Lobby على العنوان 10.0.0.20، فتحها المستخدم operator. الصورة نمط اختبار مولَّد.
+
 `github.com/deepch/onvif` عميل ONVIF للغة Go. يتطلب Go 1.26.0. الرخصة هي MIT.
 
-تغطي الارتباطات المولَّدة مجموعة WSDL الخاصة بـ ONVIF 26.06: 614 عملية خدمة بالإضافة إلى 13 عملية إشعار، إلى جانب بيئة تشغيل مكتوبة يدويًا. مطابقة البروفايل هي شريحة من هذا السطح. التصميم في [ARCHITECTURE.md](../../ARCHITECTURE.md).
+تغطي الارتباطات المولَّدة مجموعة WSDL الخاصة بـ ONVIF 26.06: 614 عملية خدمة بالإضافة إلى 13 عملية إشعار، إلى جانب بيئة تشغيل مكتوبة يدويًا. مطابقة البروفايل هي شريحة من هذا السطح.
+
+## البدء السريع
+
+### تشغيل البرنامج
+
+نزّل الأرشيف الخاص بنظامك من [Releases](https://github.com/deepch/onvif/releases)، وفك ضغطه، ثم شغّله.
+
+```
+./onvif-ui
+http://127.0.0.1:8787
+```
+
+افتح العنوان المطبوع. أدخل بيانات دخول الكاميرا، واضغط **Search**، واختر كاميرا. لفتح كاميرا بعنوانها، اكتب العنوان، مثل `10.0.0.20`، واضغط **Open**. يستمع البرنامج على loopback فقط. يختار `-addr` منفذ loopback آخر. يوقفه Ctrl+C.
+
+على macOS قد يُعزل الملف التنفيذي المنزَّل. يزيل `xattr -d com.apple.quarantine onvif-ui` هذا العزل.
+
+### التشغيل من المصدر
+
+Go 1.26.0 أو أحدث.
+
+```
+git clone https://github.com/deepch/onvif
+cd onvif/tools/ui
+go run .
+```
+
+ملف تنفيذي ثابت:
+
+```
+cd tools/ui
+CGO_ENABLED=0 go build -o onvif-ui .
+```
 
 ## التثبيت
 

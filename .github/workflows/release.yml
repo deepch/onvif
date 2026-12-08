@@ -1,0 +1,74 @@
+name: Release
+
+# On a version tag, build tools/ui for each desktop and server target and
+# attach the archives to that tag's GitHub release. A missing release is
+# created as a draft, so a maintainer publishes it.
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  ui:
+    runs-on: ubuntu-latest
+    env:
+      CGO_ENABLED: "0"
+      TAG: ${{ github.ref_name }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version: "1.26.0"
+          cache: false
+
+      - name: Test tools/ui
+        working-directory: tools/ui
+        run: go test ./...
+
+      - name: Build archives
+        working-directory: tools/ui
+        run: |
+          set -euo pipefail
+          out="$GITHUB_WORKSPACE/dist"
+          mkdir -p "$out"
+          for target in \
+            darwin/amd64 darwin/arm64 \
+            linux/amd64 linux/arm64 linux/arm \
+            windows/amd64 windows/arm64; do
+            goos="${target%/*}"
+            goarch="${target#*/}"
+            name="onvif-ui_${TAG}_${goos}_${goarch}"
+            stage="$RUNNER_TEMP/$name"
+            mkdir -p "$stage"
+            bin="onvif-ui"
+            if [ "$goos" = windows ]; then
+              bin="onvif-ui.exe"
+            fi
+            GOOS="$goos" GOARCH="$goarch" GOARM=7 \
+              go build -trimpath -ldflags "-s -w" -o "$stage/$bin" .
+            cp "$GITHUB_WORKSPACE/LICENSE" "$stage/"
+            if [ "$goos" = windows ]; then
+              (cd "$RUNNER_TEMP" && zip -qr "$out/$name.zip" "$name")
+            else
+              tar -C "$RUNNER_TEMP" -czf "$out/$name.tar.gz" "$name"
+            fi
+          done
+          (cd "$out" && sha256sum * > "onvif-ui_${TAG}_checksums.txt")
+          ls -l "$out"
+
+      - name: Upload to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --draft --verify-tag --title "$TAG" --notes "onvif-ui $TAG"
+          fi
+          gh release upload "$TAG" dist/* --clobber

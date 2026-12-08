@@ -47,6 +47,6 @@ jobs:
         run: |
           cd tools/ui
           CGO_ENABLED=0 go test ./...
-          CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -o /tmp/onvif-ui-windows-amd64.exe .
-          CGO_ENABLED=0 GOOS=darwin GOARCH=amd64 go build -o /tmp/onvif-ui-darwin-amd64 .
-          CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 go build -o /tmp/onvif-ui-darwin-arm64 .
+          for target in darwin/amd64 darwin/arm64 linux/amd64 linux/arm64 linux/arm windows/amd64 windows/arm64; do
+            CGO_ENABLED=0 GOOS="${target%/*}" GOARCH="${target#*/}" GOARM=7 go build -o /dev/null .
+          done
