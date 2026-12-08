@@ -10,6 +10,7 @@ package provisioning
 
 import (
 	"context"
+	"encoding/xml"
 	"github.com/deepch/onvif/internal/soap"
 	"github.com/deepch/onvif/schema"
 )
@@ -17,21 +18,25 @@ import (
 // The provisioning capabilities of a video source on the device. The schema allows extra elements.
 type SourceCapabilities struct {
 	VideoSourceToken  schema.ReferenceToken `soap:"VideoSourceToken,attr,xs:string"`
-	MaximumPanMoves   int64                 `soap:"MaximumPanMoves,attr,xs:positiveInteger"`
-	MaximumTiltMoves  int64                 `soap:"MaximumTiltMoves,attr,xs:positiveInteger"`
-	MaximumZoomMoves  int64                 `soap:"MaximumZoomMoves,attr,xs:positiveInteger"`
-	MaximumRollMoves  int64                 `soap:"MaximumRollMoves,attr,xs:positiveInteger"`
-	AutoLevel         bool                  `soap:"AutoLevel,attr,xs:boolean"`
-	MaximumFocusMoves int64                 `soap:"MaximumFocusMoves,attr,xs:positiveInteger"`
-	AutoFocus         bool                  `soap:"AutoFocus,attr,xs:boolean"`
+	MaximumPanMoves   *int64                `soap:"MaximumPanMoves,attr,xs:positiveInteger"`
+	MaximumTiltMoves  *int64                `soap:"MaximumTiltMoves,attr,xs:positiveInteger"`
+	MaximumZoomMoves  *int64                `soap:"MaximumZoomMoves,attr,xs:positiveInteger"`
+	MaximumRollMoves  *int64                `soap:"MaximumRollMoves,attr,xs:positiveInteger"`
+	AutoLevel         *bool                 `soap:"AutoLevel,attr,xs:boolean"`
+	MaximumFocusMoves *int64                `soap:"MaximumFocusMoves,attr,xs:positiveInteger"`
+	AutoFocus         *bool                 `soap:"AutoFocus,attr,xs:boolean"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The capabilities of Provisioning Service on the device. The schema allows extra elements.
 type Capabilities struct {
 	// Local element form: qualified.
-	DefaultTimeout string `soap:"DefaultTimeout,xs:duration"`
+	DefaultTimeout string `soap:"DefaultTimeout,xs:duration,ns=tpv"`
 	// Local element form: qualified. Optional.
-	Source []SourceCapabilities `soap:"Source"`
+	Source []SourceCapabilities `soap:"Source,ns=tpv"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The direction for FocusMove to move the focal plane in relation to the video source. Restricts xs:string. Values: Near, Far, Auto.
@@ -49,15 +54,17 @@ type TiltDirection string
 // The quantity of movement events that have occured over the lifetime of the device. The schema allows extra elements.
 type Usage struct {
 	// Local element form: qualified. Optional.
-	Pan int64 `soap:"Pan,xs:positiveInteger"`
+	Pan *int64 `soap:"Pan,xs:positiveInteger,ns=tpv"`
 	// Local element form: qualified. Optional.
-	Tilt int64 `soap:"Tilt,xs:positiveInteger"`
+	Tilt *int64 `soap:"Tilt,xs:positiveInteger,ns=tpv"`
 	// Local element form: qualified. Optional.
-	Zoom int64 `soap:"Zoom,xs:positiveInteger"`
+	Zoom *int64 `soap:"Zoom,xs:positiveInteger,ns=tpv"`
 	// Local element form: qualified. Optional.
-	Roll int64 `soap:"Roll,xs:positiveInteger"`
+	Roll *int64 `soap:"Roll,xs:positiveInteger,ns=tpv"`
 	// Local element form: qualified. Optional.
-	Focus int64 `soap:"Focus,xs:positiveInteger"`
+	Focus *int64 `soap:"Focus,xs:positiveInteger,ns=tpv"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The direction for ZoomMove to change the focal length in relation to the video source. Restricts xs:string. Values: Wide, Telephoto.
@@ -65,11 +72,11 @@ type ZoomDirection string
 
 type FocusMoveRequest struct {
 	// Local element form: qualified.
-	VideoSource schema.ReferenceToken `soap:"VideoSource,xs:string"`
+	VideoSource schema.ReferenceToken `soap:"VideoSource,xs:string,ns=tpv"`
 	// Local element form: qualified.
-	Direction FocusDirection `soap:"Direction,xs:string"`
+	Direction FocusDirection `soap:"Direction,xs:string,ns=tpv"`
 	// Local element form: qualified. Optional.
-	Timeout string `soap:"Timeout,xs:duration"`
+	Timeout *string `soap:"Timeout,xs:duration,ns=tpv"`
 }
 
 // Response value.
@@ -84,28 +91,28 @@ type GetServiceCapabilitiesRequest struct {
 type GetServiceCapabilitiesResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	Capabilities Capabilities `soap:"Capabilities"`
+	Capabilities Capabilities `soap:"Capabilities,ns=tpv"`
 }
 
 type GetUsageRequest struct {
 	// Local element form: qualified.
-	VideoSource schema.ReferenceToken `soap:"VideoSource,xs:string"`
+	VideoSource schema.ReferenceToken `soap:"VideoSource,xs:string,ns=tpv"`
 }
 
 // Response value.
 type GetUsageResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	Usage Usage `soap:"Usage"`
+	Usage Usage `soap:"Usage,ns=tpv"`
 }
 
 type PanMoveRequest struct {
 	// Local element form: qualified.
-	VideoSource schema.ReferenceToken `soap:"VideoSource,xs:string"`
+	VideoSource schema.ReferenceToken `soap:"VideoSource,xs:string,ns=tpv"`
 	// Local element form: qualified.
-	Direction PanDirection `soap:"Direction,xs:string"`
+	Direction PanDirection `soap:"Direction,xs:string,ns=tpv"`
 	// Local element form: qualified. Optional.
-	Timeout string `soap:"Timeout,xs:duration"`
+	Timeout *string `soap:"Timeout,xs:duration,ns=tpv"`
 }
 
 // Response value.
@@ -115,11 +122,11 @@ type PanMoveResponse struct {
 
 type RollMoveRequest struct {
 	// Local element form: qualified.
-	VideoSource schema.ReferenceToken `soap:"VideoSource,xs:string"`
+	VideoSource schema.ReferenceToken `soap:"VideoSource,xs:string,ns=tpv"`
 	// Local element form: qualified.
-	Direction RollDirection `soap:"Direction,xs:string"`
+	Direction RollDirection `soap:"Direction,xs:string,ns=tpv"`
 	// Local element form: qualified. Optional.
-	Timeout string `soap:"Timeout,xs:duration"`
+	Timeout *string `soap:"Timeout,xs:duration,ns=tpv"`
 }
 
 // Response value.
@@ -129,7 +136,7 @@ type RollMoveResponse struct {
 
 type StopRequest struct {
 	// Local element form: qualified.
-	VideoSource schema.ReferenceToken `soap:"VideoSource,xs:string"`
+	VideoSource schema.ReferenceToken `soap:"VideoSource,xs:string,ns=tpv"`
 }
 
 // Response value.
@@ -139,11 +146,11 @@ type StopResponse struct {
 
 type TiltMoveRequest struct {
 	// Local element form: qualified.
-	VideoSource schema.ReferenceToken `soap:"VideoSource,xs:string"`
+	VideoSource schema.ReferenceToken `soap:"VideoSource,xs:string,ns=tpv"`
 	// Local element form: qualified.
-	Direction TiltDirection `soap:"Direction,xs:string"`
+	Direction TiltDirection `soap:"Direction,xs:string,ns=tpv"`
 	// Local element form: qualified. Optional.
-	Timeout string `soap:"Timeout,xs:duration"`
+	Timeout *string `soap:"Timeout,xs:duration,ns=tpv"`
 }
 
 // Response value.
@@ -153,11 +160,11 @@ type TiltMoveResponse struct {
 
 type ZoomMoveRequest struct {
 	// Local element form: qualified.
-	VideoSource schema.ReferenceToken `soap:"VideoSource,xs:string"`
+	VideoSource schema.ReferenceToken `soap:"VideoSource,xs:string,ns=tpv"`
 	// Local element form: qualified.
-	Direction ZoomDirection `soap:"Direction,xs:string"`
+	Direction ZoomDirection `soap:"Direction,xs:string,ns=tpv"`
 	// Local element form: qualified. Optional.
-	Timeout string `soap:"Timeout,xs:duration"`
+	Timeout *string `soap:"Timeout,xs:duration,ns=tpv"`
 }
 
 // Response value.
@@ -165,104 +172,168 @@ type ZoomMoveResponse struct {
 	soap.Issues
 }
 
-// ActionGetServiceCapabilities is the SOAP action for GetServiceCapabilities.
+// ActionGetServiceCapabilities is the SOAP action for GetServiceCapabilities, as the WSDL binding writes it.
 const ActionGetServiceCapabilities = "http://www.onvif.org/ver10/provisioning/wsdl/GetServiceCapabilities"
+
+// OpGetServiceCapabilities describes GetServiceCapabilities. The body element is the WSDL input element.
+var OpGetServiceCapabilities = soap.Operation{
+	Service: "http://www.onvif.org/ver10/provisioning/wsdl",
+	Name:    "GetServiceCapabilities",
+	Action:  ActionGetServiceCapabilities,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/provisioning/wsdl", Local: "GetServiceCapabilities"},
+}
 
 // GetServiceCapabilities is a service portType operation.
 func GetServiceCapabilities(ctx context.Context, caller soap.Caller, req GetServiceCapabilitiesRequest) (*GetServiceCapabilitiesResponse, error) {
 	resp := new(GetServiceCapabilitiesResponse)
-	err := caller.Call(ctx, "", ActionGetServiceCapabilities, req, resp)
+	err := caller.Call(ctx, OpGetServiceCapabilities, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionPanMove is the SOAP action for PanMove.
+// ActionPanMove is the SOAP action for PanMove, as the WSDL binding writes it.
 const ActionPanMove = "http://www.onvif.org/ver10/provisioning/wsdl/PanMove"
+
+// OpPanMove describes PanMove. The body element is the WSDL input element.
+var OpPanMove = soap.Operation{
+	Service: "http://www.onvif.org/ver10/provisioning/wsdl",
+	Name:    "PanMove",
+	Action:  ActionPanMove,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/provisioning/wsdl", Local: "PanMove"},
+}
 
 // PanMove is a service portType operation.
 func PanMove(ctx context.Context, caller soap.Caller, req PanMoveRequest) (*PanMoveResponse, error) {
 	resp := new(PanMoveResponse)
-	err := caller.Call(ctx, "", ActionPanMove, req, resp)
+	err := caller.Call(ctx, OpPanMove, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionTiltMove is the SOAP action for TiltMove.
+// ActionTiltMove is the SOAP action for TiltMove, as the WSDL binding writes it.
 const ActionTiltMove = "http://www.onvif.org/ver10/provisioning/wsdl/TiltMove"
+
+// OpTiltMove describes TiltMove. The body element is the WSDL input element.
+var OpTiltMove = soap.Operation{
+	Service: "http://www.onvif.org/ver10/provisioning/wsdl",
+	Name:    "TiltMove",
+	Action:  ActionTiltMove,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/provisioning/wsdl", Local: "TiltMove"},
+}
 
 // TiltMove is a service portType operation.
 func TiltMove(ctx context.Context, caller soap.Caller, req TiltMoveRequest) (*TiltMoveResponse, error) {
 	resp := new(TiltMoveResponse)
-	err := caller.Call(ctx, "", ActionTiltMove, req, resp)
+	err := caller.Call(ctx, OpTiltMove, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionZoomMove is the SOAP action for ZoomMove.
+// ActionZoomMove is the SOAP action for ZoomMove, as the WSDL binding writes it.
 const ActionZoomMove = "http://www.onvif.org/ver10/provisioning/wsdl/ZoomMove"
+
+// OpZoomMove describes ZoomMove. The body element is the WSDL input element.
+var OpZoomMove = soap.Operation{
+	Service: "http://www.onvif.org/ver10/provisioning/wsdl",
+	Name:    "ZoomMove",
+	Action:  ActionZoomMove,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/provisioning/wsdl", Local: "ZoomMove"},
+}
 
 // ZoomMove is a service portType operation.
 func ZoomMove(ctx context.Context, caller soap.Caller, req ZoomMoveRequest) (*ZoomMoveResponse, error) {
 	resp := new(ZoomMoveResponse)
-	err := caller.Call(ctx, "", ActionZoomMove, req, resp)
+	err := caller.Call(ctx, OpZoomMove, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionRollMove is the SOAP action for RollMove.
+// ActionRollMove is the SOAP action for RollMove, as the WSDL binding writes it.
 const ActionRollMove = "http://www.onvif.org/ver10/provisioning/wsdl/RollMove"
+
+// OpRollMove describes RollMove. The body element is the WSDL input element.
+var OpRollMove = soap.Operation{
+	Service: "http://www.onvif.org/ver10/provisioning/wsdl",
+	Name:    "RollMove",
+	Action:  ActionRollMove,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/provisioning/wsdl", Local: "RollMove"},
+}
 
 // RollMove is a service portType operation.
 func RollMove(ctx context.Context, caller soap.Caller, req RollMoveRequest) (*RollMoveResponse, error) {
 	resp := new(RollMoveResponse)
-	err := caller.Call(ctx, "", ActionRollMove, req, resp)
+	err := caller.Call(ctx, OpRollMove, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionFocusMove is the SOAP action for FocusMove.
+// ActionFocusMove is the SOAP action for FocusMove, as the WSDL binding writes it.
 const ActionFocusMove = "http://www.onvif.org/ver10/provisioning/wsdl/FocusMove"
+
+// OpFocusMove describes FocusMove. The body element is the WSDL input element.
+var OpFocusMove = soap.Operation{
+	Service: "http://www.onvif.org/ver10/provisioning/wsdl",
+	Name:    "FocusMove",
+	Action:  ActionFocusMove,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/provisioning/wsdl", Local: "FocusMove"},
+}
 
 // FocusMove is a service portType operation.
 func FocusMove(ctx context.Context, caller soap.Caller, req FocusMoveRequest) (*FocusMoveResponse, error) {
 	resp := new(FocusMoveResponse)
-	err := caller.Call(ctx, "", ActionFocusMove, req, resp)
+	err := caller.Call(ctx, OpFocusMove, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionStop is the SOAP action for Stop.
+// ActionStop is the SOAP action for Stop, as the WSDL binding writes it.
 const ActionStop = "http://www.onvif.org/ver10/provisioning/wsdl/Stop"
+
+// OpStop describes Stop. The body element is the WSDL input element.
+var OpStop = soap.Operation{
+	Service: "http://www.onvif.org/ver10/provisioning/wsdl",
+	Name:    "Stop",
+	Action:  ActionStop,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/provisioning/wsdl", Local: "Stop"},
+}
 
 // Stop is a service portType operation.
 func Stop(ctx context.Context, caller soap.Caller, req StopRequest) (*StopResponse, error) {
 	resp := new(StopResponse)
-	err := caller.Call(ctx, "", ActionStop, req, resp)
+	err := caller.Call(ctx, OpStop, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetUsage is the SOAP action for GetUsage.
+// ActionGetUsage is the SOAP action for GetUsage, as the WSDL binding writes it.
 const ActionGetUsage = "http://www.onvif.org/ver10/provisioning/wsdl/Usage"
+
+// OpGetUsage describes GetUsage. The body element is the WSDL input element.
+var OpGetUsage = soap.Operation{
+	Service: "http://www.onvif.org/ver10/provisioning/wsdl",
+	Name:    "GetUsage",
+	Action:  ActionGetUsage,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/provisioning/wsdl", Local: "GetUsage"},
+}
 
 // GetUsage is a service portType operation.
 func GetUsage(ctx context.Context, caller soap.Caller, req GetUsageRequest) (*GetUsageResponse, error) {
 	resp := new(GetUsageResponse)
-	err := caller.Call(ctx, "", ActionGetUsage, req, resp)
+	err := caller.Call(ctx, OpGetUsage, req, resp)
 	if err != nil {
 		return nil, err
 	}

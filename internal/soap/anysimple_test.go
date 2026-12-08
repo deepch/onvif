@@ -89,8 +89,8 @@ func TestAnyTypeKeepsLexicalText(t *testing.T) {
 	if issues := got.DecodeIssues(); len(issues) != 0 {
 		t.Fatalf("DecodeIssues = %+v", issues)
 	}
-	if got.Color.Extension != raw {
-		t.Fatalf("Extension = %q", got.Color.Extension)
+	if got.Color.Extension == nil || *got.Color.Extension != raw {
+		t.Fatalf("Extension = %v", got.Color.Extension)
 	}
 }
 

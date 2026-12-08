@@ -10,124 +10,137 @@ package authbehavior
 
 import (
 	"context"
+	"encoding/xml"
 	"github.com/deepch/onvif/internal/soap"
 	"github.com/deepch/onvif/schema"
 )
 
 // The schema allows extra elements.
 type SecurityLevelConstraintExtension struct {
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // This structure defines what security level should be active depending on the state of the schedule. The schema allows extra elements.
 type SecurityLevelConstraint struct {
 	// Local element form: qualified.
-	ActiveRegularSchedule bool `soap:"ActiveRegularSchedule,xs:boolean"`
+	ActiveRegularSchedule bool `soap:"ActiveRegularSchedule,xs:boolean,ns=tab"`
 	// Local element form: qualified.
-	ActiveSpecialDaySchedule bool `soap:"ActiveSpecialDaySchedule,xs:boolean"`
+	ActiveSpecialDaySchedule bool `soap:"ActiveSpecialDaySchedule,xs:boolean,ns=tab"`
 	// Local element form: qualified. Optional.
-	AuthenticationMode schema.PacsName `soap:"AuthenticationMode,xs:string"`
+	AuthenticationMode *schema.PacsName `soap:"AuthenticationMode,xs:string,ns=tab"`
 	// Local element form: qualified.
-	SecurityLevelToken schema.PacsReferenceToken `soap:"SecurityLevelToken,xs:string"`
+	SecurityLevelToken schema.PacsReferenceToken `soap:"SecurityLevelToken,xs:string,ns=tab"`
 	// Local element form: qualified. Optional.
-	Extension SecurityLevelConstraintExtension `soap:"Extension"`
+	Extension *SecurityLevelConstraintExtension `soap:"Extension,ns=tab"`
 }
 
 // The schema allows extra elements.
 type AuthenticationPolicyExtension struct {
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The authentication policy is an association of a security level and a schedule. It defines when a certain security level is required to grant access to a... The schema allows extra elements.
 type AuthenticationPolicy struct {
 	// Local element form: qualified.
-	ScheduleToken schema.PacsReferenceToken `soap:"ScheduleToken,xs:string"`
+	ScheduleToken schema.PacsReferenceToken `soap:"ScheduleToken,xs:string,ns=tab"`
 	// Local element form: qualified.
-	SecurityLevelConstraint []SecurityLevelConstraint `soap:"SecurityLevelConstraint"`
+	SecurityLevelConstraint []SecurityLevelConstraint `soap:"SecurityLevelConstraint,ns=tab"`
 	// Local element form: qualified. Optional.
-	Extension AuthenticationPolicyExtension `soap:"Extension"`
+	Extension *AuthenticationPolicyExtension `soap:"Extension,ns=tab"`
 }
 
 // The AuthenticationProfileInfo structure contains information of a specific authentication profile instance.
 type AuthenticationProfileInfo struct {
 	Token schema.PacsReferenceToken `soap:"token,attr,xs:string"`
 	// Local element form: qualified.
-	Name schema.PacsName `soap:"Name,xs:string"`
+	Name schema.PacsName `soap:"Name,xs:string,ns=tab"`
 	// Local element form: qualified. Optional.
-	Description schema.PacsDescription `soap:"Description,xs:string"`
+	Description *schema.PacsDescription `soap:"Description,xs:string,ns=tab"`
 }
 
 // The schema allows extra elements.
 type AuthenticationProfileExtension struct {
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The AuthenticationProfile structure shall include all properties of the AuthenticationProfileInfo structure and also a default security level, an... The schema allows extra elements.
 type AuthenticationProfile struct {
 	Token schema.PacsReferenceToken `soap:"token,attr,xs:string"`
 	// Local element form: qualified.
-	Name schema.PacsName `soap:"Name,xs:string"`
+	Name schema.PacsName `soap:"Name,xs:string,ns=tab"`
 	// Local element form: qualified. Optional.
-	Description schema.PacsDescription `soap:"Description,xs:string"`
+	Description *schema.PacsDescription `soap:"Description,xs:string,ns=tab"`
 	// Local element form: qualified.
-	DefaultSecurityLevelToken schema.PacsReferenceToken `soap:"DefaultSecurityLevelToken,xs:string"`
+	DefaultSecurityLevelToken schema.PacsReferenceToken `soap:"DefaultSecurityLevelToken,xs:string,ns=tab"`
 	// Local element form: qualified. Optional.
-	AuthenticationPolicy []AuthenticationPolicy `soap:"AuthenticationPolicy"`
+	AuthenticationPolicy []AuthenticationPolicy `soap:"AuthenticationPolicy,ns=tab"`
 	// Local element form: qualified. Optional.
-	Extension AuthenticationProfileExtension `soap:"Extension"`
+	Extension *AuthenticationProfileExtension `soap:"Extension,ns=tab"`
 }
 
 // The schema allows extra elements.
 type RecognitionMethodExtension struct {
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // Recognition is the action of identifying authorized users requesting access by the comparison of presented credential data with recorded credential data. A... The schema allows extra elements.
 type RecognitionMethod struct {
 	// Local element form: qualified.
-	RecognitionType string `soap:"RecognitionType,xs:string"`
+	RecognitionType string `soap:"RecognitionType,xs:string,ns=tab"`
 	// Local element form: qualified.
-	Order int `soap:"Order,xs:int"`
+	Order int `soap:"Order,xs:int,ns=tab"`
 	// Local element form: qualified. Optional.
-	Extension RecognitionMethodExtension `soap:"Extension"`
+	Extension *RecognitionMethodExtension `soap:"Extension,ns=tab"`
 }
 
 // The schema allows extra elements.
 type RecognitionGroupExtension struct {
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The schema allows extra elements.
 type RecognitionGroup struct {
 	// Local element form: qualified. Optional.
-	RecognitionMethod []RecognitionMethod `soap:"RecognitionMethod"`
+	RecognitionMethod []RecognitionMethod `soap:"RecognitionMethod,ns=tab"`
 	// Local element form: qualified. Optional.
-	Extension RecognitionGroupExtension `soap:"Extension"`
+	Extension *RecognitionGroupExtension `soap:"Extension,ns=tab"`
 }
 
 // The SecurityLevelInfo structure contains information of a specific security level instance.
 type SecurityLevelInfo struct {
 	Token schema.PacsReferenceToken `soap:"token,attr,xs:string"`
 	// Local element form: qualified.
-	Name schema.PacsName `soap:"Name,xs:string"`
+	Name schema.PacsName `soap:"Name,xs:string,ns=tab"`
 	// Local element form: qualified.
-	Priority int `soap:"Priority,xs:int"`
+	Priority int `soap:"Priority,xs:int,ns=tab"`
 	// Local element form: qualified. Optional.
-	Description schema.PacsDescription `soap:"Description,xs:string"`
+	Description *schema.PacsDescription `soap:"Description,xs:string,ns=tab"`
 }
 
 // The schema allows extra elements.
 type SecurityLevelExtension struct {
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The SecurityLevel structure shall include all properties of the SecurityLevelInfo structure and also a set of recognition groups. The recognition groups are... The schema allows extra elements.
 type SecurityLevel struct {
 	Token schema.PacsReferenceToken `soap:"token,attr,xs:string"`
 	// Local element form: qualified.
-	Name schema.PacsName `soap:"Name,xs:string"`
+	Name schema.PacsName `soap:"Name,xs:string,ns=tab"`
 	// Local element form: qualified.
-	Priority int `soap:"Priority,xs:int"`
+	Priority int `soap:"Priority,xs:int,ns=tab"`
 	// Local element form: qualified. Optional.
-	Description schema.PacsDescription `soap:"Description,xs:string"`
+	Description *schema.PacsDescription `soap:"Description,xs:string,ns=tab"`
 	// Local element form: qualified. Optional.
-	RecognitionGroup []RecognitionGroup `soap:"RecognitionGroup"`
+	RecognitionGroup []RecognitionGroup `soap:"RecognitionGroup,ns=tab"`
 	// Local element form: qualified. Optional.
-	Extension SecurityLevelExtension `soap:"Extension"`
+	Extension *SecurityLevelExtension `soap:"Extension,ns=tab"`
 }
 
 // The service capabilities reflect optional functionality of a service. The information is static and does not change during device operation. The following... The schema allows extra elements.
@@ -138,37 +151,39 @@ type ServiceCapabilities struct {
 	MaxSecurityLevels                        schema.PacsPositiveInteger `soap:"MaxSecurityLevels,attr,xs:unsignedInt"`
 	MaxRecognitionGroupsPerSecurityLevel     schema.PacsPositiveInteger `soap:"MaxRecognitionGroupsPerSecurityLevel,attr,xs:unsignedInt"`
 	MaxRecognitionMethodsPerRecognitionGroup schema.PacsPositiveInteger `soap:"MaxRecognitionMethodsPerRecognitionGroup,attr,xs:unsignedInt"`
-	ClientSuppliedTokenSupported             bool                       `soap:"ClientSuppliedTokenSupported,attr,xs:boolean"`
-	SupportedAuthenticationModes             schema.PacsStringList      `soap:"SupportedAuthenticationModes,attr,xs:string"`
+	ClientSuppliedTokenSupported             *bool                      `soap:"ClientSuppliedTokenSupported,attr,xs:boolean"`
+	SupportedAuthenticationModes             *schema.PacsStringList     `soap:"SupportedAuthenticationModes,attr,xs:string"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 type CreateAuthenticationProfileRequest struct {
 	// Local element form: qualified.
-	AuthenticationProfile AuthenticationProfile `soap:"AuthenticationProfile"`
+	AuthenticationProfile AuthenticationProfile `soap:"AuthenticationProfile,ns=tab"`
 }
 
 // Response value.
 type CreateAuthenticationProfileResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	Token schema.PacsReferenceToken `soap:"Token,xs:string"`
+	Token schema.PacsReferenceToken `soap:"Token,xs:string,ns=tab"`
 }
 
 type CreateSecurityLevelRequest struct {
 	// Local element form: qualified.
-	SecurityLevel SecurityLevel `soap:"SecurityLevel"`
+	SecurityLevel SecurityLevel `soap:"SecurityLevel,ns=tab"`
 }
 
 // Response value.
 type CreateSecurityLevelResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	Token schema.PacsReferenceToken `soap:"Token,xs:string"`
+	Token schema.PacsReferenceToken `soap:"Token,xs:string,ns=tab"`
 }
 
 type DeleteAuthenticationProfileRequest struct {
 	// Local element form: qualified.
-	Token schema.PacsReferenceToken `soap:"Token,xs:string"`
+	Token schema.PacsReferenceToken `soap:"Token,xs:string,ns=tab"`
 }
 
 // Response value.
@@ -178,7 +193,7 @@ type DeleteAuthenticationProfileResponse struct {
 
 type DeleteSecurityLevelRequest struct {
 	// Local element form: qualified.
-	Token schema.PacsReferenceToken `soap:"Token,xs:string"`
+	Token schema.PacsReferenceToken `soap:"Token,xs:string,ns=tab"`
 }
 
 // Response value.
@@ -188,114 +203,114 @@ type DeleteSecurityLevelResponse struct {
 
 type GetAuthenticationProfileInfoRequest struct {
 	// Local element form: qualified.
-	Token []schema.PacsReferenceToken `soap:"Token,xs:string"`
+	Token []schema.PacsReferenceToken `soap:"Token,xs:string,ns=tab"`
 }
 
 type GetAuthenticationProfileInfoListRequest struct {
 	// Local element form: qualified. Optional.
-	Limit int `soap:"Limit,xs:int"`
+	Limit *int `soap:"Limit,xs:int,ns=tab"`
 	// Local element form: qualified. Optional.
-	StartReference string `soap:"StartReference,xs:string"`
+	StartReference *string `soap:"StartReference,xs:string,ns=tab"`
 }
 
 // Response value.
 type GetAuthenticationProfileInfoListResponse struct {
 	soap.Issues
 	// Local element form: qualified. Optional.
-	NextStartReference string `soap:"NextStartReference,xs:string"`
+	NextStartReference *string `soap:"NextStartReference,xs:string,ns=tab"`
 	// Local element form: qualified. Optional.
-	AuthenticationProfileInfo []AuthenticationProfileInfo `soap:"AuthenticationProfileInfo"`
+	AuthenticationProfileInfo []AuthenticationProfileInfo `soap:"AuthenticationProfileInfo,ns=tab"`
 }
 
 // Response value.
 type GetAuthenticationProfileInfoResponse struct {
 	soap.Issues
 	// Local element form: qualified. Optional.
-	AuthenticationProfileInfo []AuthenticationProfileInfo `soap:"AuthenticationProfileInfo"`
+	AuthenticationProfileInfo []AuthenticationProfileInfo `soap:"AuthenticationProfileInfo,ns=tab"`
 }
 
 type GetAuthenticationProfileListRequest struct {
 	// Local element form: qualified. Optional.
-	Limit int `soap:"Limit,xs:int"`
+	Limit *int `soap:"Limit,xs:int,ns=tab"`
 	// Local element form: qualified. Optional.
-	StartReference string `soap:"StartReference,xs:string"`
+	StartReference *string `soap:"StartReference,xs:string,ns=tab"`
 }
 
 // Response value.
 type GetAuthenticationProfileListResponse struct {
 	soap.Issues
 	// Local element form: qualified. Optional.
-	NextStartReference string `soap:"NextStartReference,xs:string"`
+	NextStartReference *string `soap:"NextStartReference,xs:string,ns=tab"`
 	// Local element form: qualified. Optional.
-	AuthenticationProfile []AuthenticationProfile `soap:"AuthenticationProfile"`
+	AuthenticationProfile []AuthenticationProfile `soap:"AuthenticationProfile,ns=tab"`
 }
 
 type GetAuthenticationProfilesRequest struct {
 	// Local element form: qualified.
-	Token []schema.PacsReferenceToken `soap:"Token,xs:string"`
+	Token []schema.PacsReferenceToken `soap:"Token,xs:string,ns=tab"`
 }
 
 // Response value.
 type GetAuthenticationProfilesResponse struct {
 	soap.Issues
 	// Local element form: qualified. Optional.
-	AuthenticationProfile []AuthenticationProfile `soap:"AuthenticationProfile"`
+	AuthenticationProfile []AuthenticationProfile `soap:"AuthenticationProfile,ns=tab"`
 }
 
 type GetSecurityLevelInfoRequest struct {
 	// Local element form: qualified.
-	Token []schema.PacsReferenceToken `soap:"Token,xs:string"`
+	Token []schema.PacsReferenceToken `soap:"Token,xs:string,ns=tab"`
 }
 
 type GetSecurityLevelInfoListRequest struct {
 	// Local element form: qualified. Optional.
-	Limit int `soap:"Limit,xs:int"`
+	Limit *int `soap:"Limit,xs:int,ns=tab"`
 	// Local element form: qualified. Optional.
-	StartReference string `soap:"StartReference,xs:string"`
+	StartReference *string `soap:"StartReference,xs:string,ns=tab"`
 }
 
 // Response value.
 type GetSecurityLevelInfoListResponse struct {
 	soap.Issues
 	// Local element form: qualified. Optional.
-	NextStartReference string `soap:"NextStartReference,xs:string"`
+	NextStartReference *string `soap:"NextStartReference,xs:string,ns=tab"`
 	// Local element form: qualified. Optional.
-	SecurityLevelInfo []SecurityLevelInfo `soap:"SecurityLevelInfo"`
+	SecurityLevelInfo []SecurityLevelInfo `soap:"SecurityLevelInfo,ns=tab"`
 }
 
 // Response value.
 type GetSecurityLevelInfoResponse struct {
 	soap.Issues
 	// Local element form: qualified. Optional.
-	SecurityLevelInfo []SecurityLevelInfo `soap:"SecurityLevelInfo"`
+	SecurityLevelInfo []SecurityLevelInfo `soap:"SecurityLevelInfo,ns=tab"`
 }
 
 type GetSecurityLevelListRequest struct {
 	// Local element form: qualified. Optional.
-	Limit int `soap:"Limit,xs:int"`
+	Limit *int `soap:"Limit,xs:int,ns=tab"`
 	// Local element form: qualified. Optional.
-	StartReference string `soap:"StartReference,xs:string"`
+	StartReference *string `soap:"StartReference,xs:string,ns=tab"`
 }
 
 // Response value.
 type GetSecurityLevelListResponse struct {
 	soap.Issues
 	// Local element form: qualified. Optional.
-	NextStartReference string `soap:"NextStartReference,xs:string"`
+	NextStartReference *string `soap:"NextStartReference,xs:string,ns=tab"`
 	// Local element form: qualified. Optional.
-	SecurityLevel []SecurityLevel `soap:"SecurityLevel"`
+	SecurityLevel []SecurityLevel `soap:"SecurityLevel,ns=tab"`
 }
 
 type GetSecurityLevelsRequest struct {
 	// Local element form: qualified.
-	Token []schema.PacsReferenceToken `soap:"Token,xs:string"`
+	Token []schema.PacsReferenceToken `soap:"Token,xs:string,ns=tab"`
 }
 
 // Response value.
 type GetSecurityLevelsResponse struct {
 	soap.Issues
 	// Local element form: qualified. Optional.
-	SecurityLevel []SecurityLevel `soap:"SecurityLevel"`
+	SecurityLevel []SecurityLevel `soap:"SecurityLevel,ns=tab"`
 }
 
 type GetServiceCapabilitiesRequest struct {
@@ -305,12 +320,12 @@ type GetServiceCapabilitiesRequest struct {
 type GetServiceCapabilitiesResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	Capabilities ServiceCapabilities `soap:"Capabilities"`
+	Capabilities ServiceCapabilities `soap:"Capabilities,ns=tab"`
 }
 
 type ModifyAuthenticationProfileRequest struct {
 	// Local element form: qualified.
-	AuthenticationProfile AuthenticationProfile `soap:"AuthenticationProfile"`
+	AuthenticationProfile AuthenticationProfile `soap:"AuthenticationProfile,ns=tab"`
 }
 
 // Response value.
@@ -320,7 +335,7 @@ type ModifyAuthenticationProfileResponse struct {
 
 type ModifySecurityLevelRequest struct {
 	// Local element form: qualified.
-	SecurityLevel SecurityLevel `soap:"SecurityLevel"`
+	SecurityLevel SecurityLevel `soap:"SecurityLevel,ns=tab"`
 }
 
 // Response value.
@@ -330,7 +345,7 @@ type ModifySecurityLevelResponse struct {
 
 type SetAuthenticationProfileRequest struct {
 	// Local element form: qualified.
-	AuthenticationProfile AuthenticationProfile `soap:"AuthenticationProfile"`
+	AuthenticationProfile AuthenticationProfile `soap:"AuthenticationProfile,ns=tab"`
 }
 
 // Response value.
@@ -340,7 +355,7 @@ type SetAuthenticationProfileResponse struct {
 
 type SetSecurityLevelRequest struct {
 	// Local element form: qualified.
-	SecurityLevel SecurityLevel `soap:"SecurityLevel"`
+	SecurityLevel SecurityLevel `soap:"SecurityLevel,ns=tab"`
 }
 
 // Response value.
@@ -348,221 +363,357 @@ type SetSecurityLevelResponse struct {
 	soap.Issues
 }
 
-// ActionGetServiceCapabilities is the SOAP action for GetServiceCapabilities.
+// ActionGetServiceCapabilities is the SOAP action for GetServiceCapabilities, as the WSDL binding writes it.
 const ActionGetServiceCapabilities = "http://www.onvif.org/ver10/authenticationbehavior/wsdl/GetServiceCapabilities"
+
+// OpGetServiceCapabilities describes GetServiceCapabilities. The body element is the WSDL input element.
+var OpGetServiceCapabilities = soap.Operation{
+	Service: "http://www.onvif.org/ver10/authenticationbehavior/wsdl",
+	Name:    "GetServiceCapabilities",
+	Action:  ActionGetServiceCapabilities,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/authenticationbehavior/wsdl", Local: "GetServiceCapabilities"},
+}
 
 // GetServiceCapabilities is a service portType operation.
 func GetServiceCapabilities(ctx context.Context, caller soap.Caller, req GetServiceCapabilitiesRequest) (*GetServiceCapabilitiesResponse, error) {
 	resp := new(GetServiceCapabilitiesResponse)
-	err := caller.Call(ctx, "", ActionGetServiceCapabilities, req, resp)
+	err := caller.Call(ctx, OpGetServiceCapabilities, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetAuthenticationProfileInfo is the SOAP action for GetAuthenticationProfileInfo.
+// ActionGetAuthenticationProfileInfo is the SOAP action for GetAuthenticationProfileInfo, as the WSDL binding writes it.
 const ActionGetAuthenticationProfileInfo = "http://www.onvif.org/ver10/authenticationbehavior/wsdl/GetAuthenticationProfileInfo"
+
+// OpGetAuthenticationProfileInfo describes GetAuthenticationProfileInfo. The body element is the WSDL input element.
+var OpGetAuthenticationProfileInfo = soap.Operation{
+	Service: "http://www.onvif.org/ver10/authenticationbehavior/wsdl",
+	Name:    "GetAuthenticationProfileInfo",
+	Action:  ActionGetAuthenticationProfileInfo,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/authenticationbehavior/wsdl", Local: "GetAuthenticationProfileInfo"},
+}
 
 // GetAuthenticationProfileInfo is a service portType operation.
 func GetAuthenticationProfileInfo(ctx context.Context, caller soap.Caller, req GetAuthenticationProfileInfoRequest) (*GetAuthenticationProfileInfoResponse, error) {
 	resp := new(GetAuthenticationProfileInfoResponse)
-	err := caller.Call(ctx, "", ActionGetAuthenticationProfileInfo, req, resp)
+	err := caller.Call(ctx, OpGetAuthenticationProfileInfo, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetAuthenticationProfileInfoList is the SOAP action for GetAuthenticationProfileInfoList.
+// ActionGetAuthenticationProfileInfoList is the SOAP action for GetAuthenticationProfileInfoList, as the WSDL binding writes it.
 const ActionGetAuthenticationProfileInfoList = "http://www.onvif.org/ver10/authenticationbehavior/wsdl/GetAuthenticationProfileInfoList"
+
+// OpGetAuthenticationProfileInfoList describes GetAuthenticationProfileInfoList. The body element is the WSDL input element.
+var OpGetAuthenticationProfileInfoList = soap.Operation{
+	Service: "http://www.onvif.org/ver10/authenticationbehavior/wsdl",
+	Name:    "GetAuthenticationProfileInfoList",
+	Action:  ActionGetAuthenticationProfileInfoList,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/authenticationbehavior/wsdl", Local: "GetAuthenticationProfileInfoList"},
+}
 
 // GetAuthenticationProfileInfoList is a service portType operation.
 func GetAuthenticationProfileInfoList(ctx context.Context, caller soap.Caller, req GetAuthenticationProfileInfoListRequest) (*GetAuthenticationProfileInfoListResponse, error) {
 	resp := new(GetAuthenticationProfileInfoListResponse)
-	err := caller.Call(ctx, "", ActionGetAuthenticationProfileInfoList, req, resp)
+	err := caller.Call(ctx, OpGetAuthenticationProfileInfoList, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetAuthenticationProfiles is the SOAP action for GetAuthenticationProfiles.
+// ActionGetAuthenticationProfiles is the SOAP action for GetAuthenticationProfiles, as the WSDL binding writes it.
 const ActionGetAuthenticationProfiles = "http://www.onvif.org/ver10/authenticationbehavior/wsdl/GetAuthenticationProfiles"
+
+// OpGetAuthenticationProfiles describes GetAuthenticationProfiles. The body element is the WSDL input element.
+var OpGetAuthenticationProfiles = soap.Operation{
+	Service: "http://www.onvif.org/ver10/authenticationbehavior/wsdl",
+	Name:    "GetAuthenticationProfiles",
+	Action:  ActionGetAuthenticationProfiles,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/authenticationbehavior/wsdl", Local: "GetAuthenticationProfiles"},
+}
 
 // GetAuthenticationProfiles is a service portType operation.
 func GetAuthenticationProfiles(ctx context.Context, caller soap.Caller, req GetAuthenticationProfilesRequest) (*GetAuthenticationProfilesResponse, error) {
 	resp := new(GetAuthenticationProfilesResponse)
-	err := caller.Call(ctx, "", ActionGetAuthenticationProfiles, req, resp)
+	err := caller.Call(ctx, OpGetAuthenticationProfiles, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetAuthenticationProfileList is the SOAP action for GetAuthenticationProfileList.
+// ActionGetAuthenticationProfileList is the SOAP action for GetAuthenticationProfileList, as the WSDL binding writes it.
 const ActionGetAuthenticationProfileList = "http://www.onvif.org/ver10/authenticationbehavior/wsdl/GetAuthenticationProfileList"
+
+// OpGetAuthenticationProfileList describes GetAuthenticationProfileList. The body element is the WSDL input element.
+var OpGetAuthenticationProfileList = soap.Operation{
+	Service: "http://www.onvif.org/ver10/authenticationbehavior/wsdl",
+	Name:    "GetAuthenticationProfileList",
+	Action:  ActionGetAuthenticationProfileList,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/authenticationbehavior/wsdl", Local: "GetAuthenticationProfileList"},
+}
 
 // GetAuthenticationProfileList is a service portType operation.
 func GetAuthenticationProfileList(ctx context.Context, caller soap.Caller, req GetAuthenticationProfileListRequest) (*GetAuthenticationProfileListResponse, error) {
 	resp := new(GetAuthenticationProfileListResponse)
-	err := caller.Call(ctx, "", ActionGetAuthenticationProfileList, req, resp)
+	err := caller.Call(ctx, OpGetAuthenticationProfileList, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionCreateAuthenticationProfile is the SOAP action for CreateAuthenticationProfile.
+// ActionCreateAuthenticationProfile is the SOAP action for CreateAuthenticationProfile, as the WSDL binding writes it.
 const ActionCreateAuthenticationProfile = "http://www.onvif.org/ver10/authenticationbehavior/wsdl/CreateAuthenticationProfile"
+
+// OpCreateAuthenticationProfile describes CreateAuthenticationProfile. The body element is the WSDL input element.
+var OpCreateAuthenticationProfile = soap.Operation{
+	Service: "http://www.onvif.org/ver10/authenticationbehavior/wsdl",
+	Name:    "CreateAuthenticationProfile",
+	Action:  ActionCreateAuthenticationProfile,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/authenticationbehavior/wsdl", Local: "CreateAuthenticationProfile"},
+}
 
 // CreateAuthenticationProfile is a service portType operation.
 func CreateAuthenticationProfile(ctx context.Context, caller soap.Caller, req CreateAuthenticationProfileRequest) (*CreateAuthenticationProfileResponse, error) {
 	resp := new(CreateAuthenticationProfileResponse)
-	err := caller.Call(ctx, "", ActionCreateAuthenticationProfile, req, resp)
+	err := caller.Call(ctx, OpCreateAuthenticationProfile, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionSetAuthenticationProfile is the SOAP action for SetAuthenticationProfile.
+// ActionSetAuthenticationProfile is the SOAP action for SetAuthenticationProfile, as the WSDL binding writes it.
 const ActionSetAuthenticationProfile = "http://www.onvif.org/ver10/authenticationbehavior/wsdl/SetAuthenticationProfile"
+
+// OpSetAuthenticationProfile describes SetAuthenticationProfile. The body element is the WSDL input element.
+var OpSetAuthenticationProfile = soap.Operation{
+	Service: "http://www.onvif.org/ver10/authenticationbehavior/wsdl",
+	Name:    "SetAuthenticationProfile",
+	Action:  ActionSetAuthenticationProfile,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/authenticationbehavior/wsdl", Local: "SetAuthenticationProfile"},
+}
 
 // SetAuthenticationProfile is a service portType operation.
 func SetAuthenticationProfile(ctx context.Context, caller soap.Caller, req SetAuthenticationProfileRequest) (*SetAuthenticationProfileResponse, error) {
 	resp := new(SetAuthenticationProfileResponse)
-	err := caller.Call(ctx, "", ActionSetAuthenticationProfile, req, resp)
+	err := caller.Call(ctx, OpSetAuthenticationProfile, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionModifyAuthenticationProfile is the SOAP action for ModifyAuthenticationProfile.
+// ActionModifyAuthenticationProfile is the SOAP action for ModifyAuthenticationProfile, as the WSDL binding writes it.
 const ActionModifyAuthenticationProfile = "http://www.onvif.org/ver10/authenticationbehavior/wsdl/ModifyAuthenticationProfile"
+
+// OpModifyAuthenticationProfile describes ModifyAuthenticationProfile. The body element is the WSDL input element.
+var OpModifyAuthenticationProfile = soap.Operation{
+	Service: "http://www.onvif.org/ver10/authenticationbehavior/wsdl",
+	Name:    "ModifyAuthenticationProfile",
+	Action:  ActionModifyAuthenticationProfile,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/authenticationbehavior/wsdl", Local: "ModifyAuthenticationProfile"},
+}
 
 // ModifyAuthenticationProfile is a service portType operation.
 func ModifyAuthenticationProfile(ctx context.Context, caller soap.Caller, req ModifyAuthenticationProfileRequest) (*ModifyAuthenticationProfileResponse, error) {
 	resp := new(ModifyAuthenticationProfileResponse)
-	err := caller.Call(ctx, "", ActionModifyAuthenticationProfile, req, resp)
+	err := caller.Call(ctx, OpModifyAuthenticationProfile, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionDeleteAuthenticationProfile is the SOAP action for DeleteAuthenticationProfile.
+// ActionDeleteAuthenticationProfile is the SOAP action for DeleteAuthenticationProfile, as the WSDL binding writes it.
 const ActionDeleteAuthenticationProfile = "http://www.onvif.org/ver10/authenticationbehavior/wsdl/DeleteAuthenticationProfile"
+
+// OpDeleteAuthenticationProfile describes DeleteAuthenticationProfile. The body element is the WSDL input element.
+var OpDeleteAuthenticationProfile = soap.Operation{
+	Service: "http://www.onvif.org/ver10/authenticationbehavior/wsdl",
+	Name:    "DeleteAuthenticationProfile",
+	Action:  ActionDeleteAuthenticationProfile,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/authenticationbehavior/wsdl", Local: "DeleteAuthenticationProfile"},
+}
 
 // DeleteAuthenticationProfile is a service portType operation.
 func DeleteAuthenticationProfile(ctx context.Context, caller soap.Caller, req DeleteAuthenticationProfileRequest) (*DeleteAuthenticationProfileResponse, error) {
 	resp := new(DeleteAuthenticationProfileResponse)
-	err := caller.Call(ctx, "", ActionDeleteAuthenticationProfile, req, resp)
+	err := caller.Call(ctx, OpDeleteAuthenticationProfile, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetSecurityLevelInfo is the SOAP action for GetSecurityLevelInfo.
+// ActionGetSecurityLevelInfo is the SOAP action for GetSecurityLevelInfo, as the WSDL binding writes it.
 const ActionGetSecurityLevelInfo = "http://www.onvif.org/ver10/authenticationbehavior/wsdl/GetSecurityLevelInfo"
+
+// OpGetSecurityLevelInfo describes GetSecurityLevelInfo. The body element is the WSDL input element.
+var OpGetSecurityLevelInfo = soap.Operation{
+	Service: "http://www.onvif.org/ver10/authenticationbehavior/wsdl",
+	Name:    "GetSecurityLevelInfo",
+	Action:  ActionGetSecurityLevelInfo,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/authenticationbehavior/wsdl", Local: "GetSecurityLevelInfo"},
+}
 
 // GetSecurityLevelInfo is a service portType operation.
 func GetSecurityLevelInfo(ctx context.Context, caller soap.Caller, req GetSecurityLevelInfoRequest) (*GetSecurityLevelInfoResponse, error) {
 	resp := new(GetSecurityLevelInfoResponse)
-	err := caller.Call(ctx, "", ActionGetSecurityLevelInfo, req, resp)
+	err := caller.Call(ctx, OpGetSecurityLevelInfo, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetSecurityLevelInfoList is the SOAP action for GetSecurityLevelInfoList.
+// ActionGetSecurityLevelInfoList is the SOAP action for GetSecurityLevelInfoList, as the WSDL binding writes it.
 const ActionGetSecurityLevelInfoList = "http://www.onvif.org/ver10/authenticationbehavior/wsdl/GetSecurityLevelInfoList"
+
+// OpGetSecurityLevelInfoList describes GetSecurityLevelInfoList. The body element is the WSDL input element.
+var OpGetSecurityLevelInfoList = soap.Operation{
+	Service: "http://www.onvif.org/ver10/authenticationbehavior/wsdl",
+	Name:    "GetSecurityLevelInfoList",
+	Action:  ActionGetSecurityLevelInfoList,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/authenticationbehavior/wsdl", Local: "GetSecurityLevelInfoList"},
+}
 
 // GetSecurityLevelInfoList is a service portType operation.
 func GetSecurityLevelInfoList(ctx context.Context, caller soap.Caller, req GetSecurityLevelInfoListRequest) (*GetSecurityLevelInfoListResponse, error) {
 	resp := new(GetSecurityLevelInfoListResponse)
-	err := caller.Call(ctx, "", ActionGetSecurityLevelInfoList, req, resp)
+	err := caller.Call(ctx, OpGetSecurityLevelInfoList, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetSecurityLevels is the SOAP action for GetSecurityLevels.
+// ActionGetSecurityLevels is the SOAP action for GetSecurityLevels, as the WSDL binding writes it.
 const ActionGetSecurityLevels = "http://www.onvif.org/ver10/authenticationbehavior/wsdl/GetSecurityLevels"
+
+// OpGetSecurityLevels describes GetSecurityLevels. The body element is the WSDL input element.
+var OpGetSecurityLevels = soap.Operation{
+	Service: "http://www.onvif.org/ver10/authenticationbehavior/wsdl",
+	Name:    "GetSecurityLevels",
+	Action:  ActionGetSecurityLevels,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/authenticationbehavior/wsdl", Local: "GetSecurityLevels"},
+}
 
 // GetSecurityLevels is a service portType operation.
 func GetSecurityLevels(ctx context.Context, caller soap.Caller, req GetSecurityLevelsRequest) (*GetSecurityLevelsResponse, error) {
 	resp := new(GetSecurityLevelsResponse)
-	err := caller.Call(ctx, "", ActionGetSecurityLevels, req, resp)
+	err := caller.Call(ctx, OpGetSecurityLevels, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetSecurityLevelList is the SOAP action for GetSecurityLevelList.
+// ActionGetSecurityLevelList is the SOAP action for GetSecurityLevelList, as the WSDL binding writes it.
 const ActionGetSecurityLevelList = "http://www.onvif.org/ver10/authenticationbehavior/wsdl/GetSecurityLevelList"
+
+// OpGetSecurityLevelList describes GetSecurityLevelList. The body element is the WSDL input element.
+var OpGetSecurityLevelList = soap.Operation{
+	Service: "http://www.onvif.org/ver10/authenticationbehavior/wsdl",
+	Name:    "GetSecurityLevelList",
+	Action:  ActionGetSecurityLevelList,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/authenticationbehavior/wsdl", Local: "GetSecurityLevelList"},
+}
 
 // GetSecurityLevelList is a service portType operation.
 func GetSecurityLevelList(ctx context.Context, caller soap.Caller, req GetSecurityLevelListRequest) (*GetSecurityLevelListResponse, error) {
 	resp := new(GetSecurityLevelListResponse)
-	err := caller.Call(ctx, "", ActionGetSecurityLevelList, req, resp)
+	err := caller.Call(ctx, OpGetSecurityLevelList, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionCreateSecurityLevel is the SOAP action for CreateSecurityLevel.
+// ActionCreateSecurityLevel is the SOAP action for CreateSecurityLevel, as the WSDL binding writes it.
 const ActionCreateSecurityLevel = "http://www.onvif.org/ver10/authenticationbehavior/wsdl/CreateSecurityLevel"
+
+// OpCreateSecurityLevel describes CreateSecurityLevel. The body element is the WSDL input element.
+var OpCreateSecurityLevel = soap.Operation{
+	Service: "http://www.onvif.org/ver10/authenticationbehavior/wsdl",
+	Name:    "CreateSecurityLevel",
+	Action:  ActionCreateSecurityLevel,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/authenticationbehavior/wsdl", Local: "CreateSecurityLevel"},
+}
 
 // CreateSecurityLevel is a service portType operation.
 func CreateSecurityLevel(ctx context.Context, caller soap.Caller, req CreateSecurityLevelRequest) (*CreateSecurityLevelResponse, error) {
 	resp := new(CreateSecurityLevelResponse)
-	err := caller.Call(ctx, "", ActionCreateSecurityLevel, req, resp)
+	err := caller.Call(ctx, OpCreateSecurityLevel, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionSetSecurityLevel is the SOAP action for SetSecurityLevel.
+// ActionSetSecurityLevel is the SOAP action for SetSecurityLevel, as the WSDL binding writes it.
 const ActionSetSecurityLevel = "http://www.onvif.org/ver10/authenticationbehavior/wsdl/SetSecurityLevel"
+
+// OpSetSecurityLevel describes SetSecurityLevel. The body element is the WSDL input element.
+var OpSetSecurityLevel = soap.Operation{
+	Service: "http://www.onvif.org/ver10/authenticationbehavior/wsdl",
+	Name:    "SetSecurityLevel",
+	Action:  ActionSetSecurityLevel,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/authenticationbehavior/wsdl", Local: "SetSecurityLevel"},
+}
 
 // SetSecurityLevel is a service portType operation.
 func SetSecurityLevel(ctx context.Context, caller soap.Caller, req SetSecurityLevelRequest) (*SetSecurityLevelResponse, error) {
 	resp := new(SetSecurityLevelResponse)
-	err := caller.Call(ctx, "", ActionSetSecurityLevel, req, resp)
+	err := caller.Call(ctx, OpSetSecurityLevel, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionModifySecurityLevel is the SOAP action for ModifySecurityLevel.
+// ActionModifySecurityLevel is the SOAP action for ModifySecurityLevel, as the WSDL binding writes it.
 const ActionModifySecurityLevel = "http://www.onvif.org/ver10/authenticationbehavior/wsdl/ModifySecurityLevel"
+
+// OpModifySecurityLevel describes ModifySecurityLevel. The body element is the WSDL input element.
+var OpModifySecurityLevel = soap.Operation{
+	Service: "http://www.onvif.org/ver10/authenticationbehavior/wsdl",
+	Name:    "ModifySecurityLevel",
+	Action:  ActionModifySecurityLevel,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/authenticationbehavior/wsdl", Local: "ModifySecurityLevel"},
+}
 
 // ModifySecurityLevel is a service portType operation.
 func ModifySecurityLevel(ctx context.Context, caller soap.Caller, req ModifySecurityLevelRequest) (*ModifySecurityLevelResponse, error) {
 	resp := new(ModifySecurityLevelResponse)
-	err := caller.Call(ctx, "", ActionModifySecurityLevel, req, resp)
+	err := caller.Call(ctx, OpModifySecurityLevel, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionDeleteSecurityLevel is the SOAP action for DeleteSecurityLevel.
+// ActionDeleteSecurityLevel is the SOAP action for DeleteSecurityLevel, as the WSDL binding writes it.
 const ActionDeleteSecurityLevel = "http://www.onvif.org/ver10/authenticationbehavior/wsdl/DeleteSecurityLevel"
+
+// OpDeleteSecurityLevel describes DeleteSecurityLevel. The body element is the WSDL input element.
+var OpDeleteSecurityLevel = soap.Operation{
+	Service: "http://www.onvif.org/ver10/authenticationbehavior/wsdl",
+	Name:    "DeleteSecurityLevel",
+	Action:  ActionDeleteSecurityLevel,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/authenticationbehavior/wsdl", Local: "DeleteSecurityLevel"},
+}
 
 // DeleteSecurityLevel is a service portType operation.
 func DeleteSecurityLevel(ctx context.Context, caller soap.Caller, req DeleteSecurityLevelRequest) (*DeleteSecurityLevelResponse, error) {
 	resp := new(DeleteSecurityLevelResponse)
-	err := caller.Call(ctx, "", ActionDeleteSecurityLevel, req, resp)
+	err := caller.Call(ctx, OpDeleteSecurityLevel, req, resp)
 	if err != nil {
 		return nil, err
 	}

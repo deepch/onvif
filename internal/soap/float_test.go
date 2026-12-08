@@ -16,12 +16,12 @@ import (
 const floatAction = "http://www.onvif.org/ver20/ptz/wsdl/AbsoluteMove"
 
 type floatRequest struct {
-	X    float64 `soap:"x,attr,xs:float"`
-	Pan  float64 `soap:"Pan,xs:float"`
-	Tilt float64 `soap:"Tilt,xs:float"`
-	Zoom float32 `soap:"Zoom,xs:float"`
-	Lon  float64 `soap:"Lon,xs:double"`
-	Lat  float64 `soap:"Lat,xs:double"`
+	X    *float64 `soap:"x,attr,xs:float"`
+	Pan  float64  `soap:"Pan,xs:float"`
+	Tilt *float64 `soap:"Tilt,xs:float"`
+	Zoom float32  `soap:"Zoom,xs:float"`
+	Lon  float64  `soap:"Lon,xs:double"`
+	Lat  *float64 `soap:"Lat,xs:double"`
 }
 
 type floatResponse struct {
@@ -38,8 +38,8 @@ func TestFloatRoundTrip(t *testing.T) {
 			t.Errorf("read body: %v", err)
 		}
 		gotBody = string(body)
-		pan, _ := between(gotBody, "<u:Pan>", "</u:Pan>")
-		zoom, _ := between(gotBody, "<u:Zoom>", "</u:Zoom>")
+		pan, _ := between(gotBody, "<tptz:Pan>", "</tptz:Pan>")
+		zoom, _ := between(gotBody, "<tptz:Zoom>", "</tptz:Zoom>")
 		w.Header().Set("Content-Type", "application/soap+xml")
 		_, _ = io.WriteString(w, `<?xml version="1.0" encoding="UTF-8"?>`+
 			`<s:Envelope xmlns:s="http://www.w3.org/2003/05/soap-envelope"><s:Body>`+
@@ -49,7 +49,7 @@ func TestFloatRoundTrip(t *testing.T) {
 	defer srv.Close()
 
 	var got floatResponse
-	err := new(soap.Transport).Call(context.Background(), srv.URL, floatAction, floatRequest{
+	err := new(soap.Transport).Call(context.Background(), testOp(srv.URL, floatAction), floatRequest{
 		Pan:  1.5,
 		Zoom: 1.5,
 		Lon:  2.25,
@@ -58,9 +58,9 @@ func TestFloatRoundTrip(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, want := range []string{
-		`<u:Pan>1.5</u:Pan>`,
-		`<u:Zoom>1.5</u:Zoom>`,
-		`<u:Lon>2.25</u:Lon>`,
+		`<tptz:Pan>1.5</tptz:Pan>`,
+		`<tptz:Zoom>1.5</tptz:Zoom>`,
+		`<tptz:Lon>2.25</tptz:Lon>`,
 	} {
 		if !strings.Contains(gotBody, want) {
 			t.Errorf("body missing %s\n%s", want, gotBody)
@@ -68,7 +68,7 @@ func TestFloatRoundTrip(t *testing.T) {
 	}
 	for _, absent := range []string{"Tilt", "Lat", ` x="`} {
 		if strings.Contains(gotBody, absent) {
-			t.Errorf("zero float %q was encoded\n%s", absent, gotBody)
+			t.Errorf("unset float %q was encoded\n%s", absent, gotBody)
 		}
 	}
 	if got.Pan != 1.5 || got.Zoom != 1.5 {
@@ -135,7 +135,7 @@ func TestFloatFieldCompiles(t *testing.T) {
 	if err := soap.Decode([]byte(doc), &got); err != nil {
 		t.Fatalf("Decode: %v", err)
 	}
-	if got.Name != "main" || got.PanTilt.X != 0.25 || got.PanTilt.Y != -1.5 || got.PanTilt.Space != "" {
+	if got.Name != "main" || got.PanTilt.X == nil || *got.PanTilt.X != 0.25 || got.PanTilt.Y == nil || *got.PanTilt.Y != -1.5 || got.PanTilt.Space != nil {
 		t.Fatalf("decoded %+v", got)
 	}
 	if issues := got.DecodeIssues(); len(issues) != 0 {

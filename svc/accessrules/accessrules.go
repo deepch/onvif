@@ -10,50 +10,55 @@ package accessrules
 
 import (
 	"context"
+	"encoding/xml"
 	"github.com/deepch/onvif/internal/soap"
 	"github.com/deepch/onvif/schema"
 )
 
 // The schema allows extra elements.
 type AccessPolicyExtension struct {
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The access policy is an association of an access point and a schedule. It defines when an access point can be accessed using an access profile which contains... The schema allows extra elements.
 type AccessPolicy struct {
 	// Local element form: qualified.
-	ScheduleToken schema.PacsReferenceToken `soap:"ScheduleToken,xs:string"`
+	ScheduleToken schema.PacsReferenceToken `soap:"ScheduleToken,xs:string,ns=tar"`
 	// Local element form: qualified.
-	Entity schema.PacsReferenceToken `soap:"Entity,xs:string"`
+	Entity schema.PacsReferenceToken `soap:"Entity,xs:string,ns=tar"`
 	// Local element form: qualified. Optional.
-	EntityType string `soap:"EntityType,xs:QName"`
+	EntityType *string `soap:"EntityType,xs:QName,ns=tar"`
 	// Local element form: qualified. Optional.
-	Extension AccessPolicyExtension `soap:"Extension"`
+	Extension *AccessPolicyExtension `soap:"Extension,ns=tar"`
 }
 
 // The AccessProfileInfo structure contains basic information about an access profile. The device shall provide the following fields for each access profile...
 type AccessProfileInfo struct {
 	Token schema.PacsReferenceToken `soap:"token,attr,xs:string"`
 	// Local element form: qualified.
-	Name schema.PacsName `soap:"Name,xs:string"`
+	Name schema.PacsName `soap:"Name,xs:string,ns=tar"`
 	// Local element form: qualified. Optional.
-	Description schema.PacsDescription `soap:"Description,xs:string"`
+	Description *schema.PacsDescription `soap:"Description,xs:string,ns=tar"`
 }
 
 // The schema allows extra elements.
 type AccessProfileExtension struct {
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The access profile structure contains information about the collection of access policies. The device shall include all properties of the AccessProfileInfo... The schema allows extra elements.
 type AccessProfile struct {
 	Token schema.PacsReferenceToken `soap:"token,attr,xs:string"`
 	// Local element form: qualified.
-	Name schema.PacsName `soap:"Name,xs:string"`
+	Name schema.PacsName `soap:"Name,xs:string,ns=tar"`
 	// Local element form: qualified. Optional.
-	Description schema.PacsDescription `soap:"Description,xs:string"`
+	Description *schema.PacsDescription `soap:"Description,xs:string,ns=tar"`
 	// Local element form: qualified. Optional.
-	AccessPolicy []AccessPolicy `soap:"AccessPolicy"`
+	AccessPolicy []AccessPolicy `soap:"AccessPolicy,ns=tar"`
 	// Local element form: qualified. Optional.
-	Extension AccessProfileExtension `soap:"Extension"`
+	Extension *AccessProfileExtension `soap:"Extension,ns=tar"`
 }
 
 // The service capabilities reflect optional functionality of a service. The information is static and does not change during device operation. The following... The schema allows extra elements.
@@ -62,24 +67,26 @@ type ServiceCapabilities struct {
 	MaxAccessProfiles                        uint32 `soap:"MaxAccessProfiles,attr,xs:unsignedInt"`
 	MaxAccessPoliciesPerAccessProfile        uint32 `soap:"MaxAccessPoliciesPerAccessProfile,attr,xs:unsignedInt"`
 	MultipleSchedulesPerAccessPointSupported bool   `soap:"MultipleSchedulesPerAccessPointSupported,attr,xs:boolean"`
-	ClientSuppliedTokenSupported             bool   `soap:"ClientSuppliedTokenSupported,attr,xs:boolean"`
+	ClientSuppliedTokenSupported             *bool  `soap:"ClientSuppliedTokenSupported,attr,xs:boolean"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 type CreateAccessProfileRequest struct {
 	// Local element form: qualified.
-	AccessProfile AccessProfile `soap:"AccessProfile"`
+	AccessProfile AccessProfile `soap:"AccessProfile,ns=tar"`
 }
 
 // Response value.
 type CreateAccessProfileResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	Token schema.PacsReferenceToken `soap:"Token,xs:string"`
+	Token schema.PacsReferenceToken `soap:"Token,xs:string,ns=tar"`
 }
 
 type DeleteAccessProfileRequest struct {
 	// Local element form: qualified.
-	Token schema.PacsReferenceToken `soap:"Token,xs:string"`
+	Token schema.PacsReferenceToken `soap:"Token,xs:string,ns=tar"`
 }
 
 // Response value.
@@ -89,58 +96,58 @@ type DeleteAccessProfileResponse struct {
 
 type GetAccessProfileInfoRequest struct {
 	// Local element form: qualified.
-	Token []schema.PacsReferenceToken `soap:"Token,xs:string"`
+	Token []schema.PacsReferenceToken `soap:"Token,xs:string,ns=tar"`
 }
 
 type GetAccessProfileInfoListRequest struct {
 	// Local element form: qualified. Optional.
-	Limit int `soap:"Limit,xs:int"`
+	Limit *int `soap:"Limit,xs:int,ns=tar"`
 	// Local element form: qualified. Optional.
-	StartReference string `soap:"StartReference,xs:string"`
+	StartReference *string `soap:"StartReference,xs:string,ns=tar"`
 }
 
 // Response value.
 type GetAccessProfileInfoListResponse struct {
 	soap.Issues
 	// Local element form: qualified. Optional.
-	NextStartReference string `soap:"NextStartReference,xs:string"`
+	NextStartReference *string `soap:"NextStartReference,xs:string,ns=tar"`
 	// Local element form: qualified. Optional.
-	AccessProfileInfo []AccessProfileInfo `soap:"AccessProfileInfo"`
+	AccessProfileInfo []AccessProfileInfo `soap:"AccessProfileInfo,ns=tar"`
 }
 
 // Response value.
 type GetAccessProfileInfoResponse struct {
 	soap.Issues
 	// Local element form: qualified. Optional.
-	AccessProfileInfo []AccessProfileInfo `soap:"AccessProfileInfo"`
+	AccessProfileInfo []AccessProfileInfo `soap:"AccessProfileInfo,ns=tar"`
 }
 
 type GetAccessProfileListRequest struct {
 	// Local element form: qualified. Optional.
-	Limit int `soap:"Limit,xs:int"`
+	Limit *int `soap:"Limit,xs:int,ns=tar"`
 	// Local element form: qualified. Optional.
-	StartReference string `soap:"StartReference,xs:string"`
+	StartReference *string `soap:"StartReference,xs:string,ns=tar"`
 }
 
 // Response value.
 type GetAccessProfileListResponse struct {
 	soap.Issues
 	// Local element form: qualified. Optional.
-	NextStartReference string `soap:"NextStartReference,xs:string"`
+	NextStartReference *string `soap:"NextStartReference,xs:string,ns=tar"`
 	// Local element form: qualified. Optional.
-	AccessProfile []AccessProfile `soap:"AccessProfile"`
+	AccessProfile []AccessProfile `soap:"AccessProfile,ns=tar"`
 }
 
 type GetAccessProfilesRequest struct {
 	// Local element form: qualified.
-	Token []schema.PacsReferenceToken `soap:"Token,xs:string"`
+	Token []schema.PacsReferenceToken `soap:"Token,xs:string,ns=tar"`
 }
 
 // Response value.
 type GetAccessProfilesResponse struct {
 	soap.Issues
 	// Local element form: qualified. Optional.
-	AccessProfile []AccessProfile `soap:"AccessProfile"`
+	AccessProfile []AccessProfile `soap:"AccessProfile,ns=tar"`
 }
 
 type GetServiceCapabilitiesRequest struct {
@@ -150,12 +157,12 @@ type GetServiceCapabilitiesRequest struct {
 type GetServiceCapabilitiesResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	Capabilities ServiceCapabilities `soap:"Capabilities"`
+	Capabilities ServiceCapabilities `soap:"Capabilities,ns=tar"`
 }
 
 type ModifyAccessProfileRequest struct {
 	// Local element form: qualified.
-	AccessProfile AccessProfile `soap:"AccessProfile"`
+	AccessProfile AccessProfile `soap:"AccessProfile,ns=tar"`
 }
 
 // Response value.
@@ -165,7 +172,7 @@ type ModifyAccessProfileResponse struct {
 
 type SetAccessProfileRequest struct {
 	// Local element form: qualified.
-	AccessProfile AccessProfile `soap:"AccessProfile"`
+	AccessProfile AccessProfile `soap:"AccessProfile,ns=tar"`
 }
 
 // Response value.
@@ -173,117 +180,189 @@ type SetAccessProfileResponse struct {
 	soap.Issues
 }
 
-// ActionGetServiceCapabilities is the SOAP action for GetServiceCapabilities.
+// ActionGetServiceCapabilities is the SOAP action for GetServiceCapabilities, as the WSDL binding writes it.
 const ActionGetServiceCapabilities = "http://www.onvif.org/ver10/accessrules/wsdl/GetServiceCapabilities"
+
+// OpGetServiceCapabilities describes GetServiceCapabilities. The body element is the WSDL input element.
+var OpGetServiceCapabilities = soap.Operation{
+	Service: "http://www.onvif.org/ver10/accessrules/wsdl",
+	Name:    "GetServiceCapabilities",
+	Action:  ActionGetServiceCapabilities,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/accessrules/wsdl", Local: "GetServiceCapabilities"},
+}
 
 // GetServiceCapabilities is a service portType operation.
 func GetServiceCapabilities(ctx context.Context, caller soap.Caller, req GetServiceCapabilitiesRequest) (*GetServiceCapabilitiesResponse, error) {
 	resp := new(GetServiceCapabilitiesResponse)
-	err := caller.Call(ctx, "", ActionGetServiceCapabilities, req, resp)
+	err := caller.Call(ctx, OpGetServiceCapabilities, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetAccessProfileInfo is the SOAP action for GetAccessProfileInfo.
+// ActionGetAccessProfileInfo is the SOAP action for GetAccessProfileInfo, as the WSDL binding writes it.
 const ActionGetAccessProfileInfo = "http://www.onvif.org/ver10/accessrules/wsdl/GetAccessProfileInfo"
+
+// OpGetAccessProfileInfo describes GetAccessProfileInfo. The body element is the WSDL input element.
+var OpGetAccessProfileInfo = soap.Operation{
+	Service: "http://www.onvif.org/ver10/accessrules/wsdl",
+	Name:    "GetAccessProfileInfo",
+	Action:  ActionGetAccessProfileInfo,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/accessrules/wsdl", Local: "GetAccessProfileInfo"},
+}
 
 // GetAccessProfileInfo is a service portType operation.
 func GetAccessProfileInfo(ctx context.Context, caller soap.Caller, req GetAccessProfileInfoRequest) (*GetAccessProfileInfoResponse, error) {
 	resp := new(GetAccessProfileInfoResponse)
-	err := caller.Call(ctx, "", ActionGetAccessProfileInfo, req, resp)
+	err := caller.Call(ctx, OpGetAccessProfileInfo, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetAccessProfileInfoList is the SOAP action for GetAccessProfileInfoList.
+// ActionGetAccessProfileInfoList is the SOAP action for GetAccessProfileInfoList, as the WSDL binding writes it.
 const ActionGetAccessProfileInfoList = "http://www.onvif.org/ver10/accessrules/wsdl/GetAccessProfileInfoList"
+
+// OpGetAccessProfileInfoList describes GetAccessProfileInfoList. The body element is the WSDL input element.
+var OpGetAccessProfileInfoList = soap.Operation{
+	Service: "http://www.onvif.org/ver10/accessrules/wsdl",
+	Name:    "GetAccessProfileInfoList",
+	Action:  ActionGetAccessProfileInfoList,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/accessrules/wsdl", Local: "GetAccessProfileInfoList"},
+}
 
 // GetAccessProfileInfoList is a service portType operation.
 func GetAccessProfileInfoList(ctx context.Context, caller soap.Caller, req GetAccessProfileInfoListRequest) (*GetAccessProfileInfoListResponse, error) {
 	resp := new(GetAccessProfileInfoListResponse)
-	err := caller.Call(ctx, "", ActionGetAccessProfileInfoList, req, resp)
+	err := caller.Call(ctx, OpGetAccessProfileInfoList, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetAccessProfiles is the SOAP action for GetAccessProfiles.
+// ActionGetAccessProfiles is the SOAP action for GetAccessProfiles, as the WSDL binding writes it.
 const ActionGetAccessProfiles = "http://www.onvif.org/ver10/accessrules/wsdl/GetAccessProfiles"
+
+// OpGetAccessProfiles describes GetAccessProfiles. The body element is the WSDL input element.
+var OpGetAccessProfiles = soap.Operation{
+	Service: "http://www.onvif.org/ver10/accessrules/wsdl",
+	Name:    "GetAccessProfiles",
+	Action:  ActionGetAccessProfiles,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/accessrules/wsdl", Local: "GetAccessProfiles"},
+}
 
 // GetAccessProfiles is a service portType operation.
 func GetAccessProfiles(ctx context.Context, caller soap.Caller, req GetAccessProfilesRequest) (*GetAccessProfilesResponse, error) {
 	resp := new(GetAccessProfilesResponse)
-	err := caller.Call(ctx, "", ActionGetAccessProfiles, req, resp)
+	err := caller.Call(ctx, OpGetAccessProfiles, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetAccessProfileList is the SOAP action for GetAccessProfileList.
+// ActionGetAccessProfileList is the SOAP action for GetAccessProfileList, as the WSDL binding writes it.
 const ActionGetAccessProfileList = "http://www.onvif.org/ver10/accessrules/wsdl/GetAccessProfileList"
+
+// OpGetAccessProfileList describes GetAccessProfileList. The body element is the WSDL input element.
+var OpGetAccessProfileList = soap.Operation{
+	Service: "http://www.onvif.org/ver10/accessrules/wsdl",
+	Name:    "GetAccessProfileList",
+	Action:  ActionGetAccessProfileList,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/accessrules/wsdl", Local: "GetAccessProfileList"},
+}
 
 // GetAccessProfileList is a service portType operation.
 func GetAccessProfileList(ctx context.Context, caller soap.Caller, req GetAccessProfileListRequest) (*GetAccessProfileListResponse, error) {
 	resp := new(GetAccessProfileListResponse)
-	err := caller.Call(ctx, "", ActionGetAccessProfileList, req, resp)
+	err := caller.Call(ctx, OpGetAccessProfileList, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionCreateAccessProfile is the SOAP action for CreateAccessProfile.
+// ActionCreateAccessProfile is the SOAP action for CreateAccessProfile, as the WSDL binding writes it.
 const ActionCreateAccessProfile = "http://www.onvif.org/ver10/accessrules/wsdl/CreateAccessProfile"
+
+// OpCreateAccessProfile describes CreateAccessProfile. The body element is the WSDL input element.
+var OpCreateAccessProfile = soap.Operation{
+	Service: "http://www.onvif.org/ver10/accessrules/wsdl",
+	Name:    "CreateAccessProfile",
+	Action:  ActionCreateAccessProfile,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/accessrules/wsdl", Local: "CreateAccessProfile"},
+}
 
 // CreateAccessProfile is a service portType operation.
 func CreateAccessProfile(ctx context.Context, caller soap.Caller, req CreateAccessProfileRequest) (*CreateAccessProfileResponse, error) {
 	resp := new(CreateAccessProfileResponse)
-	err := caller.Call(ctx, "", ActionCreateAccessProfile, req, resp)
+	err := caller.Call(ctx, OpCreateAccessProfile, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionModifyAccessProfile is the SOAP action for ModifyAccessProfile.
+// ActionModifyAccessProfile is the SOAP action for ModifyAccessProfile, as the WSDL binding writes it.
 const ActionModifyAccessProfile = "http://www.onvif.org/ver10/accessrules/wsdl/ModifyAccessProfile"
+
+// OpModifyAccessProfile describes ModifyAccessProfile. The body element is the WSDL input element.
+var OpModifyAccessProfile = soap.Operation{
+	Service: "http://www.onvif.org/ver10/accessrules/wsdl",
+	Name:    "ModifyAccessProfile",
+	Action:  ActionModifyAccessProfile,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/accessrules/wsdl", Local: "ModifyAccessProfile"},
+}
 
 // ModifyAccessProfile is a service portType operation.
 func ModifyAccessProfile(ctx context.Context, caller soap.Caller, req ModifyAccessProfileRequest) (*ModifyAccessProfileResponse, error) {
 	resp := new(ModifyAccessProfileResponse)
-	err := caller.Call(ctx, "", ActionModifyAccessProfile, req, resp)
+	err := caller.Call(ctx, OpModifyAccessProfile, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionSetAccessProfile is the SOAP action for SetAccessProfile.
+// ActionSetAccessProfile is the SOAP action for SetAccessProfile, as the WSDL binding writes it.
 const ActionSetAccessProfile = "http://www.onvif.org/ver10/accessrules/wsdl/SetAccessProfile"
+
+// OpSetAccessProfile describes SetAccessProfile. The body element is the WSDL input element.
+var OpSetAccessProfile = soap.Operation{
+	Service: "http://www.onvif.org/ver10/accessrules/wsdl",
+	Name:    "SetAccessProfile",
+	Action:  ActionSetAccessProfile,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/accessrules/wsdl", Local: "SetAccessProfile"},
+}
 
 // SetAccessProfile is a service portType operation.
 func SetAccessProfile(ctx context.Context, caller soap.Caller, req SetAccessProfileRequest) (*SetAccessProfileResponse, error) {
 	resp := new(SetAccessProfileResponse)
-	err := caller.Call(ctx, "", ActionSetAccessProfile, req, resp)
+	err := caller.Call(ctx, OpSetAccessProfile, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionDeleteAccessProfile is the SOAP action for DeleteAccessProfile.
+// ActionDeleteAccessProfile is the SOAP action for DeleteAccessProfile, as the WSDL binding writes it.
 const ActionDeleteAccessProfile = "http://www.onvif.org/ver10/accessrules/wsdl/DeleteAccessProfile"
+
+// OpDeleteAccessProfile describes DeleteAccessProfile. The body element is the WSDL input element.
+var OpDeleteAccessProfile = soap.Operation{
+	Service: "http://www.onvif.org/ver10/accessrules/wsdl",
+	Name:    "DeleteAccessProfile",
+	Action:  ActionDeleteAccessProfile,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/accessrules/wsdl", Local: "DeleteAccessProfile"},
+}
 
 // DeleteAccessProfile is a service portType operation.
 func DeleteAccessProfile(ctx context.Context, caller soap.Caller, req DeleteAccessProfileRequest) (*DeleteAccessProfileResponse, error) {
 	resp := new(DeleteAccessProfileResponse)
-	err := caller.Call(ctx, "", ActionDeleteAccessProfile, req, resp)
+	err := caller.Call(ctx, OpDeleteAccessProfile, req, resp)
 	if err != nil {
 		return nil, err
 	}

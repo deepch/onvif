@@ -10,122 +10,129 @@ package recording
 
 import (
 	"context"
+	"encoding/xml"
 	"github.com/deepch/onvif/internal/soap"
 	"github.com/deepch/onvif/schema"
 )
 
 // The schema allows extra elements.
 type Capabilities struct {
-	DynamicRecordings             bool                  `soap:"DynamicRecordings,attr,xs:boolean"`
-	DynamicTracks                 bool                  `soap:"DynamicTracks,attr,xs:boolean"`
-	Encoding                      schema.StringList     `soap:"Encoding,attr,xs:string"`
-	MaxRate                       float64               `soap:"MaxRate,attr,xs:float"`
-	MaxTotalRate                  float64               `soap:"MaxTotalRate,attr,xs:float"`
-	MaxRecordings                 float64               `soap:"MaxRecordings,attr,xs:float"`
-	MaxRecordingJobs              int                   `soap:"MaxRecordingJobs,attr,xs:int"`
-	Options                       bool                  `soap:"Options,attr,xs:boolean"`
-	MetadataRecording             bool                  `soap:"MetadataRecording,attr,xs:boolean"`
-	SupportedExportFileFormats    schema.StringAttrList `soap:"SupportedExportFileFormats,attr,xs:string"`
-	EventRecording                bool                  `soap:"EventRecording,attr,xs:boolean"`
-	BeforeEventLimit              string                `soap:"BeforeEventLimit,attr,xs:duration"`
-	AfterEventLimit               string                `soap:"AfterEventLimit,attr,xs:duration"`
-	SupportedTargetFormats        schema.StringAttrList `soap:"SupportedTargetFormats,attr,xs:string"`
-	EncryptionEntryLimit          int                   `soap:"EncryptionEntryLimit,attr,xs:int"`
-	SupportedEncryptionModes      schema.StringAttrList `soap:"SupportedEncryptionModes,attr,xs:string"`
-	OverrideSegmentDuration       bool                  `soap:"OverrideSegmentDuration,attr,xs:boolean"`
-	AsymmetricEncryptionSupported bool                  `soap:"AsymmetricEncryptionSupported,attr,xs:boolean"`
-	ScheduledRecording            bool                  `soap:"ScheduledRecording,attr,xs:boolean"`
-	OnboardStorage                bool                  `soap:"OnboardStorage,attr,xs:boolean"`
-	SegmentExport                 bool                  `soap:"SegmentExport,attr,xs:boolean"`
+	DynamicRecordings             *bool                  `soap:"DynamicRecordings,attr,xs:boolean"`
+	DynamicTracks                 *bool                  `soap:"DynamicTracks,attr,xs:boolean"`
+	Encoding                      *schema.StringList     `soap:"Encoding,attr,xs:string"`
+	MaxRate                       *float64               `soap:"MaxRate,attr,xs:float"`
+	MaxTotalRate                  *float64               `soap:"MaxTotalRate,attr,xs:float"`
+	MaxRecordings                 *float64               `soap:"MaxRecordings,attr,xs:float"`
+	MaxRecordingJobs              *int                   `soap:"MaxRecordingJobs,attr,xs:int"`
+	Options                       *bool                  `soap:"Options,attr,xs:boolean"`
+	MetadataRecording             *bool                  `soap:"MetadataRecording,attr,xs:boolean"`
+	SupportedExportFileFormats    *schema.StringAttrList `soap:"SupportedExportFileFormats,attr,xs:string"`
+	EventRecording                *bool                  `soap:"EventRecording,attr,xs:boolean"`
+	BeforeEventLimit              *string                `soap:"BeforeEventLimit,attr,xs:duration"`
+	AfterEventLimit               *string                `soap:"AfterEventLimit,attr,xs:duration"`
+	SupportedTargetFormats        *schema.StringAttrList `soap:"SupportedTargetFormats,attr,xs:string"`
+	EncryptionEntryLimit          *int                   `soap:"EncryptionEntryLimit,attr,xs:int"`
+	SupportedEncryptionModes      *schema.StringAttrList `soap:"SupportedEncryptionModes,attr,xs:string"`
+	OverrideSegmentDuration       *bool                  `soap:"OverrideSegmentDuration,attr,xs:boolean"`
+	AsymmetricEncryptionSupported *bool                  `soap:"AsymmetricEncryptionSupported,attr,xs:boolean"`
+	ScheduledRecording            *bool                  `soap:"ScheduledRecording,attr,xs:boolean"`
+	OnboardStorage                *bool                  `soap:"OnboardStorage,attr,xs:boolean"`
+	SegmentExport                 *bool                  `soap:"SegmentExport,attr,xs:boolean"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The schema allows extra elements.
 type JobOptions struct {
-	Spare             int                   `soap:"Spare,attr,xs:int"`
-	CompatibleSources schema.StringAttrList `soap:"CompatibleSources,attr,xs:string"`
+	Spare             *int                   `soap:"Spare,attr,xs:int"`
+	CompatibleSources *schema.StringAttrList `soap:"CompatibleSources,attr,xs:string"`
 }
 
 // The schema allows extra elements.
 type TrackOptions struct {
-	SpareTotal    int `soap:"SpareTotal,attr,xs:int"`
-	SpareVideo    int `soap:"SpareVideo,attr,xs:int"`
-	SpareAudio    int `soap:"SpareAudio,attr,xs:int"`
-	SpareMetadata int `soap:"SpareMetadata,attr,xs:int"`
+	SpareTotal    *int `soap:"SpareTotal,attr,xs:int"`
+	SpareVideo    *int `soap:"SpareVideo,attr,xs:int"`
+	SpareAudio    *int `soap:"SpareAudio,attr,xs:int"`
+	SpareMetadata *int `soap:"SpareMetadata,attr,xs:int"`
 }
 
 // The schema allows extra elements.
 type RecordingOptions struct {
 	// Local element form: qualified.
-	Job JobOptions `soap:"Job"`
+	Job JobOptions `soap:"Job,ns=trc"`
 	// Local element form: qualified.
-	Track TrackOptions `soap:"Track"`
+	Track TrackOptions `soap:"Track,ns=trc"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The schema allows extra elements.
 type SegmentListResultSegment struct {
 	// Local element form: qualified.
-	StartTime string `soap:"StartTime,xs:dateTime"`
+	StartTime string `soap:"StartTime,xs:dateTime,ns=trc"`
 	// Local element form: qualified.
-	EndTime string `soap:"EndTime,xs:dateTime"`
+	EndTime string `soap:"EndTime,xs:dateTime,ns=trc"`
 	// Local element form: qualified.
-	MediaType string `soap:"MediaType,xs:string"`
+	MediaType string `soap:"MediaType,xs:string,ns=trc"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 type SegmentListResult struct {
 	// Local element form: qualified. Optional.
-	Segment []SegmentListResultSegment `soap:"Segment"`
+	Segment []SegmentListResultSegment `soap:"Segment,ns=trc"`
 	// Local element form: qualified.
-	HasMoreResults bool `soap:"HasMoreResults,xs:boolean"`
+	HasMoreResults bool `soap:"HasMoreResults,xs:boolean,ns=trc"`
 }
 
 type CreateRecordingRequest struct {
 	// Local element form: qualified.
-	RecordingConfiguration schema.RecordingConfiguration `soap:"RecordingConfiguration"`
+	RecordingConfiguration schema.RecordingConfiguration `soap:"RecordingConfiguration,ns=trc"`
 }
 
 type CreateRecordingJobRequest struct {
 	// Local element form: qualified.
-	JobConfiguration schema.RecordingJobConfiguration `soap:"JobConfiguration"`
+	JobConfiguration schema.RecordingJobConfiguration `soap:"JobConfiguration,ns=trc"`
 }
 
 // Response value.
 type CreateRecordingJobResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	JobToken schema.RecordingJobReference `soap:"JobToken,xs:string"`
+	JobToken schema.RecordingJobReference `soap:"JobToken,xs:string,ns=trc"`
 	// Local element form: qualified.
-	JobConfiguration schema.RecordingJobConfiguration `soap:"JobConfiguration"`
+	JobConfiguration schema.RecordingJobConfiguration `soap:"JobConfiguration,ns=trc"`
 }
 
 // Response value.
 type CreateRecordingResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	RecordingToken schema.RecordingReference `soap:"RecordingToken,xs:string"`
+	RecordingToken schema.RecordingReference `soap:"RecordingToken,xs:string,ns=trc"`
 }
 
 type CreateTrackRequest struct {
 	// Local element form: qualified.
-	RecordingToken schema.RecordingReference `soap:"RecordingToken,xs:string"`
+	RecordingToken schema.RecordingReference `soap:"RecordingToken,xs:string,ns=trc"`
 	// Local element form: qualified.
-	TrackConfiguration schema.TrackConfiguration `soap:"TrackConfiguration"`
+	TrackConfiguration schema.TrackConfiguration `soap:"TrackConfiguration,ns=trc"`
 }
 
 // Response value.
 type CreateTrackResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	TrackToken schema.TrackReference `soap:"TrackToken,xs:string"`
+	TrackToken schema.TrackReference `soap:"TrackToken,xs:string,ns=trc"`
 }
 
 type DeleteRecordingRequest struct {
 	// Local element form: qualified.
-	RecordingToken schema.RecordingReference `soap:"RecordingToken,xs:string"`
+	RecordingToken schema.RecordingReference `soap:"RecordingToken,xs:string,ns=trc"`
 }
 
 type DeleteRecordingJobRequest struct {
 	// Local element form: qualified.
-	JobToken schema.RecordingJobReference `soap:"JobToken,xs:string"`
+	JobToken schema.RecordingJobReference `soap:"JobToken,xs:string,ns=trc"`
 }
 
 // Response value.
@@ -140,9 +147,9 @@ type DeleteRecordingResponse struct {
 
 type DeleteTrackRequest struct {
 	// Local element form: qualified.
-	RecordingToken schema.RecordingReference `soap:"RecordingToken,xs:string"`
+	RecordingToken schema.RecordingReference `soap:"RecordingToken,xs:string,ns=trc"`
 	// Local element form: qualified.
-	TrackToken schema.TrackReference `soap:"TrackToken,xs:string"`
+	TrackToken schema.TrackReference `soap:"TrackToken,xs:string,ns=trc"`
 }
 
 // Response value.
@@ -152,101 +159,107 @@ type DeleteTrackResponse struct {
 
 type ExportRecordedDataRequest struct {
 	// Local element form: qualified. Optional.
-	StartPoint string `soap:"StartPoint,xs:dateTime"`
+	StartPoint *string `soap:"StartPoint,xs:dateTime,ns=trc"`
 	// Local element form: qualified. Optional.
-	EndPoint string `soap:"EndPoint,xs:dateTime"`
+	EndPoint *string `soap:"EndPoint,xs:dateTime,ns=trc"`
 	// Local element form: qualified.
-	SearchScope schema.SearchScope `soap:"SearchScope"`
+	SearchScope schema.SearchScope `soap:"SearchScope,ns=trc"`
 	// Local element form: qualified.
-	FileFormat string `soap:"FileFormat,xs:string"`
+	FileFormat string `soap:"FileFormat,xs:string,ns=trc"`
 	// Local element form: qualified.
-	StorageDestination schema.StorageReferencePath `soap:"StorageDestination"`
+	StorageDestination schema.StorageReferencePath `soap:"StorageDestination,ns=trc"`
 }
 
 // The schema allows extra elements.
 type ExportRecordedDataResponseExtension struct {
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // Response value.
 type ExportRecordedDataResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	OperationToken schema.ReferenceToken `soap:"OperationToken,xs:string"`
+	OperationToken schema.ReferenceToken `soap:"OperationToken,xs:string,ns=trc"`
 	// Local element form: qualified. Optional.
-	FileNames []string `soap:"FileNames,xs:string"`
+	FileNames []string `soap:"FileNames,xs:string,ns=trc"`
 	// Local element form: qualified. Optional.
-	Extension ExportRecordedDataResponseExtension `soap:"Extension"`
+	Extension *ExportRecordedDataResponseExtension `soap:"Extension,ns=trc"`
 }
 
 // The schema allows extra elements.
 type ExportRecordedSegmentsRequest struct {
 	// Local element form: qualified.
-	Time schema.DateTimeRange `soap:"Time"`
+	Time schema.DateTimeRange `soap:"Time,ns=trc"`
 	// Local element form: qualified.
-	RecordingToken schema.RecordingReference `soap:"RecordingToken,xs:string"`
+	RecordingToken schema.RecordingReference `soap:"RecordingToken,xs:string,ns=trc"`
 	// Local element form: qualified. Optional.
-	Alias string `soap:"Alias,xs:string"`
+	Alias *string `soap:"Alias,xs:string,ns=trc"`
 	// Local element form: qualified. Optional.
-	StorageToken schema.ReferenceToken `soap:"StorageToken,xs:string"`
+	StorageToken *schema.ReferenceToken `soap:"StorageToken,xs:string,ns=trc"`
 	// Local element form: qualified. Optional.
-	Track string `soap:"Track,xs:string"`
+	Track *string `soap:"Track,xs:string,ns=trc"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // Response value.
 type ExportRecordedSegmentsResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	OperationToken schema.ReferenceToken `soap:"OperationToken,xs:string"`
+	OperationToken schema.ReferenceToken `soap:"OperationToken,xs:string,ns=trc"`
 }
 
 type GetExportRecordedDataStateRequest struct {
 	// Local element form: qualified.
-	OperationToken schema.ReferenceToken `soap:"OperationToken,xs:string"`
+	OperationToken schema.ReferenceToken `soap:"OperationToken,xs:string,ns=trc"`
 }
 
 // The schema allows extra elements. Response value.
 type GetExportRecordedDataStateResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	Progress float64 `soap:"Progress,xs:float"`
+	Progress float64 `soap:"Progress,xs:float,ns=trc"`
 	// Local element form: qualified.
-	FileProgressStatus schema.ArrayOfFileProgress `soap:"FileProgressStatus"`
+	FileProgressStatus schema.ArrayOfFileProgress `soap:"FileProgressStatus,ns=trc"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 type GetRecordingConfigurationRequest struct {
 	// Local element form: qualified.
-	RecordingToken schema.RecordingReference `soap:"RecordingToken,xs:string"`
+	RecordingToken schema.RecordingReference `soap:"RecordingToken,xs:string,ns=trc"`
 }
 
 // Response value.
 type GetRecordingConfigurationResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	RecordingConfiguration schema.RecordingConfiguration `soap:"RecordingConfiguration"`
+	RecordingConfiguration schema.RecordingConfiguration `soap:"RecordingConfiguration,ns=trc"`
 }
 
 type GetRecordingJobConfigurationRequest struct {
 	// Local element form: qualified.
-	JobToken schema.RecordingJobReference `soap:"JobToken,xs:string"`
+	JobToken schema.RecordingJobReference `soap:"JobToken,xs:string,ns=trc"`
 }
 
 // Response value.
 type GetRecordingJobConfigurationResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	JobConfiguration schema.RecordingJobConfiguration `soap:"JobConfiguration"`
+	JobConfiguration schema.RecordingJobConfiguration `soap:"JobConfiguration,ns=trc"`
 }
 
 type GetRecordingJobStateRequest struct {
 	// Local element form: qualified.
-	JobToken schema.RecordingJobReference `soap:"JobToken,xs:string"`
+	JobToken schema.RecordingJobReference `soap:"JobToken,xs:string,ns=trc"`
 }
 
 // Response value.
 type GetRecordingJobStateResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	State schema.RecordingJobStateInformation `soap:"State"`
+	State schema.RecordingJobStateInformation `soap:"State,ns=trc"`
 }
 
 type GetRecordingJobsRequest struct {
@@ -256,19 +269,19 @@ type GetRecordingJobsRequest struct {
 type GetRecordingJobsResponse struct {
 	soap.Issues
 	// Local element form: qualified. Optional.
-	JobItem []schema.GetRecordingJobsResponseItem `soap:"JobItem"`
+	JobItem []schema.GetRecordingJobsResponseItem `soap:"JobItem,ns=trc"`
 }
 
 type GetRecordingOptionsRequest struct {
 	// Local element form: qualified.
-	RecordingToken schema.RecordingReference `soap:"RecordingToken,xs:string"`
+	RecordingToken schema.RecordingReference `soap:"RecordingToken,xs:string,ns=trc"`
 }
 
 // Response value.
 type GetRecordingOptionsResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	Options RecordingOptions `soap:"Options"`
+	Options RecordingOptions `soap:"Options,ns=trc"`
 }
 
 type GetRecordingsRequest struct {
@@ -278,7 +291,7 @@ type GetRecordingsRequest struct {
 type GetRecordingsResponse struct {
 	soap.Issues
 	// Local element form: qualified. Optional.
-	RecordingItem []schema.GetRecordingsResponseItem `soap:"RecordingItem"`
+	RecordingItem []schema.GetRecordingsResponseItem `soap:"RecordingItem,ns=trc"`
 }
 
 type GetServiceCapabilitiesRequest struct {
@@ -288,47 +301,47 @@ type GetServiceCapabilitiesRequest struct {
 type GetServiceCapabilitiesResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	Capabilities Capabilities `soap:"Capabilities"`
+	Capabilities Capabilities `soap:"Capabilities,ns=trc"`
 }
 
 type GetTrackConfigurationRequest struct {
 	// Local element form: qualified.
-	RecordingToken schema.RecordingReference `soap:"RecordingToken,xs:string"`
+	RecordingToken schema.RecordingReference `soap:"RecordingToken,xs:string,ns=trc"`
 	// Local element form: qualified.
-	TrackToken schema.TrackReference `soap:"TrackToken,xs:string"`
+	TrackToken schema.TrackReference `soap:"TrackToken,xs:string,ns=trc"`
 }
 
 // Response value.
 type GetTrackConfigurationResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	TrackConfiguration schema.TrackConfiguration `soap:"TrackConfiguration"`
+	TrackConfiguration schema.TrackConfiguration `soap:"TrackConfiguration,ns=trc"`
 }
 
 // Gets segments available within a time range.
 type ListRecordedSegmentsRequest struct {
 	// Local element form: qualified.
-	Time schema.DateTimeRange `soap:"Time"`
+	Time schema.DateTimeRange `soap:"Time,ns=trc"`
 	// Local element form: qualified.
-	RecordingToken schema.RecordingReference `soap:"RecordingToken,xs:string"`
+	RecordingToken schema.RecordingReference `soap:"RecordingToken,xs:string,ns=trc"`
 	// Local element form: qualified. Optional.
-	MaxResults int `soap:"MaxResults,xs:int"`
+	MaxResults *int `soap:"MaxResults,xs:int,ns=trc"`
 }
 
 // Response value.
 type ListRecordedSegmentsResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	Results SegmentListResult `soap:"Results"`
+	Results SegmentListResult `soap:"Results,ns=trc"`
 }
 
 type OverrideSegmentDurationRequest struct {
 	// Local element form: qualified.
-	TargetSegmentDuration string `soap:"TargetSegmentDuration,xs:duration"`
+	TargetSegmentDuration string `soap:"TargetSegmentDuration,xs:duration,ns=trc"`
 	// Local element form: qualified.
-	Expiration string `soap:"Expiration,xs:duration"`
+	Expiration string `soap:"Expiration,xs:duration,ns=trc"`
 	// Local element form: qualified.
-	RecordingConfiguration schema.RecordingReference `soap:"RecordingConfiguration,xs:string"`
+	RecordingConfiguration schema.RecordingReference `soap:"RecordingConfiguration,xs:string,ns=trc"`
 }
 
 // Response value.
@@ -338,9 +351,9 @@ type OverrideSegmentDurationResponse struct {
 
 type SetRecordingConfigurationRequest struct {
 	// Local element form: qualified.
-	RecordingToken schema.RecordingReference `soap:"RecordingToken,xs:string"`
+	RecordingToken schema.RecordingReference `soap:"RecordingToken,xs:string,ns=trc"`
 	// Local element form: qualified.
-	RecordingConfiguration schema.RecordingConfiguration `soap:"RecordingConfiguration"`
+	RecordingConfiguration schema.RecordingConfiguration `soap:"RecordingConfiguration,ns=trc"`
 }
 
 // Response value.
@@ -350,23 +363,23 @@ type SetRecordingConfigurationResponse struct {
 
 type SetRecordingJobConfigurationRequest struct {
 	// Local element form: qualified.
-	JobToken schema.RecordingJobReference `soap:"JobToken,xs:string"`
+	JobToken schema.RecordingJobReference `soap:"JobToken,xs:string,ns=trc"`
 	// Local element form: qualified.
-	JobConfiguration schema.RecordingJobConfiguration `soap:"JobConfiguration"`
+	JobConfiguration schema.RecordingJobConfiguration `soap:"JobConfiguration,ns=trc"`
 }
 
 // Response value.
 type SetRecordingJobConfigurationResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	JobConfiguration schema.RecordingJobConfiguration `soap:"JobConfiguration"`
+	JobConfiguration schema.RecordingJobConfiguration `soap:"JobConfiguration,ns=trc"`
 }
 
 type SetRecordingJobModeRequest struct {
 	// Local element form: qualified.
-	JobToken schema.RecordingJobReference `soap:"JobToken,xs:string"`
+	JobToken schema.RecordingJobReference `soap:"JobToken,xs:string,ns=trc"`
 	// Local element form: qualified.
-	Mode schema.RecordingJobMode `soap:"Mode,xs:string"`
+	Mode schema.RecordingJobMode `soap:"Mode,xs:string,ns=trc"`
 }
 
 // Response value.
@@ -376,11 +389,11 @@ type SetRecordingJobModeResponse struct {
 
 type SetTrackConfigurationRequest struct {
 	// Local element form: qualified.
-	RecordingToken schema.RecordingReference `soap:"RecordingToken,xs:string"`
+	RecordingToken schema.RecordingReference `soap:"RecordingToken,xs:string,ns=trc"`
 	// Local element form: qualified.
-	TrackToken schema.TrackReference `soap:"TrackToken,xs:string"`
+	TrackToken schema.TrackReference `soap:"TrackToken,xs:string,ns=trc"`
 	// Local element form: qualified.
-	TrackConfiguration schema.TrackConfiguration `soap:"TrackConfiguration"`
+	TrackConfiguration schema.TrackConfiguration `soap:"TrackConfiguration,ns=trc"`
 }
 
 // Response value.
@@ -390,21 +403,23 @@ type SetTrackConfigurationResponse struct {
 
 type StopExportRecordedDataRequest struct {
 	// Local element form: qualified.
-	OperationToken schema.ReferenceToken `soap:"OperationToken,xs:string"`
+	OperationToken schema.ReferenceToken `soap:"OperationToken,xs:string,ns=trc"`
 }
 
 // The schema allows extra elements. Response value.
 type StopExportRecordedDataResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	Progress float64 `soap:"Progress,xs:float"`
+	Progress float64 `soap:"Progress,xs:float,ns=trc"`
 	// Local element form: qualified.
-	FileProgressStatus schema.ArrayOfFileProgress `soap:"FileProgressStatus"`
+	FileProgressStatus schema.ArrayOfFileProgress `soap:"FileProgressStatus,ns=trc"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 type StopExportRecordedSegmentsRequest struct {
 	// Local element form: qualified.
-	OperationToken schema.ReferenceToken `soap:"OperationToken,xs:string"`
+	OperationToken schema.ReferenceToken `soap:"OperationToken,xs:string,ns=trc"`
 }
 
 // Response value.
@@ -412,325 +427,525 @@ type StopExportRecordedSegmentsResponse struct {
 	soap.Issues
 }
 
-// ActionGetServiceCapabilities is the SOAP action for GetServiceCapabilities.
+// ActionGetServiceCapabilities is the SOAP action for GetServiceCapabilities, as the WSDL binding writes it.
 const ActionGetServiceCapabilities = "http://www.onvif.org/ver10/recording/wsdl/GetServiceCapabilities"
+
+// OpGetServiceCapabilities describes GetServiceCapabilities. The body element is the WSDL input element.
+var OpGetServiceCapabilities = soap.Operation{
+	Service: "http://www.onvif.org/ver10/recording/wsdl",
+	Name:    "GetServiceCapabilities",
+	Action:  ActionGetServiceCapabilities,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/recording/wsdl", Local: "GetServiceCapabilities"},
+}
 
 // GetServiceCapabilities is a service portType operation.
 func GetServiceCapabilities(ctx context.Context, caller soap.Caller, req GetServiceCapabilitiesRequest) (*GetServiceCapabilitiesResponse, error) {
 	resp := new(GetServiceCapabilitiesResponse)
-	err := caller.Call(ctx, "", ActionGetServiceCapabilities, req, resp)
+	err := caller.Call(ctx, OpGetServiceCapabilities, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionCreateRecording is the SOAP action for CreateRecording.
+// ActionCreateRecording is the SOAP action for CreateRecording, as the WSDL binding writes it.
 const ActionCreateRecording = "http://www.onvif.org/ver10/recording/wsdl/CreateRecording"
+
+// OpCreateRecording describes CreateRecording. The body element is the WSDL input element.
+var OpCreateRecording = soap.Operation{
+	Service: "http://www.onvif.org/ver10/recording/wsdl",
+	Name:    "CreateRecording",
+	Action:  ActionCreateRecording,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/recording/wsdl", Local: "CreateRecording"},
+}
 
 // CreateRecording is a service portType operation.
 func CreateRecording(ctx context.Context, caller soap.Caller, req CreateRecordingRequest) (*CreateRecordingResponse, error) {
 	resp := new(CreateRecordingResponse)
-	err := caller.Call(ctx, "", ActionCreateRecording, req, resp)
+	err := caller.Call(ctx, OpCreateRecording, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionDeleteRecording is the SOAP action for DeleteRecording.
+// ActionDeleteRecording is the SOAP action for DeleteRecording, as the WSDL binding writes it.
 const ActionDeleteRecording = "http://www.onvif.org/ver10/recording/wsdl/DeleteRecording"
+
+// OpDeleteRecording describes DeleteRecording. The body element is the WSDL input element.
+var OpDeleteRecording = soap.Operation{
+	Service: "http://www.onvif.org/ver10/recording/wsdl",
+	Name:    "DeleteRecording",
+	Action:  ActionDeleteRecording,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/recording/wsdl", Local: "DeleteRecording"},
+}
 
 // DeleteRecording is a service portType operation.
 func DeleteRecording(ctx context.Context, caller soap.Caller, req DeleteRecordingRequest) (*DeleteRecordingResponse, error) {
 	resp := new(DeleteRecordingResponse)
-	err := caller.Call(ctx, "", ActionDeleteRecording, req, resp)
+	err := caller.Call(ctx, OpDeleteRecording, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetRecordings is the SOAP action for GetRecordings.
+// ActionGetRecordings is the SOAP action for GetRecordings, as the WSDL binding writes it.
 const ActionGetRecordings = "http://www.onvif.org/ver10/recording/wsdl/GetRecordings"
+
+// OpGetRecordings describes GetRecordings. The body element is the WSDL input element.
+var OpGetRecordings = soap.Operation{
+	Service: "http://www.onvif.org/ver10/recording/wsdl",
+	Name:    "GetRecordings",
+	Action:  ActionGetRecordings,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/recording/wsdl", Local: "GetRecordings"},
+}
 
 // GetRecordings is a service portType operation.
 func GetRecordings(ctx context.Context, caller soap.Caller, req GetRecordingsRequest) (*GetRecordingsResponse, error) {
 	resp := new(GetRecordingsResponse)
-	err := caller.Call(ctx, "", ActionGetRecordings, req, resp)
+	err := caller.Call(ctx, OpGetRecordings, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionSetRecordingConfiguration is the SOAP action for SetRecordingConfiguration.
+// ActionSetRecordingConfiguration is the SOAP action for SetRecordingConfiguration, as the WSDL binding writes it.
 const ActionSetRecordingConfiguration = "http://www.onvif.org/ver10/recording/wsdl/SetRecordingConfiguration"
+
+// OpSetRecordingConfiguration describes SetRecordingConfiguration. The body element is the WSDL input element.
+var OpSetRecordingConfiguration = soap.Operation{
+	Service: "http://www.onvif.org/ver10/recording/wsdl",
+	Name:    "SetRecordingConfiguration",
+	Action:  ActionSetRecordingConfiguration,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/recording/wsdl", Local: "SetRecordingConfiguration"},
+}
 
 // SetRecordingConfiguration is a service portType operation.
 func SetRecordingConfiguration(ctx context.Context, caller soap.Caller, req SetRecordingConfigurationRequest) (*SetRecordingConfigurationResponse, error) {
 	resp := new(SetRecordingConfigurationResponse)
-	err := caller.Call(ctx, "", ActionSetRecordingConfiguration, req, resp)
+	err := caller.Call(ctx, OpSetRecordingConfiguration, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetRecordingConfiguration is the SOAP action for GetRecordingConfiguration.
+// ActionGetRecordingConfiguration is the SOAP action for GetRecordingConfiguration, as the WSDL binding writes it.
 const ActionGetRecordingConfiguration = "http://www.onvif.org/ver10/recording/wsdl/GetRecordingConfiguration"
+
+// OpGetRecordingConfiguration describes GetRecordingConfiguration. The body element is the WSDL input element.
+var OpGetRecordingConfiguration = soap.Operation{
+	Service: "http://www.onvif.org/ver10/recording/wsdl",
+	Name:    "GetRecordingConfiguration",
+	Action:  ActionGetRecordingConfiguration,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/recording/wsdl", Local: "GetRecordingConfiguration"},
+}
 
 // GetRecordingConfiguration is a service portType operation.
 func GetRecordingConfiguration(ctx context.Context, caller soap.Caller, req GetRecordingConfigurationRequest) (*GetRecordingConfigurationResponse, error) {
 	resp := new(GetRecordingConfigurationResponse)
-	err := caller.Call(ctx, "", ActionGetRecordingConfiguration, req, resp)
+	err := caller.Call(ctx, OpGetRecordingConfiguration, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetRecordingOptions is the SOAP action for GetRecordingOptions.
+// ActionGetRecordingOptions is the SOAP action for GetRecordingOptions, as the WSDL binding writes it.
 const ActionGetRecordingOptions = "http://www.onvif.org/ver10/recording/wsdl/GetRecordingOptions"
+
+// OpGetRecordingOptions describes GetRecordingOptions. The body element is the WSDL input element.
+var OpGetRecordingOptions = soap.Operation{
+	Service: "http://www.onvif.org/ver10/recording/wsdl",
+	Name:    "GetRecordingOptions",
+	Action:  ActionGetRecordingOptions,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/recording/wsdl", Local: "GetRecordingOptions"},
+}
 
 // GetRecordingOptions is a service portType operation.
 func GetRecordingOptions(ctx context.Context, caller soap.Caller, req GetRecordingOptionsRequest) (*GetRecordingOptionsResponse, error) {
 	resp := new(GetRecordingOptionsResponse)
-	err := caller.Call(ctx, "", ActionGetRecordingOptions, req, resp)
+	err := caller.Call(ctx, OpGetRecordingOptions, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionCreateTrack is the SOAP action for CreateTrack.
+// ActionCreateTrack is the SOAP action for CreateTrack, as the WSDL binding writes it.
 const ActionCreateTrack = "http://www.onvif.org/ver10/recording/wsdl/CreateTrack"
+
+// OpCreateTrack describes CreateTrack. The body element is the WSDL input element.
+var OpCreateTrack = soap.Operation{
+	Service: "http://www.onvif.org/ver10/recording/wsdl",
+	Name:    "CreateTrack",
+	Action:  ActionCreateTrack,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/recording/wsdl", Local: "CreateTrack"},
+}
 
 // CreateTrack is a service portType operation.
 func CreateTrack(ctx context.Context, caller soap.Caller, req CreateTrackRequest) (*CreateTrackResponse, error) {
 	resp := new(CreateTrackResponse)
-	err := caller.Call(ctx, "", ActionCreateTrack, req, resp)
+	err := caller.Call(ctx, OpCreateTrack, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionDeleteTrack is the SOAP action for DeleteTrack.
+// ActionDeleteTrack is the SOAP action for DeleteTrack, as the WSDL binding writes it.
 const ActionDeleteTrack = "http://www.onvif.org/ver10/recording/wsdl/DeleteTrack"
+
+// OpDeleteTrack describes DeleteTrack. The body element is the WSDL input element.
+var OpDeleteTrack = soap.Operation{
+	Service: "http://www.onvif.org/ver10/recording/wsdl",
+	Name:    "DeleteTrack",
+	Action:  ActionDeleteTrack,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/recording/wsdl", Local: "DeleteTrack"},
+}
 
 // DeleteTrack is a service portType operation.
 func DeleteTrack(ctx context.Context, caller soap.Caller, req DeleteTrackRequest) (*DeleteTrackResponse, error) {
 	resp := new(DeleteTrackResponse)
-	err := caller.Call(ctx, "", ActionDeleteTrack, req, resp)
+	err := caller.Call(ctx, OpDeleteTrack, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetTrackConfiguration is the SOAP action for GetTrackConfiguration.
+// ActionGetTrackConfiguration is the SOAP action for GetTrackConfiguration, as the WSDL binding writes it.
 const ActionGetTrackConfiguration = "http://www.onvif.org/ver10/recording/wsdl/GetTrackConfiguration"
+
+// OpGetTrackConfiguration describes GetTrackConfiguration. The body element is the WSDL input element.
+var OpGetTrackConfiguration = soap.Operation{
+	Service: "http://www.onvif.org/ver10/recording/wsdl",
+	Name:    "GetTrackConfiguration",
+	Action:  ActionGetTrackConfiguration,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/recording/wsdl", Local: "GetTrackConfiguration"},
+}
 
 // GetTrackConfiguration is a service portType operation.
 func GetTrackConfiguration(ctx context.Context, caller soap.Caller, req GetTrackConfigurationRequest) (*GetTrackConfigurationResponse, error) {
 	resp := new(GetTrackConfigurationResponse)
-	err := caller.Call(ctx, "", ActionGetTrackConfiguration, req, resp)
+	err := caller.Call(ctx, OpGetTrackConfiguration, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionSetTrackConfiguration is the SOAP action for SetTrackConfiguration.
+// ActionSetTrackConfiguration is the SOAP action for SetTrackConfiguration, as the WSDL binding writes it.
 const ActionSetTrackConfiguration = "http://www.onvif.org/ver10/recording/wsdl/SetTrackConfiguration"
+
+// OpSetTrackConfiguration describes SetTrackConfiguration. The body element is the WSDL input element.
+var OpSetTrackConfiguration = soap.Operation{
+	Service: "http://www.onvif.org/ver10/recording/wsdl",
+	Name:    "SetTrackConfiguration",
+	Action:  ActionSetTrackConfiguration,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/recording/wsdl", Local: "SetTrackConfiguration"},
+}
 
 // SetTrackConfiguration is a service portType operation.
 func SetTrackConfiguration(ctx context.Context, caller soap.Caller, req SetTrackConfigurationRequest) (*SetTrackConfigurationResponse, error) {
 	resp := new(SetTrackConfigurationResponse)
-	err := caller.Call(ctx, "", ActionSetTrackConfiguration, req, resp)
+	err := caller.Call(ctx, OpSetTrackConfiguration, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionCreateRecordingJob is the SOAP action for CreateRecordingJob.
+// ActionCreateRecordingJob is the SOAP action for CreateRecordingJob, as the WSDL binding writes it.
 const ActionCreateRecordingJob = "http://www.onvif.org/ver10/recording/wsdl/CreateRecordingJob"
+
+// OpCreateRecordingJob describes CreateRecordingJob. The body element is the WSDL input element.
+var OpCreateRecordingJob = soap.Operation{
+	Service: "http://www.onvif.org/ver10/recording/wsdl",
+	Name:    "CreateRecordingJob",
+	Action:  ActionCreateRecordingJob,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/recording/wsdl", Local: "CreateRecordingJob"},
+}
 
 // CreateRecordingJob is a service portType operation.
 func CreateRecordingJob(ctx context.Context, caller soap.Caller, req CreateRecordingJobRequest) (*CreateRecordingJobResponse, error) {
 	resp := new(CreateRecordingJobResponse)
-	err := caller.Call(ctx, "", ActionCreateRecordingJob, req, resp)
+	err := caller.Call(ctx, OpCreateRecordingJob, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionDeleteRecordingJob is the SOAP action for DeleteRecordingJob.
+// ActionDeleteRecordingJob is the SOAP action for DeleteRecordingJob, as the WSDL binding writes it.
 const ActionDeleteRecordingJob = "http://www.onvif.org/ver10/recording/wsdl/DeleteRecordingJob"
+
+// OpDeleteRecordingJob describes DeleteRecordingJob. The body element is the WSDL input element.
+var OpDeleteRecordingJob = soap.Operation{
+	Service: "http://www.onvif.org/ver10/recording/wsdl",
+	Name:    "DeleteRecordingJob",
+	Action:  ActionDeleteRecordingJob,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/recording/wsdl", Local: "DeleteRecordingJob"},
+}
 
 // DeleteRecordingJob is a service portType operation.
 func DeleteRecordingJob(ctx context.Context, caller soap.Caller, req DeleteRecordingJobRequest) (*DeleteRecordingJobResponse, error) {
 	resp := new(DeleteRecordingJobResponse)
-	err := caller.Call(ctx, "", ActionDeleteRecordingJob, req, resp)
+	err := caller.Call(ctx, OpDeleteRecordingJob, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetRecordingJobs is the SOAP action for GetRecordingJobs.
+// ActionGetRecordingJobs is the SOAP action for GetRecordingJobs, as the WSDL binding writes it.
 const ActionGetRecordingJobs = "http://www.onvif.org/ver10/recording/wsdl/GetRecordingJobs"
+
+// OpGetRecordingJobs describes GetRecordingJobs. The body element is the WSDL input element.
+var OpGetRecordingJobs = soap.Operation{
+	Service: "http://www.onvif.org/ver10/recording/wsdl",
+	Name:    "GetRecordingJobs",
+	Action:  ActionGetRecordingJobs,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/recording/wsdl", Local: "GetRecordingJobs"},
+}
 
 // GetRecordingJobs is a service portType operation.
 func GetRecordingJobs(ctx context.Context, caller soap.Caller, req GetRecordingJobsRequest) (*GetRecordingJobsResponse, error) {
 	resp := new(GetRecordingJobsResponse)
-	err := caller.Call(ctx, "", ActionGetRecordingJobs, req, resp)
+	err := caller.Call(ctx, OpGetRecordingJobs, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionSetRecordingJobConfiguration is the SOAP action for SetRecordingJobConfiguration.
+// ActionSetRecordingJobConfiguration is the SOAP action for SetRecordingJobConfiguration, as the WSDL binding writes it.
 const ActionSetRecordingJobConfiguration = "http://www.onvif.org/ver10/recording/wsdl/SetRecordingJobConfiguration"
+
+// OpSetRecordingJobConfiguration describes SetRecordingJobConfiguration. The body element is the WSDL input element.
+var OpSetRecordingJobConfiguration = soap.Operation{
+	Service: "http://www.onvif.org/ver10/recording/wsdl",
+	Name:    "SetRecordingJobConfiguration",
+	Action:  ActionSetRecordingJobConfiguration,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/recording/wsdl", Local: "SetRecordingJobConfiguration"},
+}
 
 // SetRecordingJobConfiguration is a service portType operation.
 func SetRecordingJobConfiguration(ctx context.Context, caller soap.Caller, req SetRecordingJobConfigurationRequest) (*SetRecordingJobConfigurationResponse, error) {
 	resp := new(SetRecordingJobConfigurationResponse)
-	err := caller.Call(ctx, "", ActionSetRecordingJobConfiguration, req, resp)
+	err := caller.Call(ctx, OpSetRecordingJobConfiguration, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetRecordingJobConfiguration is the SOAP action for GetRecordingJobConfiguration.
+// ActionGetRecordingJobConfiguration is the SOAP action for GetRecordingJobConfiguration, as the WSDL binding writes it.
 const ActionGetRecordingJobConfiguration = "http://www.onvif.org/ver10/recording/wsdl/GetRecordingJobConfiguration"
+
+// OpGetRecordingJobConfiguration describes GetRecordingJobConfiguration. The body element is the WSDL input element.
+var OpGetRecordingJobConfiguration = soap.Operation{
+	Service: "http://www.onvif.org/ver10/recording/wsdl",
+	Name:    "GetRecordingJobConfiguration",
+	Action:  ActionGetRecordingJobConfiguration,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/recording/wsdl", Local: "GetRecordingJobConfiguration"},
+}
 
 // GetRecordingJobConfiguration is a service portType operation.
 func GetRecordingJobConfiguration(ctx context.Context, caller soap.Caller, req GetRecordingJobConfigurationRequest) (*GetRecordingJobConfigurationResponse, error) {
 	resp := new(GetRecordingJobConfigurationResponse)
-	err := caller.Call(ctx, "", ActionGetRecordingJobConfiguration, req, resp)
+	err := caller.Call(ctx, OpGetRecordingJobConfiguration, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionSetRecordingJobMode is the SOAP action for SetRecordingJobMode.
+// ActionSetRecordingJobMode is the SOAP action for SetRecordingJobMode, as the WSDL binding writes it.
 const ActionSetRecordingJobMode = "http://www.onvif.org/ver10/recording/wsdl/SetRecordingJobMode"
+
+// OpSetRecordingJobMode describes SetRecordingJobMode. The body element is the WSDL input element.
+var OpSetRecordingJobMode = soap.Operation{
+	Service: "http://www.onvif.org/ver10/recording/wsdl",
+	Name:    "SetRecordingJobMode",
+	Action:  ActionSetRecordingJobMode,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/recording/wsdl", Local: "SetRecordingJobMode"},
+}
 
 // SetRecordingJobMode is a service portType operation.
 func SetRecordingJobMode(ctx context.Context, caller soap.Caller, req SetRecordingJobModeRequest) (*SetRecordingJobModeResponse, error) {
 	resp := new(SetRecordingJobModeResponse)
-	err := caller.Call(ctx, "", ActionSetRecordingJobMode, req, resp)
+	err := caller.Call(ctx, OpSetRecordingJobMode, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetRecordingJobState is the SOAP action for GetRecordingJobState.
+// ActionGetRecordingJobState is the SOAP action for GetRecordingJobState, as the WSDL binding writes it.
 const ActionGetRecordingJobState = "http://www.onvif.org/ver10/recording/wsdl/GetRecordingJobState"
+
+// OpGetRecordingJobState describes GetRecordingJobState. The body element is the WSDL input element.
+var OpGetRecordingJobState = soap.Operation{
+	Service: "http://www.onvif.org/ver10/recording/wsdl",
+	Name:    "GetRecordingJobState",
+	Action:  ActionGetRecordingJobState,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/recording/wsdl", Local: "GetRecordingJobState"},
+}
 
 // GetRecordingJobState is a service portType operation.
 func GetRecordingJobState(ctx context.Context, caller soap.Caller, req GetRecordingJobStateRequest) (*GetRecordingJobStateResponse, error) {
 	resp := new(GetRecordingJobStateResponse)
-	err := caller.Call(ctx, "", ActionGetRecordingJobState, req, resp)
+	err := caller.Call(ctx, OpGetRecordingJobState, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionListRecordedSegments is the SOAP action for ListRecordedSegments.
+// ActionListRecordedSegments is the SOAP action for ListRecordedSegments, as the WSDL binding writes it.
 const ActionListRecordedSegments = "http://www.onvif.org/ver10/recording/wsdl/ListRecordedSegments"
+
+// OpListRecordedSegments describes ListRecordedSegments. The body element is the WSDL input element.
+var OpListRecordedSegments = soap.Operation{
+	Service: "http://www.onvif.org/ver10/recording/wsdl",
+	Name:    "ListRecordedSegments",
+	Action:  ActionListRecordedSegments,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/recording/wsdl", Local: "ListRecordedSegments"},
+}
 
 // ListRecordedSegments is a service portType operation.
 func ListRecordedSegments(ctx context.Context, caller soap.Caller, req ListRecordedSegmentsRequest) (*ListRecordedSegmentsResponse, error) {
 	resp := new(ListRecordedSegmentsResponse)
-	err := caller.Call(ctx, "", ActionListRecordedSegments, req, resp)
+	err := caller.Call(ctx, OpListRecordedSegments, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionExportRecordedSegments is the SOAP action for ExportRecordedSegments.
+// ActionExportRecordedSegments is the SOAP action for ExportRecordedSegments, as the WSDL binding writes it.
 const ActionExportRecordedSegments = "http://www.onvif.org/ver10/recording/wsdl/ExportRecordedSegments"
+
+// OpExportRecordedSegments describes ExportRecordedSegments. The body element is the WSDL input element.
+var OpExportRecordedSegments = soap.Operation{
+	Service: "http://www.onvif.org/ver10/recording/wsdl",
+	Name:    "ExportRecordedSegments",
+	Action:  ActionExportRecordedSegments,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/recording/wsdl", Local: "ExportRecordedSegments"},
+}
 
 // ExportRecordedSegments is a service portType operation.
 func ExportRecordedSegments(ctx context.Context, caller soap.Caller, req ExportRecordedSegmentsRequest) (*ExportRecordedSegmentsResponse, error) {
 	resp := new(ExportRecordedSegmentsResponse)
-	err := caller.Call(ctx, "", ActionExportRecordedSegments, req, resp)
+	err := caller.Call(ctx, OpExportRecordedSegments, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionStopExportRecordedSegments is the SOAP action for StopExportRecordedSegments.
+// ActionStopExportRecordedSegments is the SOAP action for StopExportRecordedSegments, as the WSDL binding writes it.
 const ActionStopExportRecordedSegments = "http://www.onvif.org/ver10/recording/wsdl/StopExportRecordedSegments"
+
+// OpStopExportRecordedSegments describes StopExportRecordedSegments. The body element is the WSDL input element.
+var OpStopExportRecordedSegments = soap.Operation{
+	Service: "http://www.onvif.org/ver10/recording/wsdl",
+	Name:    "StopExportRecordedSegments",
+	Action:  ActionStopExportRecordedSegments,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/recording/wsdl", Local: "StopExportRecordedSegments"},
+}
 
 // StopExportRecordedSegments is a service portType operation.
 func StopExportRecordedSegments(ctx context.Context, caller soap.Caller, req StopExportRecordedSegmentsRequest) (*StopExportRecordedSegmentsResponse, error) {
 	resp := new(StopExportRecordedSegmentsResponse)
-	err := caller.Call(ctx, "", ActionStopExportRecordedSegments, req, resp)
+	err := caller.Call(ctx, OpStopExportRecordedSegments, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionExportRecordedData is the SOAP action for ExportRecordedData.
+// ActionExportRecordedData is the SOAP action for ExportRecordedData, as the WSDL binding writes it.
 const ActionExportRecordedData = "http://www.onvif.org/ver10/recording/wsdl/ExportRecordedData"
+
+// OpExportRecordedData describes ExportRecordedData. The body element is the WSDL input element.
+var OpExportRecordedData = soap.Operation{
+	Service: "http://www.onvif.org/ver10/recording/wsdl",
+	Name:    "ExportRecordedData",
+	Action:  ActionExportRecordedData,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/recording/wsdl", Local: "ExportRecordedData"},
+}
 
 // ExportRecordedData is a service portType operation.
 func ExportRecordedData(ctx context.Context, caller soap.Caller, req ExportRecordedDataRequest) (*ExportRecordedDataResponse, error) {
 	resp := new(ExportRecordedDataResponse)
-	err := caller.Call(ctx, "", ActionExportRecordedData, req, resp)
+	err := caller.Call(ctx, OpExportRecordedData, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionStopExportRecordedData is the SOAP action for StopExportRecordedData.
+// ActionStopExportRecordedData is the SOAP action for StopExportRecordedData, as the WSDL binding writes it.
 const ActionStopExportRecordedData = "http://www.onvif.org/ver10/recording/wsdl/StopExportRecordedData"
+
+// OpStopExportRecordedData describes StopExportRecordedData. The body element is the WSDL input element.
+var OpStopExportRecordedData = soap.Operation{
+	Service: "http://www.onvif.org/ver10/recording/wsdl",
+	Name:    "StopExportRecordedData",
+	Action:  ActionStopExportRecordedData,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/recording/wsdl", Local: "StopExportRecordedData"},
+}
 
 // StopExportRecordedData is a service portType operation.
 func StopExportRecordedData(ctx context.Context, caller soap.Caller, req StopExportRecordedDataRequest) (*StopExportRecordedDataResponse, error) {
 	resp := new(StopExportRecordedDataResponse)
-	err := caller.Call(ctx, "", ActionStopExportRecordedData, req, resp)
+	err := caller.Call(ctx, OpStopExportRecordedData, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetExportRecordedDataState is the SOAP action for GetExportRecordedDataState.
+// ActionGetExportRecordedDataState is the SOAP action for GetExportRecordedDataState, as the WSDL binding writes it.
 const ActionGetExportRecordedDataState = "http://www.onvif.org/ver10/recording/wsdl/GetExportRecordedDataState"
+
+// OpGetExportRecordedDataState describes GetExportRecordedDataState. The body element is the WSDL input element.
+var OpGetExportRecordedDataState = soap.Operation{
+	Service: "http://www.onvif.org/ver10/recording/wsdl",
+	Name:    "GetExportRecordedDataState",
+	Action:  ActionGetExportRecordedDataState,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/recording/wsdl", Local: "GetExportRecordedDataState"},
+}
 
 // GetExportRecordedDataState is a service portType operation.
 func GetExportRecordedDataState(ctx context.Context, caller soap.Caller, req GetExportRecordedDataStateRequest) (*GetExportRecordedDataStateResponse, error) {
 	resp := new(GetExportRecordedDataStateResponse)
-	err := caller.Call(ctx, "", ActionGetExportRecordedDataState, req, resp)
+	err := caller.Call(ctx, OpGetExportRecordedDataState, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionOverrideSegmentDuration is the SOAP action for OverrideSegmentDuration.
+// ActionOverrideSegmentDuration is the SOAP action for OverrideSegmentDuration, as the WSDL binding writes it.
 const ActionOverrideSegmentDuration = "http://www.onvif.org/ver10/recording/wsdl/OverrideSegmentDuration"
+
+// OpOverrideSegmentDuration describes OverrideSegmentDuration. The body element is the WSDL input element.
+var OpOverrideSegmentDuration = soap.Operation{
+	Service: "http://www.onvif.org/ver10/recording/wsdl",
+	Name:    "OverrideSegmentDuration",
+	Action:  ActionOverrideSegmentDuration,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/recording/wsdl", Local: "OverrideSegmentDuration"},
+}
 
 // OverrideSegmentDuration is a service portType operation.
 func OverrideSegmentDuration(ctx context.Context, caller soap.Caller, req OverrideSegmentDurationRequest) (*OverrideSegmentDurationResponse, error) {
 	resp := new(OverrideSegmentDurationResponse)
-	err := caller.Call(ctx, "", ActionOverrideSegmentDuration, req, resp)
+	err := caller.Call(ctx, OpOverrideSegmentDuration, req, resp)
 	if err != nil {
 		return nil, err
 	}

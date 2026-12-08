@@ -10,6 +10,7 @@ package credential
 
 import (
 	"context"
+	"encoding/xml"
 	"github.com/deepch/onvif/internal/soap"
 	"github.com/deepch/onvif/schema"
 )
@@ -17,172 +18,194 @@ import (
 // A structure containing anti-passback related state information. The schema allows extra elements.
 type AntipassbackState struct {
 	// Local element form: qualified.
-	AntipassbackViolated bool `soap:"AntipassbackViolated,xs:boolean"`
+	AntipassbackViolated bool `soap:"AntipassbackViolated,xs:boolean,ns=tcr"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The CredentialInfo type represents the credential as a logical object. The structure contains the basic information of a specific credential instance. The... The schema allows extra elements.
 type CredentialInfo struct {
 	Token schema.PacsReferenceToken `soap:"token,attr,xs:string"`
 	// Local element form: qualified. Optional.
-	Description schema.PacsDescription `soap:"Description,xs:string"`
+	Description *schema.PacsDescription `soap:"Description,xs:string,ns=tcr"`
 	// Local element form: qualified.
-	CredentialHolderReference string `soap:"CredentialHolderReference,xs:string"`
+	CredentialHolderReference string `soap:"CredentialHolderReference,xs:string,ns=tcr"`
 	// Local element form: qualified. Optional.
-	ValidFrom string `soap:"ValidFrom,xs:dateTime"`
+	ValidFrom *string `soap:"ValidFrom,xs:dateTime,ns=tcr"`
 	// Local element form: qualified. Optional.
-	ValidTo string `soap:"ValidTo,xs:dateTime"`
+	ValidTo *string `soap:"ValidTo,xs:dateTime,ns=tcr"`
 }
 
 // Specifies the name of credential identifier type and its format for the credential value. The schema allows extra elements.
 type CredentialIdentifierType struct {
 	// Local element form: qualified.
-	Name schema.PacsName `soap:"Name,xs:string"`
+	Name schema.PacsName `soap:"Name,xs:string,ns=tcr"`
 	// Local element form: qualified.
-	FormatType string `soap:"FormatType,xs:string"`
+	FormatType string `soap:"FormatType,xs:string,ns=tcr"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // A credential identifier is a card number, unique card information, PIN or biometric information such as fingerprint, iris, vein, face recognition, that can be... The schema allows extra elements.
 type CredentialIdentifier struct {
 	// Local element form: qualified.
-	Type CredentialIdentifierType `soap:"Type"`
+	Type CredentialIdentifierType `soap:"Type,ns=tcr"`
 	// Local element form: qualified.
-	ExemptedFromAuthentication bool `soap:"ExemptedFromAuthentication,xs:boolean"`
+	ExemptedFromAuthentication bool `soap:"ExemptedFromAuthentication,xs:boolean,ns=tcr"`
 	// Local element form: qualified.
-	Value string `soap:"Value,xs:hexBinary"`
+	Value string `soap:"Value,xs:hexBinary,ns=tcr"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The association between a credential and an access profile.
 type CredentialAccessProfile struct {
 	// Local element form: qualified.
-	AccessProfileToken schema.PacsReferenceToken `soap:"AccessProfileToken,xs:string"`
+	AccessProfileToken schema.PacsReferenceToken `soap:"AccessProfileToken,xs:string,ns=tcr"`
 	// Local element form: qualified. Optional.
-	ValidFrom string `soap:"ValidFrom,xs:dateTime"`
+	ValidFrom *string `soap:"ValidFrom,xs:dateTime,ns=tcr"`
 	// Local element form: qualified. Optional.
-	ValidTo string `soap:"ValidTo,xs:dateTime"`
+	ValidTo *string `soap:"ValidTo,xs:dateTime,ns=tcr"`
 }
 
 // The schema allows extra elements.
 type CredentialExtension struct {
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // A Credential is a physical/tangible object, a piece of knowledge, or a facet of a person's physical being, that enables an individual access to a given... The schema allows extra elements.
 type Credential struct {
 	Token schema.PacsReferenceToken `soap:"token,attr,xs:string"`
 	// Local element form: qualified. Optional.
-	Description schema.PacsDescription `soap:"Description,xs:string"`
+	Description *schema.PacsDescription `soap:"Description,xs:string,ns=tcr"`
 	// Local element form: qualified.
-	CredentialHolderReference string `soap:"CredentialHolderReference,xs:string"`
+	CredentialHolderReference string `soap:"CredentialHolderReference,xs:string,ns=tcr"`
 	// Local element form: qualified. Optional.
-	ValidFrom string `soap:"ValidFrom,xs:dateTime"`
+	ValidFrom *string `soap:"ValidFrom,xs:dateTime,ns=tcr"`
 	// Local element form: qualified. Optional.
-	ValidTo string `soap:"ValidTo,xs:dateTime"`
+	ValidTo *string `soap:"ValidTo,xs:dateTime,ns=tcr"`
 	// Local element form: qualified.
-	CredentialIdentifier []CredentialIdentifier `soap:"CredentialIdentifier"`
+	CredentialIdentifier []CredentialIdentifier `soap:"CredentialIdentifier,ns=tcr"`
 	// Local element form: qualified. Optional.
-	CredentialAccessProfile []CredentialAccessProfile `soap:"CredentialAccessProfile"`
+	CredentialAccessProfile []CredentialAccessProfile `soap:"CredentialAccessProfile,ns=tcr"`
 	// Local element form: qualified. Optional.
-	ExtendedGrantTime bool `soap:"ExtendedGrantTime,xs:boolean"`
+	ExtendedGrantTime *bool `soap:"ExtendedGrantTime,xs:boolean,ns=tcr"`
 	// Local element form: qualified. Optional.
-	Attribute []schema.PacsAttribute `soap:"Attribute"`
+	Attribute []schema.PacsAttribute `soap:"Attribute,ns=tcr"`
 	// Local element form: qualified. Optional.
-	Extension CredentialExtension `soap:"Extension"`
+	Extension *CredentialExtension `soap:"Extension,ns=tcr"`
 }
 
 // The schema allows extra elements.
 type CredentialStateExtension struct {
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The CredentialState structure contains information about the state of the credential and optionally the reason of why the credential was disabled. The schema allows extra elements.
 type CredentialState struct {
 	// Local element form: qualified.
-	Enabled bool `soap:"Enabled,xs:boolean"`
+	Enabled bool `soap:"Enabled,xs:boolean,ns=tcr"`
 	// Local element form: qualified. Optional.
-	Reason schema.PacsName `soap:"Reason,xs:string"`
+	Reason *schema.PacsName `soap:"Reason,xs:string,ns=tcr"`
 	// Local element form: qualified. Optional.
-	AntipassbackState AntipassbackState `soap:"AntipassbackState"`
+	AntipassbackState *AntipassbackState `soap:"AntipassbackState,ns=tcr"`
 	// Local element form: qualified. Optional.
-	Extension CredentialStateExtension `soap:"Extension"`
+	Extension *CredentialStateExtension `soap:"Extension,ns=tcr"`
 }
 
 // The schema allows extra elements.
 type CredentialDataExtension struct {
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // Contains information about a format type. The schema allows extra elements.
 type CredentialData struct {
 	// Local element form: qualified.
-	Credential Credential `soap:"Credential"`
+	Credential Credential `soap:"Credential,ns=tcr"`
 	// Local element form: qualified.
-	CredentialState CredentialState `soap:"CredentialState"`
+	CredentialState CredentialState `soap:"CredentialState,ns=tcr"`
 	// Local element form: qualified. Optional.
-	Extension CredentialDataExtension `soap:"Extension"`
+	Extension *CredentialDataExtension `soap:"Extension,ns=tcr"`
 }
 
 // The schema allows extra elements.
 type CredentialIdentifierFormatTypeInfoExtension struct {
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // Contains information about a format type. The schema allows extra elements.
 type CredentialIdentifierFormatTypeInfo struct {
 	// Local element form: qualified.
-	FormatType string `soap:"FormatType,xs:string"`
+	FormatType string `soap:"FormatType,xs:string,ns=tcr"`
 	// Local element form: qualified.
-	Description schema.PacsDescription `soap:"Description,xs:string"`
+	Description schema.PacsDescription `soap:"Description,xs:string,ns=tcr"`
 	// Local element form: qualified. Optional.
-	Extension CredentialIdentifierFormatTypeInfoExtension `soap:"Extension"`
+	Extension *CredentialIdentifierFormatTypeInfoExtension `soap:"Extension,ns=tcr"`
 }
 
 // A credential identifier is a card number, unique card information, PIN or biometric information such as fingerprint, iris, vein, face recognition, that can be... The schema allows extra elements.
 type CredentialIdentifierItem struct {
 	// Local element form: qualified.
-	Type CredentialIdentifierType `soap:"Type"`
+	Type CredentialIdentifierType `soap:"Type,ns=tcr"`
 	// Local element form: qualified.
-	Value string `soap:"Value,xs:hexBinary"`
+	Value string `soap:"Value,xs:hexBinary,ns=tcr"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The schema allows extra elements.
 type FaultResponseExtension struct {
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // Contains information about a format type. The schema allows extra elements.
 type FaultResponse struct {
 	// Local element form: qualified.
-	Token schema.PacsReferenceToken `soap:"Token,xs:string"`
+	Token schema.PacsReferenceToken `soap:"Token,xs:string,ns=tcr"`
 	// Local element form: qualified.
-	Fault string `soap:"Fault,xs:string"`
+	Fault string `soap:"Fault,xs:string,ns=tcr"`
 	// Local element form: qualified. Optional.
-	Extension FaultResponseExtension `soap:"Extension"`
+	Extension *FaultResponseExtension `soap:"Extension,ns=tcr"`
 }
 
 // The schema allows extra elements.
 type ServiceCapabilitiesExtension struct {
 	// Local element form: qualified. Optional.
-	SupportedExemptionType []schema.PacsName `soap:"SupportedExemptionType,xs:string"`
+	SupportedExemptionType []schema.PacsName `soap:"SupportedExemptionType,xs:string,ns=tcr"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The service capabilities reflect optional functionality of a service. The information is static and does not change during device operation. The following... The schema allows extra elements.
 type ServiceCapabilities struct {
 	// Local element form: qualified.
-	SupportedIdentifierType []schema.PacsName `soap:"SupportedIdentifierType,xs:string"`
+	SupportedIdentifierType []schema.PacsName `soap:"SupportedIdentifierType,xs:string,ns=tcr"`
 	// Local element form: qualified. Optional.
-	Extension                                ServiceCapabilitiesExtension `soap:"Extension"`
-	MaxLimit                                 schema.PacsPositiveInteger   `soap:"MaxLimit,attr,xs:unsignedInt"`
-	CredentialValiditySupported              bool                         `soap:"CredentialValiditySupported,attr,xs:boolean"`
-	CredentialAccessProfileValiditySupported bool                         `soap:"CredentialAccessProfileValiditySupported,attr,xs:boolean"`
-	ValiditySupportsTimeValue                bool                         `soap:"ValiditySupportsTimeValue,attr,xs:boolean"`
-	MaxCredentials                           uint32                       `soap:"MaxCredentials,attr,xs:unsignedInt"`
-	MaxAccessProfilesPerCredential           schema.PacsPositiveInteger   `soap:"MaxAccessProfilesPerCredential,attr,xs:unsignedInt"`
-	ResetAntipassbackSupported               bool                         `soap:"ResetAntipassbackSupported,attr,xs:boolean"`
-	ClientSuppliedTokenSupported             bool                         `soap:"ClientSuppliedTokenSupported,attr,xs:boolean"`
-	DefaultCredentialSuspensionDuration      string                       `soap:"DefaultCredentialSuspensionDuration,attr,xs:duration"`
-	MaxWhitelistedItems                      uint32                       `soap:"MaxWhitelistedItems,attr,xs:unsignedInt"`
-	MaxBlacklistedItems                      uint32                       `soap:"MaxBlacklistedItems,attr,xs:unsignedInt"`
+	Extension                                *ServiceCapabilitiesExtension `soap:"Extension,ns=tcr"`
+	MaxLimit                                 schema.PacsPositiveInteger    `soap:"MaxLimit,attr,xs:unsignedInt"`
+	CredentialValiditySupported              bool                          `soap:"CredentialValiditySupported,attr,xs:boolean"`
+	CredentialAccessProfileValiditySupported bool                          `soap:"CredentialAccessProfileValiditySupported,attr,xs:boolean"`
+	ValiditySupportsTimeValue                bool                          `soap:"ValiditySupportsTimeValue,attr,xs:boolean"`
+	MaxCredentials                           uint32                        `soap:"MaxCredentials,attr,xs:unsignedInt"`
+	MaxAccessProfilesPerCredential           schema.PacsPositiveInteger    `soap:"MaxAccessProfilesPerCredential,attr,xs:unsignedInt"`
+	ResetAntipassbackSupported               bool                          `soap:"ResetAntipassbackSupported,attr,xs:boolean"`
+	ClientSuppliedTokenSupported             *bool                         `soap:"ClientSuppliedTokenSupported,attr,xs:boolean"`
+	DefaultCredentialSuspensionDuration      *string                       `soap:"DefaultCredentialSuspensionDuration,attr,xs:duration"`
+	MaxWhitelistedItems                      *uint32                       `soap:"MaxWhitelistedItems,attr,xs:unsignedInt"`
+	MaxBlacklistedItems                      *uint32                       `soap:"MaxBlacklistedItems,attr,xs:unsignedInt"`
 }
 
 // The schema allows extra elements.
 type AddToBlacklistRequest struct {
 	// Local element form: qualified.
-	Identifier []CredentialIdentifierItem `soap:"Identifier"`
+	Identifier []CredentialIdentifierItem `soap:"Identifier,ns=tcr"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // Response value.
@@ -193,7 +216,9 @@ type AddToBlacklistResponse struct {
 // The schema allows extra elements.
 type AddToWhitelistRequest struct {
 	// Local element form: qualified.
-	Identifier []CredentialIdentifierItem `soap:"Identifier"`
+	Identifier []CredentialIdentifierItem `soap:"Identifier,ns=tcr"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // Response value.
@@ -203,16 +228,16 @@ type AddToWhitelistResponse struct {
 
 type CreateCredentialRequest struct {
 	// Local element form: qualified.
-	Credential Credential `soap:"Credential"`
+	Credential Credential `soap:"Credential,ns=tcr"`
 	// Local element form: qualified.
-	State CredentialState `soap:"State"`
+	State CredentialState `soap:"State,ns=tcr"`
 }
 
 // Response value.
 type CreateCredentialResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	Token schema.PacsReferenceToken `soap:"Token,xs:string"`
+	Token schema.PacsReferenceToken `soap:"Token,xs:string,ns=tcr"`
 }
 
 type DeleteBlacklistRequest struct {
@@ -225,14 +250,14 @@ type DeleteBlacklistResponse struct {
 
 type DeleteCredentialRequest struct {
 	// Local element form: qualified.
-	Token schema.PacsReferenceToken `soap:"Token,xs:string"`
+	Token schema.PacsReferenceToken `soap:"Token,xs:string,ns=tcr"`
 }
 
 type DeleteCredentialAccessProfilesRequest struct {
 	// Local element form: qualified.
-	CredentialToken schema.PacsReferenceToken `soap:"CredentialToken,xs:string"`
+	CredentialToken schema.PacsReferenceToken `soap:"CredentialToken,xs:string,ns=tcr"`
 	// Local element form: qualified.
-	AccessProfileToken []schema.PacsReferenceToken `soap:"AccessProfileToken,xs:string"`
+	AccessProfileToken []schema.PacsReferenceToken `soap:"AccessProfileToken,xs:string,ns=tcr"`
 }
 
 // Response value.
@@ -242,9 +267,9 @@ type DeleteCredentialAccessProfilesResponse struct {
 
 type DeleteCredentialIdentifierRequest struct {
 	// Local element form: qualified.
-	CredentialToken schema.PacsReferenceToken `soap:"CredentialToken,xs:string"`
+	CredentialToken schema.PacsReferenceToken `soap:"CredentialToken,xs:string,ns=tcr"`
 	// Local element form: qualified.
-	CredentialIdentifierTypeName schema.PacsName `soap:"CredentialIdentifierTypeName,xs:string"`
+	CredentialIdentifierTypeName schema.PacsName `soap:"CredentialIdentifierTypeName,xs:string,ns=tcr"`
 }
 
 // Response value.
@@ -267,9 +292,9 @@ type DeleteWhitelistResponse struct {
 
 type DisableCredentialRequest struct {
 	// Local element form: qualified.
-	Token schema.PacsReferenceToken `soap:"Token,xs:string"`
+	Token schema.PacsReferenceToken `soap:"Token,xs:string,ns=tcr"`
 	// Local element form: qualified. Optional.
-	Reason schema.PacsName `soap:"Reason,xs:string"`
+	Reason *schema.PacsName `soap:"Reason,xs:string,ns=tcr"`
 }
 
 // Response value.
@@ -279,9 +304,9 @@ type DisableCredentialResponse struct {
 
 type EnableCredentialRequest struct {
 	// Local element form: qualified.
-	Token schema.PacsReferenceToken `soap:"Token,xs:string"`
+	Token schema.PacsReferenceToken `soap:"Token,xs:string,ns=tcr"`
 	// Local element form: qualified. Optional.
-	Reason schema.PacsName `soap:"Reason,xs:string"`
+	Reason *schema.PacsName `soap:"Reason,xs:string,ns=tcr"`
 }
 
 // Response value.
@@ -292,116 +317,118 @@ type EnableCredentialResponse struct {
 // The schema allows extra elements.
 type GetBlacklistRequest struct {
 	// Local element form: qualified. Optional.
-	Limit int `soap:"Limit,xs:int"`
+	Limit *int `soap:"Limit,xs:int,ns=tcr"`
 	// Local element form: qualified. Optional.
-	StartReference string `soap:"StartReference,xs:string"`
+	StartReference *string `soap:"StartReference,xs:string,ns=tcr"`
 	// Local element form: qualified. Optional.
-	IdentifierType string `soap:"IdentifierType,xs:string"`
+	IdentifierType *string `soap:"IdentifierType,xs:string,ns=tcr"`
 	// Local element form: qualified. Optional.
-	FormatType string `soap:"FormatType,xs:string"`
+	FormatType *string `soap:"FormatType,xs:string,ns=tcr"`
 	// Local element form: qualified. Optional.
-	Value string `soap:"Value,xs:hexBinary"`
+	Value *string `soap:"Value,xs:hexBinary,ns=tcr"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // Response value.
 type GetBlacklistResponse struct {
 	soap.Issues
 	// Local element form: qualified. Optional.
-	NextStartReference string `soap:"NextStartReference,xs:string"`
+	NextStartReference *string `soap:"NextStartReference,xs:string,ns=tcr"`
 	// Local element form: qualified. Optional.
-	Identifier []CredentialIdentifierItem `soap:"Identifier"`
+	Identifier []CredentialIdentifierItem `soap:"Identifier,ns=tcr"`
 }
 
 type GetCredentialAccessProfilesRequest struct {
 	// Local element form: qualified.
-	CredentialToken schema.PacsReferenceToken `soap:"CredentialToken,xs:string"`
+	CredentialToken schema.PacsReferenceToken `soap:"CredentialToken,xs:string,ns=tcr"`
 }
 
 // Response value.
 type GetCredentialAccessProfilesResponse struct {
 	soap.Issues
 	// Local element form: qualified. Optional.
-	CredentialAccessProfile []CredentialAccessProfile `soap:"CredentialAccessProfile"`
+	CredentialAccessProfile []CredentialAccessProfile `soap:"CredentialAccessProfile,ns=tcr"`
 }
 
 type GetCredentialIdentifiersRequest struct {
 	// Local element form: qualified.
-	CredentialToken schema.PacsReferenceToken `soap:"CredentialToken,xs:string"`
+	CredentialToken schema.PacsReferenceToken `soap:"CredentialToken,xs:string,ns=tcr"`
 }
 
 // Response value.
 type GetCredentialIdentifiersResponse struct {
 	soap.Issues
 	// Local element form: qualified. Optional.
-	CredentialIdentifier []CredentialIdentifier `soap:"CredentialIdentifier"`
+	CredentialIdentifier []CredentialIdentifier `soap:"CredentialIdentifier,ns=tcr"`
 }
 
 type GetCredentialInfoRequest struct {
 	// Local element form: qualified.
-	Token []schema.PacsReferenceToken `soap:"Token,xs:string"`
+	Token []schema.PacsReferenceToken `soap:"Token,xs:string,ns=tcr"`
 }
 
 type GetCredentialInfoListRequest struct {
 	// Local element form: qualified. Optional.
-	Limit int `soap:"Limit,xs:int"`
+	Limit *int `soap:"Limit,xs:int,ns=tcr"`
 	// Local element form: qualified. Optional.
-	StartReference string `soap:"StartReference,xs:string"`
+	StartReference *string `soap:"StartReference,xs:string,ns=tcr"`
 }
 
 // Response value.
 type GetCredentialInfoListResponse struct {
 	soap.Issues
 	// Local element form: qualified. Optional.
-	NextStartReference string `soap:"NextStartReference,xs:string"`
+	NextStartReference *string `soap:"NextStartReference,xs:string,ns=tcr"`
 	// Local element form: qualified. Optional.
-	CredentialInfo []CredentialInfo `soap:"CredentialInfo"`
+	CredentialInfo []CredentialInfo `soap:"CredentialInfo,ns=tcr"`
 }
 
 // Response value.
 type GetCredentialInfoResponse struct {
 	soap.Issues
 	// Local element form: qualified. Optional.
-	CredentialInfo []CredentialInfo `soap:"CredentialInfo"`
+	CredentialInfo []CredentialInfo `soap:"CredentialInfo,ns=tcr"`
 }
 
 type GetCredentialListRequest struct {
 	// Local element form: qualified. Optional.
-	Limit int `soap:"Limit,xs:int"`
+	Limit *int `soap:"Limit,xs:int,ns=tcr"`
 	// Local element form: qualified. Optional.
-	StartReference string `soap:"StartReference,xs:string"`
+	StartReference *string `soap:"StartReference,xs:string,ns=tcr"`
 }
 
 // Response value.
 type GetCredentialListResponse struct {
 	soap.Issues
 	// Local element form: qualified. Optional.
-	NextStartReference string `soap:"NextStartReference,xs:string"`
+	NextStartReference *string `soap:"NextStartReference,xs:string,ns=tcr"`
 	// Local element form: qualified. Optional.
-	Credential []Credential `soap:"Credential"`
+	Credential []Credential `soap:"Credential,ns=tcr"`
 }
 
 type GetCredentialStateRequest struct {
 	// Local element form: qualified.
-	Token schema.PacsReferenceToken `soap:"Token,xs:string"`
+	Token schema.PacsReferenceToken `soap:"Token,xs:string,ns=tcr"`
 }
 
 // Response value.
 type GetCredentialStateResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	State CredentialState `soap:"State"`
+	State CredentialState `soap:"State,ns=tcr"`
 }
 
 type GetCredentialsRequest struct {
 	// Local element form: qualified.
-	Token []schema.PacsReferenceToken `soap:"Token,xs:string"`
+	Token []schema.PacsReferenceToken `soap:"Token,xs:string,ns=tcr"`
 }
 
 // Response value.
 type GetCredentialsResponse struct {
 	soap.Issues
 	// Local element form: qualified. Optional.
-	Credential []Credential `soap:"Credential"`
+	Credential []Credential `soap:"Credential,ns=tcr"`
 }
 
 type GetServiceCapabilitiesRequest struct {
@@ -411,47 +438,49 @@ type GetServiceCapabilitiesRequest struct {
 type GetServiceCapabilitiesResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	Capabilities ServiceCapabilities `soap:"Capabilities"`
+	Capabilities ServiceCapabilities `soap:"Capabilities,ns=tcr"`
 }
 
 type GetSupportedFormatTypesRequest struct {
 	// Local element form: qualified.
-	CredentialIdentifierTypeName string `soap:"CredentialIdentifierTypeName,xs:string"`
+	CredentialIdentifierTypeName string `soap:"CredentialIdentifierTypeName,xs:string,ns=tcr"`
 }
 
 // Response value.
 type GetSupportedFormatTypesResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	FormatTypeInfo []CredentialIdentifierFormatTypeInfo `soap:"FormatTypeInfo"`
+	FormatTypeInfo []CredentialIdentifierFormatTypeInfo `soap:"FormatTypeInfo,ns=tcr"`
 }
 
 // The schema allows extra elements.
 type GetWhitelistRequest struct {
 	// Local element form: qualified. Optional.
-	Limit int `soap:"Limit,xs:int"`
+	Limit *int `soap:"Limit,xs:int,ns=tcr"`
 	// Local element form: qualified. Optional.
-	StartReference string `soap:"StartReference,xs:string"`
+	StartReference *string `soap:"StartReference,xs:string,ns=tcr"`
 	// Local element form: qualified. Optional.
-	IdentifierType string `soap:"IdentifierType,xs:string"`
+	IdentifierType *string `soap:"IdentifierType,xs:string,ns=tcr"`
 	// Local element form: qualified. Optional.
-	FormatType string `soap:"FormatType,xs:string"`
+	FormatType *string `soap:"FormatType,xs:string,ns=tcr"`
 	// Local element form: qualified. Optional.
-	Value string `soap:"Value,xs:hexBinary"`
+	Value *string `soap:"Value,xs:hexBinary,ns=tcr"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // Response value.
 type GetWhitelistResponse struct {
 	soap.Issues
 	// Local element form: qualified. Optional.
-	NextStartReference string `soap:"NextStartReference,xs:string"`
+	NextStartReference *string `soap:"NextStartReference,xs:string,ns=tcr"`
 	// Local element form: qualified. Optional.
-	Identifier []CredentialIdentifierItem `soap:"Identifier"`
+	Identifier []CredentialIdentifierItem `soap:"Identifier,ns=tcr"`
 }
 
 type ModifyCredentialRequest struct {
 	// Local element form: qualified.
-	Credential Credential `soap:"Credential"`
+	Credential Credential `soap:"Credential,ns=tcr"`
 }
 
 // Response value.
@@ -462,7 +491,9 @@ type ModifyCredentialResponse struct {
 // The schema allows extra elements.
 type RemoveFromBlacklistRequest struct {
 	// Local element form: qualified.
-	Identifier []CredentialIdentifierItem `soap:"Identifier"`
+	Identifier []CredentialIdentifierItem `soap:"Identifier,ns=tcr"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // Response value.
@@ -473,7 +504,9 @@ type RemoveFromBlacklistResponse struct {
 // The schema allows extra elements.
 type RemoveFromWhitelistRequest struct {
 	// Local element form: qualified.
-	Identifier []CredentialIdentifierItem `soap:"Identifier"`
+	Identifier []CredentialIdentifierItem `soap:"Identifier,ns=tcr"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // Response value.
@@ -483,7 +516,7 @@ type RemoveFromWhitelistResponse struct {
 
 type ResetAntipassbackViolationRequest struct {
 	// Local element form: qualified.
-	CredentialToken schema.PacsReferenceToken `soap:"CredentialToken,xs:string"`
+	CredentialToken schema.PacsReferenceToken `soap:"CredentialToken,xs:string,ns=tcr"`
 }
 
 // Response value.
@@ -493,14 +526,14 @@ type ResetAntipassbackViolationResponse struct {
 
 type SetCredentialRequest struct {
 	// Local element form: qualified.
-	CredentialData CredentialData `soap:"CredentialData"`
+	CredentialData CredentialData `soap:"CredentialData,ns=tcr"`
 }
 
 type SetCredentialAccessProfilesRequest struct {
 	// Local element form: qualified.
-	CredentialToken schema.PacsReferenceToken `soap:"CredentialToken,xs:string"`
+	CredentialToken schema.PacsReferenceToken `soap:"CredentialToken,xs:string,ns=tcr"`
 	// Local element form: qualified.
-	CredentialAccessProfile []CredentialAccessProfile `soap:"CredentialAccessProfile"`
+	CredentialAccessProfile []CredentialAccessProfile `soap:"CredentialAccessProfile,ns=tcr"`
 }
 
 // Response value.
@@ -510,9 +543,9 @@ type SetCredentialAccessProfilesResponse struct {
 
 type SetCredentialIdentifierRequest struct {
 	// Local element form: qualified.
-	CredentialToken schema.PacsReferenceToken `soap:"CredentialToken,xs:string"`
+	CredentialToken schema.PacsReferenceToken `soap:"CredentialToken,xs:string,ns=tcr"`
 	// Local element form: qualified.
-	CredentialIdentifier CredentialIdentifier `soap:"CredentialIdentifier"`
+	CredentialIdentifier CredentialIdentifier `soap:"CredentialIdentifier,ns=tcr"`
 }
 
 // Response value.
@@ -525,364 +558,588 @@ type SetCredentialResponse struct {
 	soap.Issues
 }
 
-// ActionGetServiceCapabilities is the SOAP action for GetServiceCapabilities.
+// ActionGetServiceCapabilities is the SOAP action for GetServiceCapabilities, as the WSDL binding writes it.
 const ActionGetServiceCapabilities = "http://www.onvif.org/ver10/credential/wsdl/GetServiceCapabilities"
+
+// OpGetServiceCapabilities describes GetServiceCapabilities. The body element is the WSDL input element.
+var OpGetServiceCapabilities = soap.Operation{
+	Service: "http://www.onvif.org/ver10/credential/wsdl",
+	Name:    "GetServiceCapabilities",
+	Action:  ActionGetServiceCapabilities,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/credential/wsdl", Local: "GetServiceCapabilities"},
+}
 
 // GetServiceCapabilities is a service portType operation.
 func GetServiceCapabilities(ctx context.Context, caller soap.Caller, req GetServiceCapabilitiesRequest) (*GetServiceCapabilitiesResponse, error) {
 	resp := new(GetServiceCapabilitiesResponse)
-	err := caller.Call(ctx, "", ActionGetServiceCapabilities, req, resp)
+	err := caller.Call(ctx, OpGetServiceCapabilities, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetSupportedFormatTypes is the SOAP action for GetSupportedFormatTypes.
+// ActionGetSupportedFormatTypes is the SOAP action for GetSupportedFormatTypes, as the WSDL binding writes it.
 const ActionGetSupportedFormatTypes = "http://www.onvif.org/ver10/credential/wsdl/GetSupportedFormatTypes"
+
+// OpGetSupportedFormatTypes describes GetSupportedFormatTypes. The body element is the WSDL input element.
+var OpGetSupportedFormatTypes = soap.Operation{
+	Service: "http://www.onvif.org/ver10/credential/wsdl",
+	Name:    "GetSupportedFormatTypes",
+	Action:  ActionGetSupportedFormatTypes,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/credential/wsdl", Local: "GetSupportedFormatTypes"},
+}
 
 // GetSupportedFormatTypes is a service portType operation.
 func GetSupportedFormatTypes(ctx context.Context, caller soap.Caller, req GetSupportedFormatTypesRequest) (*GetSupportedFormatTypesResponse, error) {
 	resp := new(GetSupportedFormatTypesResponse)
-	err := caller.Call(ctx, "", ActionGetSupportedFormatTypes, req, resp)
+	err := caller.Call(ctx, OpGetSupportedFormatTypes, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetCredentialInfo is the SOAP action for GetCredentialInfo.
+// ActionGetCredentialInfo is the SOAP action for GetCredentialInfo, as the WSDL binding writes it.
 const ActionGetCredentialInfo = "http://www.onvif.org/ver10/credential/wsdl/GetCredentialInfo"
+
+// OpGetCredentialInfo describes GetCredentialInfo. The body element is the WSDL input element.
+var OpGetCredentialInfo = soap.Operation{
+	Service: "http://www.onvif.org/ver10/credential/wsdl",
+	Name:    "GetCredentialInfo",
+	Action:  ActionGetCredentialInfo,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/credential/wsdl", Local: "GetCredentialInfo"},
+}
 
 // GetCredentialInfo is a service portType operation.
 func GetCredentialInfo(ctx context.Context, caller soap.Caller, req GetCredentialInfoRequest) (*GetCredentialInfoResponse, error) {
 	resp := new(GetCredentialInfoResponse)
-	err := caller.Call(ctx, "", ActionGetCredentialInfo, req, resp)
+	err := caller.Call(ctx, OpGetCredentialInfo, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetCredentialInfoList is the SOAP action for GetCredentialInfoList.
+// ActionGetCredentialInfoList is the SOAP action for GetCredentialInfoList, as the WSDL binding writes it.
 const ActionGetCredentialInfoList = "http://www.onvif.org/ver10/credential/wsdl/GetCredentialInfoList"
+
+// OpGetCredentialInfoList describes GetCredentialInfoList. The body element is the WSDL input element.
+var OpGetCredentialInfoList = soap.Operation{
+	Service: "http://www.onvif.org/ver10/credential/wsdl",
+	Name:    "GetCredentialInfoList",
+	Action:  ActionGetCredentialInfoList,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/credential/wsdl", Local: "GetCredentialInfoList"},
+}
 
 // GetCredentialInfoList is a service portType operation.
 func GetCredentialInfoList(ctx context.Context, caller soap.Caller, req GetCredentialInfoListRequest) (*GetCredentialInfoListResponse, error) {
 	resp := new(GetCredentialInfoListResponse)
-	err := caller.Call(ctx, "", ActionGetCredentialInfoList, req, resp)
+	err := caller.Call(ctx, OpGetCredentialInfoList, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetCredentials is the SOAP action for GetCredentials.
+// ActionGetCredentials is the SOAP action for GetCredentials, as the WSDL binding writes it.
 const ActionGetCredentials = "http://www.onvif.org/ver10/credential/wsdl/GetCredentials"
+
+// OpGetCredentials describes GetCredentials. The body element is the WSDL input element.
+var OpGetCredentials = soap.Operation{
+	Service: "http://www.onvif.org/ver10/credential/wsdl",
+	Name:    "GetCredentials",
+	Action:  ActionGetCredentials,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/credential/wsdl", Local: "GetCredentials"},
+}
 
 // GetCredentials is a service portType operation.
 func GetCredentials(ctx context.Context, caller soap.Caller, req GetCredentialsRequest) (*GetCredentialsResponse, error) {
 	resp := new(GetCredentialsResponse)
-	err := caller.Call(ctx, "", ActionGetCredentials, req, resp)
+	err := caller.Call(ctx, OpGetCredentials, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetCredentialList is the SOAP action for GetCredentialList.
+// ActionGetCredentialList is the SOAP action for GetCredentialList, as the WSDL binding writes it.
 const ActionGetCredentialList = "http://www.onvif.org/ver10/credential/wsdl/GetCredentialList"
+
+// OpGetCredentialList describes GetCredentialList. The body element is the WSDL input element.
+var OpGetCredentialList = soap.Operation{
+	Service: "http://www.onvif.org/ver10/credential/wsdl",
+	Name:    "GetCredentialList",
+	Action:  ActionGetCredentialList,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/credential/wsdl", Local: "GetCredentialList"},
+}
 
 // GetCredentialList is a service portType operation.
 func GetCredentialList(ctx context.Context, caller soap.Caller, req GetCredentialListRequest) (*GetCredentialListResponse, error) {
 	resp := new(GetCredentialListResponse)
-	err := caller.Call(ctx, "", ActionGetCredentialList, req, resp)
+	err := caller.Call(ctx, OpGetCredentialList, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionCreateCredential is the SOAP action for CreateCredential.
+// ActionCreateCredential is the SOAP action for CreateCredential, as the WSDL binding writes it.
 const ActionCreateCredential = "http://www.onvif.org/ver10/credential/wsdl/CreateCredential"
+
+// OpCreateCredential describes CreateCredential. The body element is the WSDL input element.
+var OpCreateCredential = soap.Operation{
+	Service: "http://www.onvif.org/ver10/credential/wsdl",
+	Name:    "CreateCredential",
+	Action:  ActionCreateCredential,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/credential/wsdl", Local: "CreateCredential"},
+}
 
 // CreateCredential is a service portType operation.
 func CreateCredential(ctx context.Context, caller soap.Caller, req CreateCredentialRequest) (*CreateCredentialResponse, error) {
 	resp := new(CreateCredentialResponse)
-	err := caller.Call(ctx, "", ActionCreateCredential, req, resp)
+	err := caller.Call(ctx, OpCreateCredential, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionSetCredential is the SOAP action for SetCredential.
+// ActionSetCredential is the SOAP action for SetCredential, as the WSDL binding writes it.
 const ActionSetCredential = "http://www.onvif.org/ver10/credential/wsdl/SetCredential"
+
+// OpSetCredential describes SetCredential. The body element is the WSDL input element.
+var OpSetCredential = soap.Operation{
+	Service: "http://www.onvif.org/ver10/credential/wsdl",
+	Name:    "SetCredential",
+	Action:  ActionSetCredential,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/credential/wsdl", Local: "SetCredential"},
+}
 
 // SetCredential is a service portType operation.
 func SetCredential(ctx context.Context, caller soap.Caller, req SetCredentialRequest) (*SetCredentialResponse, error) {
 	resp := new(SetCredentialResponse)
-	err := caller.Call(ctx, "", ActionSetCredential, req, resp)
+	err := caller.Call(ctx, OpSetCredential, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionModifyCredential is the SOAP action for ModifyCredential.
+// ActionModifyCredential is the SOAP action for ModifyCredential, as the WSDL binding writes it.
 const ActionModifyCredential = "http://www.onvif.org/ver10/credential/wsdl/ModifyCredential"
+
+// OpModifyCredential describes ModifyCredential. The body element is the WSDL input element.
+var OpModifyCredential = soap.Operation{
+	Service: "http://www.onvif.org/ver10/credential/wsdl",
+	Name:    "ModifyCredential",
+	Action:  ActionModifyCredential,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/credential/wsdl", Local: "ModifyCredential"},
+}
 
 // ModifyCredential is a service portType operation.
 func ModifyCredential(ctx context.Context, caller soap.Caller, req ModifyCredentialRequest) (*ModifyCredentialResponse, error) {
 	resp := new(ModifyCredentialResponse)
-	err := caller.Call(ctx, "", ActionModifyCredential, req, resp)
+	err := caller.Call(ctx, OpModifyCredential, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionDeleteCredential is the SOAP action for DeleteCredential.
+// ActionDeleteCredential is the SOAP action for DeleteCredential, as the WSDL binding writes it.
 const ActionDeleteCredential = "http://www.onvif.org/ver10/credential/wsdl/DeleteCredential"
+
+// OpDeleteCredential describes DeleteCredential. The body element is the WSDL input element.
+var OpDeleteCredential = soap.Operation{
+	Service: "http://www.onvif.org/ver10/credential/wsdl",
+	Name:    "DeleteCredential",
+	Action:  ActionDeleteCredential,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/credential/wsdl", Local: "DeleteCredential"},
+}
 
 // DeleteCredential is a service portType operation.
 func DeleteCredential(ctx context.Context, caller soap.Caller, req DeleteCredentialRequest) (*DeleteCredentialResponse, error) {
 	resp := new(DeleteCredentialResponse)
-	err := caller.Call(ctx, "", ActionDeleteCredential, req, resp)
+	err := caller.Call(ctx, OpDeleteCredential, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetCredentialState is the SOAP action for GetCredentialState.
+// ActionGetCredentialState is the SOAP action for GetCredentialState, as the WSDL binding writes it.
 const ActionGetCredentialState = "http://www.onvif.org/ver10/credential/wsdl/GetCredentialState"
+
+// OpGetCredentialState describes GetCredentialState. The body element is the WSDL input element.
+var OpGetCredentialState = soap.Operation{
+	Service: "http://www.onvif.org/ver10/credential/wsdl",
+	Name:    "GetCredentialState",
+	Action:  ActionGetCredentialState,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/credential/wsdl", Local: "GetCredentialState"},
+}
 
 // GetCredentialState is a service portType operation.
 func GetCredentialState(ctx context.Context, caller soap.Caller, req GetCredentialStateRequest) (*GetCredentialStateResponse, error) {
 	resp := new(GetCredentialStateResponse)
-	err := caller.Call(ctx, "", ActionGetCredentialState, req, resp)
+	err := caller.Call(ctx, OpGetCredentialState, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionEnableCredential is the SOAP action for EnableCredential.
+// ActionEnableCredential is the SOAP action for EnableCredential, as the WSDL binding writes it.
 const ActionEnableCredential = "http://www.onvif.org/ver10/credential/wsdl/EnableCredential"
+
+// OpEnableCredential describes EnableCredential. The body element is the WSDL input element.
+var OpEnableCredential = soap.Operation{
+	Service: "http://www.onvif.org/ver10/credential/wsdl",
+	Name:    "EnableCredential",
+	Action:  ActionEnableCredential,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/credential/wsdl", Local: "EnableCredential"},
+}
 
 // EnableCredential is a service portType operation.
 func EnableCredential(ctx context.Context, caller soap.Caller, req EnableCredentialRequest) (*EnableCredentialResponse, error) {
 	resp := new(EnableCredentialResponse)
-	err := caller.Call(ctx, "", ActionEnableCredential, req, resp)
+	err := caller.Call(ctx, OpEnableCredential, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionDisableCredential is the SOAP action for DisableCredential.
+// ActionDisableCredential is the SOAP action for DisableCredential, as the WSDL binding writes it.
 const ActionDisableCredential = "http://www.onvif.org/ver10/credential/wsdl/DisableCredential"
+
+// OpDisableCredential describes DisableCredential. The body element is the WSDL input element.
+var OpDisableCredential = soap.Operation{
+	Service: "http://www.onvif.org/ver10/credential/wsdl",
+	Name:    "DisableCredential",
+	Action:  ActionDisableCredential,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/credential/wsdl", Local: "DisableCredential"},
+}
 
 // DisableCredential is a service portType operation.
 func DisableCredential(ctx context.Context, caller soap.Caller, req DisableCredentialRequest) (*DisableCredentialResponse, error) {
 	resp := new(DisableCredentialResponse)
-	err := caller.Call(ctx, "", ActionDisableCredential, req, resp)
+	err := caller.Call(ctx, OpDisableCredential, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionResetAntipassbackViolation is the SOAP action for ResetAntipassbackViolation.
+// ActionResetAntipassbackViolation is the SOAP action for ResetAntipassbackViolation, as the WSDL binding writes it.
 const ActionResetAntipassbackViolation = "http://www.onvif.org/ver10/credential/wsdl/ResetAntipassbackViolation"
+
+// OpResetAntipassbackViolation describes ResetAntipassbackViolation. The body element is the WSDL input element.
+var OpResetAntipassbackViolation = soap.Operation{
+	Service: "http://www.onvif.org/ver10/credential/wsdl",
+	Name:    "ResetAntipassbackViolation",
+	Action:  ActionResetAntipassbackViolation,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/credential/wsdl", Local: "ResetAntipassbackViolation"},
+}
 
 // ResetAntipassbackViolation is a service portType operation.
 func ResetAntipassbackViolation(ctx context.Context, caller soap.Caller, req ResetAntipassbackViolationRequest) (*ResetAntipassbackViolationResponse, error) {
 	resp := new(ResetAntipassbackViolationResponse)
-	err := caller.Call(ctx, "", ActionResetAntipassbackViolation, req, resp)
+	err := caller.Call(ctx, OpResetAntipassbackViolation, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetCredentialIdentifiers is the SOAP action for GetCredentialIdentifiers.
+// ActionGetCredentialIdentifiers is the SOAP action for GetCredentialIdentifiers, as the WSDL binding writes it.
 const ActionGetCredentialIdentifiers = "http://www.onvif.org/ver10/credential/wsdl/GetCredentialIdentifiers"
+
+// OpGetCredentialIdentifiers describes GetCredentialIdentifiers. The body element is the WSDL input element.
+var OpGetCredentialIdentifiers = soap.Operation{
+	Service: "http://www.onvif.org/ver10/credential/wsdl",
+	Name:    "GetCredentialIdentifiers",
+	Action:  ActionGetCredentialIdentifiers,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/credential/wsdl", Local: "GetCredentialIdentifiers"},
+}
 
 // GetCredentialIdentifiers is a service portType operation.
 func GetCredentialIdentifiers(ctx context.Context, caller soap.Caller, req GetCredentialIdentifiersRequest) (*GetCredentialIdentifiersResponse, error) {
 	resp := new(GetCredentialIdentifiersResponse)
-	err := caller.Call(ctx, "", ActionGetCredentialIdentifiers, req, resp)
+	err := caller.Call(ctx, OpGetCredentialIdentifiers, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionSetCredentialIdentifier is the SOAP action for SetCredentialIdentifier.
+// ActionSetCredentialIdentifier is the SOAP action for SetCredentialIdentifier, as the WSDL binding writes it.
 const ActionSetCredentialIdentifier = "http://www.onvif.org/ver10/credential/wsdl/SetCredentialIdentifier"
+
+// OpSetCredentialIdentifier describes SetCredentialIdentifier. The body element is the WSDL input element.
+var OpSetCredentialIdentifier = soap.Operation{
+	Service: "http://www.onvif.org/ver10/credential/wsdl",
+	Name:    "SetCredentialIdentifier",
+	Action:  ActionSetCredentialIdentifier,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/credential/wsdl", Local: "SetCredentialIdentifier"},
+}
 
 // SetCredentialIdentifier is a service portType operation.
 func SetCredentialIdentifier(ctx context.Context, caller soap.Caller, req SetCredentialIdentifierRequest) (*SetCredentialIdentifierResponse, error) {
 	resp := new(SetCredentialIdentifierResponse)
-	err := caller.Call(ctx, "", ActionSetCredentialIdentifier, req, resp)
+	err := caller.Call(ctx, OpSetCredentialIdentifier, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionDeleteCredentialIdentifier is the SOAP action for DeleteCredentialIdentifier.
+// ActionDeleteCredentialIdentifier is the SOAP action for DeleteCredentialIdentifier, as the WSDL binding writes it.
 const ActionDeleteCredentialIdentifier = "http://www.onvif.org/ver10/credential/wsdl/DeleteCredentialIdentifier"
+
+// OpDeleteCredentialIdentifier describes DeleteCredentialIdentifier. The body element is the WSDL input element.
+var OpDeleteCredentialIdentifier = soap.Operation{
+	Service: "http://www.onvif.org/ver10/credential/wsdl",
+	Name:    "DeleteCredentialIdentifier",
+	Action:  ActionDeleteCredentialIdentifier,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/credential/wsdl", Local: "DeleteCredentialIdentifier"},
+}
 
 // DeleteCredentialIdentifier is a service portType operation.
 func DeleteCredentialIdentifier(ctx context.Context, caller soap.Caller, req DeleteCredentialIdentifierRequest) (*DeleteCredentialIdentifierResponse, error) {
 	resp := new(DeleteCredentialIdentifierResponse)
-	err := caller.Call(ctx, "", ActionDeleteCredentialIdentifier, req, resp)
+	err := caller.Call(ctx, OpDeleteCredentialIdentifier, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetCredentialAccessProfiles is the SOAP action for GetCredentialAccessProfiles.
+// ActionGetCredentialAccessProfiles is the SOAP action for GetCredentialAccessProfiles, as the WSDL binding writes it.
 const ActionGetCredentialAccessProfiles = "http://www.onvif.org/ver10/credential/wsdl/GetCredentialAccessProfiles"
+
+// OpGetCredentialAccessProfiles describes GetCredentialAccessProfiles. The body element is the WSDL input element.
+var OpGetCredentialAccessProfiles = soap.Operation{
+	Service: "http://www.onvif.org/ver10/credential/wsdl",
+	Name:    "GetCredentialAccessProfiles",
+	Action:  ActionGetCredentialAccessProfiles,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/credential/wsdl", Local: "GetCredentialAccessProfiles"},
+}
 
 // GetCredentialAccessProfiles is a service portType operation.
 func GetCredentialAccessProfiles(ctx context.Context, caller soap.Caller, req GetCredentialAccessProfilesRequest) (*GetCredentialAccessProfilesResponse, error) {
 	resp := new(GetCredentialAccessProfilesResponse)
-	err := caller.Call(ctx, "", ActionGetCredentialAccessProfiles, req, resp)
+	err := caller.Call(ctx, OpGetCredentialAccessProfiles, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionSetCredentialAccessProfiles is the SOAP action for SetCredentialAccessProfiles.
+// ActionSetCredentialAccessProfiles is the SOAP action for SetCredentialAccessProfiles, as the WSDL binding writes it.
 const ActionSetCredentialAccessProfiles = "http://www.onvif.org/ver10/credential/wsdl/SetCredentialAccessProfiles"
+
+// OpSetCredentialAccessProfiles describes SetCredentialAccessProfiles. The body element is the WSDL input element.
+var OpSetCredentialAccessProfiles = soap.Operation{
+	Service: "http://www.onvif.org/ver10/credential/wsdl",
+	Name:    "SetCredentialAccessProfiles",
+	Action:  ActionSetCredentialAccessProfiles,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/credential/wsdl", Local: "SetCredentialAccessProfiles"},
+}
 
 // SetCredentialAccessProfiles is a service portType operation.
 func SetCredentialAccessProfiles(ctx context.Context, caller soap.Caller, req SetCredentialAccessProfilesRequest) (*SetCredentialAccessProfilesResponse, error) {
 	resp := new(SetCredentialAccessProfilesResponse)
-	err := caller.Call(ctx, "", ActionSetCredentialAccessProfiles, req, resp)
+	err := caller.Call(ctx, OpSetCredentialAccessProfiles, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionDeleteCredentialAccessProfiles is the SOAP action for DeleteCredentialAccessProfiles.
+// ActionDeleteCredentialAccessProfiles is the SOAP action for DeleteCredentialAccessProfiles, as the WSDL binding writes it.
 const ActionDeleteCredentialAccessProfiles = "http://www.onvif.org/ver10/credential/wsdl/DeleteCredentialAccessProfiles"
+
+// OpDeleteCredentialAccessProfiles describes DeleteCredentialAccessProfiles. The body element is the WSDL input element.
+var OpDeleteCredentialAccessProfiles = soap.Operation{
+	Service: "http://www.onvif.org/ver10/credential/wsdl",
+	Name:    "DeleteCredentialAccessProfiles",
+	Action:  ActionDeleteCredentialAccessProfiles,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/credential/wsdl", Local: "DeleteCredentialAccessProfiles"},
+}
 
 // DeleteCredentialAccessProfiles is a service portType operation.
 func DeleteCredentialAccessProfiles(ctx context.Context, caller soap.Caller, req DeleteCredentialAccessProfilesRequest) (*DeleteCredentialAccessProfilesResponse, error) {
 	resp := new(DeleteCredentialAccessProfilesResponse)
-	err := caller.Call(ctx, "", ActionDeleteCredentialAccessProfiles, req, resp)
+	err := caller.Call(ctx, OpDeleteCredentialAccessProfiles, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetWhitelist is the SOAP action for GetWhitelist.
+// ActionGetWhitelist is the SOAP action for GetWhitelist, as the WSDL binding writes it.
 const ActionGetWhitelist = "http://www.onvif.org/ver10/credential/wsdl/GetWhitelist"
+
+// OpGetWhitelist describes GetWhitelist. The body element is the WSDL input element.
+var OpGetWhitelist = soap.Operation{
+	Service: "http://www.onvif.org/ver10/credential/wsdl",
+	Name:    "GetWhitelist",
+	Action:  ActionGetWhitelist,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/credential/wsdl", Local: "GetWhitelist"},
+}
 
 // GetWhitelist is a service portType operation.
 func GetWhitelist(ctx context.Context, caller soap.Caller, req GetWhitelistRequest) (*GetWhitelistResponse, error) {
 	resp := new(GetWhitelistResponse)
-	err := caller.Call(ctx, "", ActionGetWhitelist, req, resp)
+	err := caller.Call(ctx, OpGetWhitelist, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionAddToWhitelist is the SOAP action for AddToWhitelist.
+// ActionAddToWhitelist is the SOAP action for AddToWhitelist, as the WSDL binding writes it.
 const ActionAddToWhitelist = "http://www.onvif.org/ver10/credential/wsdl/AddToWhitelist"
+
+// OpAddToWhitelist describes AddToWhitelist. The body element is the WSDL input element.
+var OpAddToWhitelist = soap.Operation{
+	Service: "http://www.onvif.org/ver10/credential/wsdl",
+	Name:    "AddToWhitelist",
+	Action:  ActionAddToWhitelist,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/credential/wsdl", Local: "AddToWhitelist"},
+}
 
 // AddToWhitelist is a service portType operation.
 func AddToWhitelist(ctx context.Context, caller soap.Caller, req AddToWhitelistRequest) (*AddToWhitelistResponse, error) {
 	resp := new(AddToWhitelistResponse)
-	err := caller.Call(ctx, "", ActionAddToWhitelist, req, resp)
+	err := caller.Call(ctx, OpAddToWhitelist, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionRemoveFromWhitelist is the SOAP action for RemoveFromWhitelist.
+// ActionRemoveFromWhitelist is the SOAP action for RemoveFromWhitelist, as the WSDL binding writes it.
 const ActionRemoveFromWhitelist = "http://www.onvif.org/ver10/credential/wsdl/RemoveFromWhitelist"
+
+// OpRemoveFromWhitelist describes RemoveFromWhitelist. The body element is the WSDL input element.
+var OpRemoveFromWhitelist = soap.Operation{
+	Service: "http://www.onvif.org/ver10/credential/wsdl",
+	Name:    "RemoveFromWhitelist",
+	Action:  ActionRemoveFromWhitelist,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/credential/wsdl", Local: "RemoveFromWhitelist"},
+}
 
 // RemoveFromWhitelist is a service portType operation.
 func RemoveFromWhitelist(ctx context.Context, caller soap.Caller, req RemoveFromWhitelistRequest) (*RemoveFromWhitelistResponse, error) {
 	resp := new(RemoveFromWhitelistResponse)
-	err := caller.Call(ctx, "", ActionRemoveFromWhitelist, req, resp)
+	err := caller.Call(ctx, OpRemoveFromWhitelist, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionDeleteWhitelist is the SOAP action for DeleteWhitelist.
+// ActionDeleteWhitelist is the SOAP action for DeleteWhitelist, as the WSDL binding writes it.
 const ActionDeleteWhitelist = "http://www.onvif.org/ver10/credential/wsdl/DeleteWhitelist"
+
+// OpDeleteWhitelist describes DeleteWhitelist. The body element is the WSDL input element.
+var OpDeleteWhitelist = soap.Operation{
+	Service: "http://www.onvif.org/ver10/credential/wsdl",
+	Name:    "DeleteWhitelist",
+	Action:  ActionDeleteWhitelist,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/credential/wsdl", Local: "DeleteWhitelist"},
+}
 
 // DeleteWhitelist is a service portType operation.
 func DeleteWhitelist(ctx context.Context, caller soap.Caller, req DeleteWhitelistRequest) (*DeleteWhitelistResponse, error) {
 	resp := new(DeleteWhitelistResponse)
-	err := caller.Call(ctx, "", ActionDeleteWhitelist, req, resp)
+	err := caller.Call(ctx, OpDeleteWhitelist, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetBlacklist is the SOAP action for GetBlacklist.
+// ActionGetBlacklist is the SOAP action for GetBlacklist, as the WSDL binding writes it.
 const ActionGetBlacklist = "http://www.onvif.org/ver10/credential/wsdl/GetBlacklist"
+
+// OpGetBlacklist describes GetBlacklist. The body element is the WSDL input element.
+var OpGetBlacklist = soap.Operation{
+	Service: "http://www.onvif.org/ver10/credential/wsdl",
+	Name:    "GetBlacklist",
+	Action:  ActionGetBlacklist,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/credential/wsdl", Local: "GetBlacklist"},
+}
 
 // GetBlacklist is a service portType operation.
 func GetBlacklist(ctx context.Context, caller soap.Caller, req GetBlacklistRequest) (*GetBlacklistResponse, error) {
 	resp := new(GetBlacklistResponse)
-	err := caller.Call(ctx, "", ActionGetBlacklist, req, resp)
+	err := caller.Call(ctx, OpGetBlacklist, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionAddToBlacklist is the SOAP action for AddToBlacklist.
+// ActionAddToBlacklist is the SOAP action for AddToBlacklist, as the WSDL binding writes it.
 const ActionAddToBlacklist = "http://www.onvif.org/ver10/credential/wsdl/AddToBlacklist"
+
+// OpAddToBlacklist describes AddToBlacklist. The body element is the WSDL input element.
+var OpAddToBlacklist = soap.Operation{
+	Service: "http://www.onvif.org/ver10/credential/wsdl",
+	Name:    "AddToBlacklist",
+	Action:  ActionAddToBlacklist,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/credential/wsdl", Local: "AddToBlacklist"},
+}
 
 // AddToBlacklist is a service portType operation.
 func AddToBlacklist(ctx context.Context, caller soap.Caller, req AddToBlacklistRequest) (*AddToBlacklistResponse, error) {
 	resp := new(AddToBlacklistResponse)
-	err := caller.Call(ctx, "", ActionAddToBlacklist, req, resp)
+	err := caller.Call(ctx, OpAddToBlacklist, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionRemoveFromBlacklist is the SOAP action for RemoveFromBlacklist.
+// ActionRemoveFromBlacklist is the SOAP action for RemoveFromBlacklist, as the WSDL binding writes it.
 const ActionRemoveFromBlacklist = "http://www.onvif.org/ver10/credential/wsdl/RemoveFromBlacklist"
+
+// OpRemoveFromBlacklist describes RemoveFromBlacklist. The body element is the WSDL input element.
+var OpRemoveFromBlacklist = soap.Operation{
+	Service: "http://www.onvif.org/ver10/credential/wsdl",
+	Name:    "RemoveFromBlacklist",
+	Action:  ActionRemoveFromBlacklist,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/credential/wsdl", Local: "RemoveFromBlacklist"},
+}
 
 // RemoveFromBlacklist is a service portType operation.
 func RemoveFromBlacklist(ctx context.Context, caller soap.Caller, req RemoveFromBlacklistRequest) (*RemoveFromBlacklistResponse, error) {
 	resp := new(RemoveFromBlacklistResponse)
-	err := caller.Call(ctx, "", ActionRemoveFromBlacklist, req, resp)
+	err := caller.Call(ctx, OpRemoveFromBlacklist, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionDeleteBlacklist is the SOAP action for DeleteBlacklist.
+// ActionDeleteBlacklist is the SOAP action for DeleteBlacklist, as the WSDL binding writes it.
 const ActionDeleteBlacklist = "http://www.onvif.org/ver10/credential/wsdl/DeleteBlacklist"
+
+// OpDeleteBlacklist describes DeleteBlacklist. The body element is the WSDL input element.
+var OpDeleteBlacklist = soap.Operation{
+	Service: "http://www.onvif.org/ver10/credential/wsdl",
+	Name:    "DeleteBlacklist",
+	Action:  ActionDeleteBlacklist,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/credential/wsdl", Local: "DeleteBlacklist"},
+}
 
 // DeleteBlacklist is a service portType operation.
 func DeleteBlacklist(ctx context.Context, caller soap.Caller, req DeleteBlacklistRequest) (*DeleteBlacklistResponse, error) {
 	resp := new(DeleteBlacklistResponse)
-	err := caller.Call(ctx, "", ActionDeleteBlacklist, req, resp)
+	err := caller.Call(ctx, OpDeleteBlacklist, req, resp)
 	if err != nil {
 		return nil, err
 	}

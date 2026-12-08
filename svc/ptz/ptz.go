@@ -10,27 +10,30 @@ package ptz
 
 import (
 	"context"
+	"encoding/xml"
 	"github.com/deepch/onvif/internal/soap"
 	"github.com/deepch/onvif/schema"
 )
 
 // The schema allows extra elements.
 type Capabilities struct {
-	EFlip                       bool              `soap:"EFlip,attr,xs:boolean"`
-	Reverse                     bool              `soap:"Reverse,attr,xs:boolean"`
-	GetCompatibleConfigurations bool              `soap:"GetCompatibleConfigurations,attr,xs:boolean"`
-	MoveStatus                  bool              `soap:"MoveStatus,attr,xs:boolean"`
-	StatusPosition              bool              `soap:"StatusPosition,attr,xs:boolean"`
-	MoveAndTrack                schema.StringList `soap:"MoveAndTrack,attr,xs:string"`
+	EFlip                       *bool              `soap:"EFlip,attr,xs:boolean"`
+	Reverse                     *bool              `soap:"Reverse,attr,xs:boolean"`
+	GetCompatibleConfigurations *bool              `soap:"GetCompatibleConfigurations,attr,xs:boolean"`
+	MoveStatus                  *bool              `soap:"MoveStatus,attr,xs:boolean"`
+	StatusPosition              *bool              `soap:"StatusPosition,attr,xs:boolean"`
+	MoveAndTrack                *schema.StringList `soap:"MoveAndTrack,attr,xs:string"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 type AbsoluteMoveRequest struct {
 	// Local element form: qualified.
-	ProfileToken schema.ReferenceToken `soap:"ProfileToken,xs:string"`
+	ProfileToken schema.ReferenceToken `soap:"ProfileToken,xs:string,ns=tptz"`
 	// Local element form: qualified.
-	Position schema.PTZVector `soap:"Position"`
+	Position schema.PTZVector `soap:"Position,ns=tptz"`
 	// Local element form: qualified. Optional.
-	Speed schema.PTZSpeed `soap:"Speed"`
+	Speed *schema.PTZSpeed `soap:"Speed,ns=tptz"`
 }
 
 // Response value.
@@ -40,11 +43,11 @@ type AbsoluteMoveResponse struct {
 
 type ContinuousMoveRequest struct {
 	// Local element form: qualified.
-	ProfileToken schema.ReferenceToken `soap:"ProfileToken,xs:string"`
+	ProfileToken schema.ReferenceToken `soap:"ProfileToken,xs:string,ns=tptz"`
 	// Local element form: qualified.
-	Velocity schema.PTZSpeed `soap:"Velocity"`
+	Velocity schema.PTZSpeed `soap:"Velocity,ns=tptz"`
 	// Local element form: qualified. Optional.
-	Timeout string `soap:"Timeout,xs:duration"`
+	Timeout *string `soap:"Timeout,xs:duration,ns=tptz"`
 }
 
 // Response value.
@@ -54,27 +57,27 @@ type ContinuousMoveResponse struct {
 
 type CreatePresetTourRequest struct {
 	// Local element form: qualified.
-	ProfileToken schema.ReferenceToken `soap:"ProfileToken,xs:string"`
+	ProfileToken schema.ReferenceToken `soap:"ProfileToken,xs:string,ns=tptz"`
 }
 
 // Response value.
 type CreatePresetTourResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	PresetTourToken schema.ReferenceToken `soap:"PresetTourToken,xs:string"`
+	PresetTourToken schema.ReferenceToken `soap:"PresetTourToken,xs:string,ns=tptz"`
 }
 
 type GeoMoveRequest struct {
 	// Local element form: qualified.
-	ProfileToken schema.ReferenceToken `soap:"ProfileToken,xs:string"`
+	ProfileToken schema.ReferenceToken `soap:"ProfileToken,xs:string,ns=tptz"`
 	// Local element form: qualified.
-	Target schema.GeoLocation `soap:"Target"`
+	Target schema.GeoLocation `soap:"Target,ns=tptz"`
 	// Local element form: qualified. Optional.
-	Speed schema.PTZSpeed `soap:"Speed"`
+	Speed *schema.PTZSpeed `soap:"Speed,ns=tptz"`
 	// Local element form: qualified. Optional.
-	AreaHeight float64 `soap:"AreaHeight,xs:float"`
+	AreaHeight *float64 `soap:"AreaHeight,xs:float,ns=tptz"`
 	// Local element form: qualified. Optional.
-	AreaWidth float64 `soap:"AreaWidth,xs:float"`
+	AreaWidth *float64 `soap:"AreaWidth,xs:float,ns=tptz"`
 }
 
 // Response value.
@@ -84,38 +87,38 @@ type GeoMoveResponse struct {
 
 type GetCompatibleConfigurationsRequest struct {
 	// Local element form: qualified.
-	ProfileToken schema.ReferenceToken `soap:"ProfileToken,xs:string"`
+	ProfileToken schema.ReferenceToken `soap:"ProfileToken,xs:string,ns=tptz"`
 }
 
 // Response value.
 type GetCompatibleConfigurationsResponse struct {
 	soap.Issues
 	// Local element form: qualified. Optional.
-	PTZConfiguration []schema.PTZConfiguration `soap:"PTZConfiguration"`
+	PTZConfiguration []schema.PTZConfiguration `soap:"PTZConfiguration,ns=tptz"`
 }
 
 type GetConfigurationRequest struct {
 	// Local element form: qualified.
-	PTZConfigurationToken schema.ReferenceToken `soap:"PTZConfigurationToken,xs:string"`
+	PTZConfigurationToken schema.ReferenceToken `soap:"PTZConfigurationToken,xs:string,ns=tptz"`
 }
 
 type GetConfigurationOptionsRequest struct {
 	// Local element form: qualified.
-	ConfigurationToken schema.ReferenceToken `soap:"ConfigurationToken,xs:string"`
+	ConfigurationToken schema.ReferenceToken `soap:"ConfigurationToken,xs:string,ns=tptz"`
 }
 
 // Response value.
 type GetConfigurationOptionsResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	PTZConfigurationOptions schema.PTZConfigurationOptions `soap:"PTZConfigurationOptions"`
+	PTZConfigurationOptions schema.PTZConfigurationOptions `soap:"PTZConfigurationOptions,ns=tptz"`
 }
 
 // Response value.
 type GetConfigurationResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	PTZConfiguration schema.PTZConfiguration `soap:"PTZConfiguration"`
+	PTZConfiguration schema.PTZConfiguration `soap:"PTZConfiguration,ns=tptz"`
 }
 
 type GetConfigurationsRequest struct {
@@ -125,19 +128,19 @@ type GetConfigurationsRequest struct {
 type GetConfigurationsResponse struct {
 	soap.Issues
 	// Local element form: qualified. Optional.
-	PTZConfiguration []schema.PTZConfiguration `soap:"PTZConfiguration"`
+	PTZConfiguration []schema.PTZConfiguration `soap:"PTZConfiguration,ns=tptz"`
 }
 
 type GetNodeRequest struct {
 	// Local element form: qualified.
-	NodeToken schema.ReferenceToken `soap:"NodeToken,xs:string"`
+	NodeToken schema.ReferenceToken `soap:"NodeToken,xs:string,ns=tptz"`
 }
 
 // Response value.
 type GetNodeResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	PTZNode schema.PTZNode `soap:"PTZNode"`
+	PTZNode schema.PTZNode `soap:"PTZNode,ns=tptz"`
 }
 
 type GetNodesRequest struct {
@@ -147,59 +150,59 @@ type GetNodesRequest struct {
 type GetNodesResponse struct {
 	soap.Issues
 	// Local element form: qualified. Optional.
-	PTZNode []schema.PTZNode `soap:"PTZNode"`
+	PTZNode []schema.PTZNode `soap:"PTZNode,ns=tptz"`
 }
 
 type GetPresetTourRequest struct {
 	// Local element form: qualified.
-	ProfileToken schema.ReferenceToken `soap:"ProfileToken,xs:string"`
+	ProfileToken schema.ReferenceToken `soap:"ProfileToken,xs:string,ns=tptz"`
 	// Local element form: qualified.
-	PresetTourToken schema.ReferenceToken `soap:"PresetTourToken,xs:string"`
+	PresetTourToken schema.ReferenceToken `soap:"PresetTourToken,xs:string,ns=tptz"`
 }
 
 type GetPresetTourOptionsRequest struct {
 	// Local element form: qualified.
-	ProfileToken schema.ReferenceToken `soap:"ProfileToken,xs:string"`
+	ProfileToken schema.ReferenceToken `soap:"ProfileToken,xs:string,ns=tptz"`
 	// Local element form: qualified. Optional.
-	PresetTourToken schema.ReferenceToken `soap:"PresetTourToken,xs:string"`
+	PresetTourToken *schema.ReferenceToken `soap:"PresetTourToken,xs:string,ns=tptz"`
 }
 
 // Response value.
 type GetPresetTourOptionsResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	Options schema.PTZPresetTourOptions `soap:"Options"`
+	Options schema.PTZPresetTourOptions `soap:"Options,ns=tptz"`
 }
 
 // Response value.
 type GetPresetTourResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	PresetTour schema.PresetTour `soap:"PresetTour"`
+	PresetTour schema.PresetTour `soap:"PresetTour,ns=tptz"`
 }
 
 type GetPresetToursRequest struct {
 	// Local element form: qualified.
-	ProfileToken schema.ReferenceToken `soap:"ProfileToken,xs:string"`
+	ProfileToken schema.ReferenceToken `soap:"ProfileToken,xs:string,ns=tptz"`
 }
 
 // Response value.
 type GetPresetToursResponse struct {
 	soap.Issues
 	// Local element form: qualified. Optional.
-	PresetTour []schema.PresetTour `soap:"PresetTour"`
+	PresetTour []schema.PresetTour `soap:"PresetTour,ns=tptz"`
 }
 
 type GetPresetsRequest struct {
 	// Local element form: qualified.
-	ProfileToken schema.ReferenceToken `soap:"ProfileToken,xs:string"`
+	ProfileToken schema.ReferenceToken `soap:"ProfileToken,xs:string,ns=tptz"`
 }
 
 // Response value.
 type GetPresetsResponse struct {
 	soap.Issues
 	// Local element form: qualified. Optional.
-	Preset []schema.PTZPreset `soap:"Preset"`
+	Preset []schema.PTZPreset `soap:"Preset,ns=tptz"`
 }
 
 type GetServiceCapabilitiesRequest struct {
@@ -209,26 +212,26 @@ type GetServiceCapabilitiesRequest struct {
 type GetServiceCapabilitiesResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	Capabilities Capabilities `soap:"Capabilities"`
+	Capabilities Capabilities `soap:"Capabilities,ns=tptz"`
 }
 
 type GetStatusRequest struct {
 	// Local element form: qualified.
-	ProfileToken schema.ReferenceToken `soap:"ProfileToken,xs:string"`
+	ProfileToken schema.ReferenceToken `soap:"ProfileToken,xs:string,ns=tptz"`
 }
 
 // Response value.
 type GetStatusResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	PTZStatus schema.PTZStatus `soap:"PTZStatus"`
+	PTZStatus schema.PTZStatus `soap:"PTZStatus,ns=tptz"`
 }
 
 type GotoHomePositionRequest struct {
 	// Local element form: qualified.
-	ProfileToken schema.ReferenceToken `soap:"ProfileToken,xs:string"`
+	ProfileToken schema.ReferenceToken `soap:"ProfileToken,xs:string,ns=tptz"`
 	// Local element form: qualified. Optional.
-	Speed schema.PTZSpeed `soap:"Speed"`
+	Speed *schema.PTZSpeed `soap:"Speed,ns=tptz"`
 }
 
 // Response value.
@@ -238,11 +241,11 @@ type GotoHomePositionResponse struct {
 
 type GotoPresetRequest struct {
 	// Local element form: qualified.
-	ProfileToken schema.ReferenceToken `soap:"ProfileToken,xs:string"`
+	ProfileToken schema.ReferenceToken `soap:"ProfileToken,xs:string,ns=tptz"`
 	// Local element form: qualified.
-	PresetToken schema.ReferenceToken `soap:"PresetToken,xs:string"`
+	PresetToken schema.ReferenceToken `soap:"PresetToken,xs:string,ns=tptz"`
 	// Local element form: qualified. Optional.
-	Speed schema.PTZSpeed `soap:"Speed"`
+	Speed *schema.PTZSpeed `soap:"Speed,ns=tptz"`
 }
 
 // Response value.
@@ -252,9 +255,9 @@ type GotoPresetResponse struct {
 
 type ModifyPresetTourRequest struct {
 	// Local element form: qualified.
-	ProfileToken schema.ReferenceToken `soap:"ProfileToken,xs:string"`
+	ProfileToken schema.ReferenceToken `soap:"ProfileToken,xs:string,ns=tptz"`
 	// Local element form: qualified.
-	PresetTour schema.PresetTour `soap:"PresetTour"`
+	PresetTour schema.PresetTour `soap:"PresetTour,ns=tptz"`
 }
 
 // Response value.
@@ -265,17 +268,19 @@ type ModifyPresetTourResponse struct {
 // The schema allows extra elements.
 type MoveAndStartTrackingRequest struct {
 	// Local element form: qualified.
-	ProfileToken schema.ReferenceToken `soap:"ProfileToken,xs:string"`
+	ProfileToken schema.ReferenceToken `soap:"ProfileToken,xs:string,ns=tptz"`
 	// Local element form: qualified. Optional.
-	PresetToken schema.ReferenceToken `soap:"PresetToken,xs:string"`
+	PresetToken *schema.ReferenceToken `soap:"PresetToken,xs:string,ns=tptz"`
 	// Local element form: qualified. Optional.
-	GeoLocation schema.GeoLocation `soap:"GeoLocation"`
+	GeoLocation *schema.GeoLocation `soap:"GeoLocation,ns=tptz"`
 	// Local element form: qualified. Optional.
-	TargetPosition schema.PTZVector `soap:"TargetPosition"`
+	TargetPosition *schema.PTZVector `soap:"TargetPosition,ns=tptz"`
 	// Local element form: qualified. Optional.
-	Speed schema.PTZSpeed `soap:"Speed"`
+	Speed *schema.PTZSpeed `soap:"Speed,ns=tptz"`
 	// Local element form: qualified. Optional.
-	ObjectID int64 `soap:"ObjectID,xs:integer"`
+	ObjectID *int64 `soap:"ObjectID,xs:integer,ns=tptz"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // Response value.
@@ -285,11 +290,11 @@ type MoveAndStartTrackingResponse struct {
 
 type OperatePresetTourRequest struct {
 	// Local element form: qualified.
-	ProfileToken schema.ReferenceToken `soap:"ProfileToken,xs:string"`
+	ProfileToken schema.ReferenceToken `soap:"ProfileToken,xs:string,ns=tptz"`
 	// Local element form: qualified.
-	PresetTourToken schema.ReferenceToken `soap:"PresetTourToken,xs:string"`
+	PresetTourToken schema.ReferenceToken `soap:"PresetTourToken,xs:string,ns=tptz"`
 	// Local element form: qualified.
-	Operation schema.PTZPresetTourOperation `soap:"Operation,xs:string"`
+	Operation schema.PTZPresetTourOperation `soap:"Operation,xs:string,ns=tptz"`
 }
 
 // Response value.
@@ -299,11 +304,11 @@ type OperatePresetTourResponse struct {
 
 type RelativeMoveRequest struct {
 	// Local element form: qualified.
-	ProfileToken schema.ReferenceToken `soap:"ProfileToken,xs:string"`
+	ProfileToken schema.ReferenceToken `soap:"ProfileToken,xs:string,ns=tptz"`
 	// Local element form: qualified.
-	Translation schema.PTZVector `soap:"Translation"`
+	Translation schema.PTZVector `soap:"Translation,ns=tptz"`
 	// Local element form: qualified. Optional.
-	Speed schema.PTZSpeed `soap:"Speed"`
+	Speed *schema.PTZSpeed `soap:"Speed,ns=tptz"`
 }
 
 // Response value.
@@ -313,9 +318,9 @@ type RelativeMoveResponse struct {
 
 type RemovePresetRequest struct {
 	// Local element form: qualified.
-	ProfileToken schema.ReferenceToken `soap:"ProfileToken,xs:string"`
+	ProfileToken schema.ReferenceToken `soap:"ProfileToken,xs:string,ns=tptz"`
 	// Local element form: qualified.
-	PresetToken schema.ReferenceToken `soap:"PresetToken,xs:string"`
+	PresetToken schema.ReferenceToken `soap:"PresetToken,xs:string,ns=tptz"`
 }
 
 // Response value.
@@ -325,9 +330,9 @@ type RemovePresetResponse struct {
 
 type RemovePresetTourRequest struct {
 	// Local element form: qualified.
-	ProfileToken schema.ReferenceToken `soap:"ProfileToken,xs:string"`
+	ProfileToken schema.ReferenceToken `soap:"ProfileToken,xs:string,ns=tptz"`
 	// Local element form: qualified.
-	PresetTourToken schema.ReferenceToken `soap:"PresetTourToken,xs:string"`
+	PresetTourToken schema.ReferenceToken `soap:"PresetTourToken,xs:string,ns=tptz"`
 }
 
 // Response value.
@@ -337,23 +342,23 @@ type RemovePresetTourResponse struct {
 
 type SendAuxiliaryCommandRequest struct {
 	// Local element form: qualified.
-	ProfileToken schema.ReferenceToken `soap:"ProfileToken,xs:string"`
+	ProfileToken schema.ReferenceToken `soap:"ProfileToken,xs:string,ns=tptz"`
 	// Local element form: qualified.
-	AuxiliaryData schema.AuxiliaryData `soap:"AuxiliaryData,xs:string"`
+	AuxiliaryData schema.AuxiliaryData `soap:"AuxiliaryData,xs:string,ns=tptz"`
 }
 
 // Response value.
 type SendAuxiliaryCommandResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	AuxiliaryResponse schema.AuxiliaryData `soap:"AuxiliaryResponse,xs:string"`
+	AuxiliaryResponse schema.AuxiliaryData `soap:"AuxiliaryResponse,xs:string,ns=tptz"`
 }
 
 type SetConfigurationRequest struct {
 	// Local element form: qualified.
-	PTZConfiguration schema.PTZConfiguration `soap:"PTZConfiguration"`
+	PTZConfiguration schema.PTZConfiguration `soap:"PTZConfiguration,ns=tptz"`
 	// Local element form: qualified.
-	ForcePersistence bool `soap:"ForcePersistence,xs:boolean"`
+	ForcePersistence bool `soap:"ForcePersistence,xs:boolean,ns=tptz"`
 }
 
 // Response value.
@@ -363,7 +368,7 @@ type SetConfigurationResponse struct {
 
 type SetHomePositionRequest struct {
 	// Local element form: qualified.
-	ProfileToken schema.ReferenceToken `soap:"ProfileToken,xs:string"`
+	ProfileToken schema.ReferenceToken `soap:"ProfileToken,xs:string,ns=tptz"`
 }
 
 // Response value.
@@ -373,27 +378,27 @@ type SetHomePositionResponse struct {
 
 type SetPresetRequest struct {
 	// Local element form: qualified.
-	ProfileToken schema.ReferenceToken `soap:"ProfileToken,xs:string"`
+	ProfileToken schema.ReferenceToken `soap:"ProfileToken,xs:string,ns=tptz"`
 	// Local element form: qualified. Optional.
-	PresetName string `soap:"PresetName,xs:string"`
+	PresetName *string `soap:"PresetName,xs:string,ns=tptz"`
 	// Local element form: qualified. Optional.
-	PresetToken schema.ReferenceToken `soap:"PresetToken,xs:string"`
+	PresetToken *schema.ReferenceToken `soap:"PresetToken,xs:string,ns=tptz"`
 }
 
 // Response value.
 type SetPresetResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	PresetToken schema.ReferenceToken `soap:"PresetToken,xs:string"`
+	PresetToken schema.ReferenceToken `soap:"PresetToken,xs:string,ns=tptz"`
 }
 
 type StopRequest struct {
 	// Local element form: qualified.
-	ProfileToken schema.ReferenceToken `soap:"ProfileToken,xs:string"`
+	ProfileToken schema.ReferenceToken `soap:"ProfileToken,xs:string,ns=tptz"`
 	// Local element form: qualified. Optional.
-	PanTilt bool `soap:"PanTilt,xs:boolean"`
+	PanTilt *bool `soap:"PanTilt,xs:boolean,ns=tptz"`
 	// Local element form: qualified. Optional.
-	Zoom bool `soap:"Zoom,xs:boolean"`
+	Zoom *bool `soap:"Zoom,xs:boolean,ns=tptz"`
 }
 
 // Response value.
@@ -401,377 +406,609 @@ type StopResponse struct {
 	soap.Issues
 }
 
-// ActionGetServiceCapabilities is the SOAP action for GetServiceCapabilities.
+// ActionGetServiceCapabilities is the SOAP action for GetServiceCapabilities, as the WSDL binding writes it.
 const ActionGetServiceCapabilities = "http://www.onvif.org/ver20/ptz/wsdl/GetServiceCapabilities"
+
+// OpGetServiceCapabilities describes GetServiceCapabilities. The body element is the WSDL input element.
+var OpGetServiceCapabilities = soap.Operation{
+	Service: "http://www.onvif.org/ver20/ptz/wsdl",
+	Name:    "GetServiceCapabilities",
+	Action:  ActionGetServiceCapabilities,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver20/ptz/wsdl", Local: "GetServiceCapabilities"},
+}
 
 // GetServiceCapabilities is a service portType operation.
 func GetServiceCapabilities(ctx context.Context, caller soap.Caller, req GetServiceCapabilitiesRequest) (*GetServiceCapabilitiesResponse, error) {
 	resp := new(GetServiceCapabilitiesResponse)
-	err := caller.Call(ctx, "", ActionGetServiceCapabilities, req, resp)
+	err := caller.Call(ctx, OpGetServiceCapabilities, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetNodes is the SOAP action for GetNodes.
+// ActionGetNodes is the SOAP action for GetNodes, as the WSDL binding writes it.
 const ActionGetNodes = "http://www.onvif.org/ver20/ptz/wsdl/GetNodes"
+
+// OpGetNodes describes GetNodes. The body element is the WSDL input element.
+var OpGetNodes = soap.Operation{
+	Service: "http://www.onvif.org/ver20/ptz/wsdl",
+	Name:    "GetNodes",
+	Action:  ActionGetNodes,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver20/ptz/wsdl", Local: "GetNodes"},
+}
 
 // GetNodes is a service portType operation.
 func GetNodes(ctx context.Context, caller soap.Caller, req GetNodesRequest) (*GetNodesResponse, error) {
 	resp := new(GetNodesResponse)
-	err := caller.Call(ctx, "", ActionGetNodes, req, resp)
+	err := caller.Call(ctx, OpGetNodes, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetNode is the SOAP action for GetNode.
+// ActionGetNode is the SOAP action for GetNode, as the WSDL binding writes it.
 const ActionGetNode = "http://www.onvif.org/ver20/ptz/wsdl/GetNode"
+
+// OpGetNode describes GetNode. The body element is the WSDL input element.
+var OpGetNode = soap.Operation{
+	Service: "http://www.onvif.org/ver20/ptz/wsdl",
+	Name:    "GetNode",
+	Action:  ActionGetNode,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver20/ptz/wsdl", Local: "GetNode"},
+}
 
 // GetNode is a service portType operation.
 func GetNode(ctx context.Context, caller soap.Caller, req GetNodeRequest) (*GetNodeResponse, error) {
 	resp := new(GetNodeResponse)
-	err := caller.Call(ctx, "", ActionGetNode, req, resp)
+	err := caller.Call(ctx, OpGetNode, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetConfiguration is the SOAP action for GetConfiguration.
+// ActionGetConfiguration is the SOAP action for GetConfiguration, as the WSDL binding writes it.
 const ActionGetConfiguration = "http://www.onvif.org/ver20/ptz/wsdl/GetConfiguration"
+
+// OpGetConfiguration describes GetConfiguration. The body element is the WSDL input element.
+var OpGetConfiguration = soap.Operation{
+	Service: "http://www.onvif.org/ver20/ptz/wsdl",
+	Name:    "GetConfiguration",
+	Action:  ActionGetConfiguration,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver20/ptz/wsdl", Local: "GetConfiguration"},
+}
 
 // GetConfiguration is a service portType operation.
 func GetConfiguration(ctx context.Context, caller soap.Caller, req GetConfigurationRequest) (*GetConfigurationResponse, error) {
 	resp := new(GetConfigurationResponse)
-	err := caller.Call(ctx, "", ActionGetConfiguration, req, resp)
+	err := caller.Call(ctx, OpGetConfiguration, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetConfigurations is the SOAP action for GetConfigurations.
+// ActionGetConfigurations is the SOAP action for GetConfigurations, as the WSDL binding writes it.
 const ActionGetConfigurations = "http://www.onvif.org/ver20/ptz/wsdl/GetConfigurations"
+
+// OpGetConfigurations describes GetConfigurations. The body element is the WSDL input element.
+var OpGetConfigurations = soap.Operation{
+	Service: "http://www.onvif.org/ver20/ptz/wsdl",
+	Name:    "GetConfigurations",
+	Action:  ActionGetConfigurations,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver20/ptz/wsdl", Local: "GetConfigurations"},
+}
 
 // GetConfigurations is a service portType operation.
 func GetConfigurations(ctx context.Context, caller soap.Caller, req GetConfigurationsRequest) (*GetConfigurationsResponse, error) {
 	resp := new(GetConfigurationsResponse)
-	err := caller.Call(ctx, "", ActionGetConfigurations, req, resp)
+	err := caller.Call(ctx, OpGetConfigurations, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionSetConfiguration is the SOAP action for SetConfiguration.
+// ActionSetConfiguration is the SOAP action for SetConfiguration, as the WSDL binding writes it.
 const ActionSetConfiguration = "http://www.onvif.org/ver20/ptz/wsdl/SetConfiguration"
+
+// OpSetConfiguration describes SetConfiguration. The body element is the WSDL input element.
+var OpSetConfiguration = soap.Operation{
+	Service: "http://www.onvif.org/ver20/ptz/wsdl",
+	Name:    "SetConfiguration",
+	Action:  ActionSetConfiguration,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver20/ptz/wsdl", Local: "SetConfiguration"},
+}
 
 // SetConfiguration is a service portType operation.
 func SetConfiguration(ctx context.Context, caller soap.Caller, req SetConfigurationRequest) (*SetConfigurationResponse, error) {
 	resp := new(SetConfigurationResponse)
-	err := caller.Call(ctx, "", ActionSetConfiguration, req, resp)
+	err := caller.Call(ctx, OpSetConfiguration, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetConfigurationOptions is the SOAP action for GetConfigurationOptions.
+// ActionGetConfigurationOptions is the SOAP action for GetConfigurationOptions, as the WSDL binding writes it.
 const ActionGetConfigurationOptions = "http://www.onvif.org/ver20/ptz/wsdl/GetConfigurationOptions"
+
+// OpGetConfigurationOptions describes GetConfigurationOptions. The body element is the WSDL input element.
+var OpGetConfigurationOptions = soap.Operation{
+	Service: "http://www.onvif.org/ver20/ptz/wsdl",
+	Name:    "GetConfigurationOptions",
+	Action:  ActionGetConfigurationOptions,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver20/ptz/wsdl", Local: "GetConfigurationOptions"},
+}
 
 // GetConfigurationOptions is a service portType operation.
 func GetConfigurationOptions(ctx context.Context, caller soap.Caller, req GetConfigurationOptionsRequest) (*GetConfigurationOptionsResponse, error) {
 	resp := new(GetConfigurationOptionsResponse)
-	err := caller.Call(ctx, "", ActionGetConfigurationOptions, req, resp)
+	err := caller.Call(ctx, OpGetConfigurationOptions, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionSendAuxiliaryCommand is the SOAP action for SendAuxiliaryCommand.
+// ActionSendAuxiliaryCommand is the SOAP action for SendAuxiliaryCommand, as the WSDL binding writes it.
 const ActionSendAuxiliaryCommand = "http://www.onvif.org/ver20/ptz/wsdl/SendAuxiliaryCommand"
+
+// OpSendAuxiliaryCommand describes SendAuxiliaryCommand. The body element is the WSDL input element.
+var OpSendAuxiliaryCommand = soap.Operation{
+	Service: "http://www.onvif.org/ver20/ptz/wsdl",
+	Name:    "SendAuxiliaryCommand",
+	Action:  ActionSendAuxiliaryCommand,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver20/ptz/wsdl", Local: "SendAuxiliaryCommand"},
+}
 
 // SendAuxiliaryCommand is a service portType operation.
 func SendAuxiliaryCommand(ctx context.Context, caller soap.Caller, req SendAuxiliaryCommandRequest) (*SendAuxiliaryCommandResponse, error) {
 	resp := new(SendAuxiliaryCommandResponse)
-	err := caller.Call(ctx, "", ActionSendAuxiliaryCommand, req, resp)
+	err := caller.Call(ctx, OpSendAuxiliaryCommand, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetPresets is the SOAP action for GetPresets.
+// ActionGetPresets is the SOAP action for GetPresets, as the WSDL binding writes it.
 const ActionGetPresets = "http://www.onvif.org/ver20/ptz/wsdl/GetPresets"
+
+// OpGetPresets describes GetPresets. The body element is the WSDL input element.
+var OpGetPresets = soap.Operation{
+	Service: "http://www.onvif.org/ver20/ptz/wsdl",
+	Name:    "GetPresets",
+	Action:  ActionGetPresets,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver20/ptz/wsdl", Local: "GetPresets"},
+}
 
 // GetPresets is a service portType operation.
 func GetPresets(ctx context.Context, caller soap.Caller, req GetPresetsRequest) (*GetPresetsResponse, error) {
 	resp := new(GetPresetsResponse)
-	err := caller.Call(ctx, "", ActionGetPresets, req, resp)
+	err := caller.Call(ctx, OpGetPresets, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionSetPreset is the SOAP action for SetPreset.
+// ActionSetPreset is the SOAP action for SetPreset, as the WSDL binding writes it.
 const ActionSetPreset = "http://www.onvif.org/ver20/ptz/wsdl/SetPreset"
+
+// OpSetPreset describes SetPreset. The body element is the WSDL input element.
+var OpSetPreset = soap.Operation{
+	Service: "http://www.onvif.org/ver20/ptz/wsdl",
+	Name:    "SetPreset",
+	Action:  ActionSetPreset,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver20/ptz/wsdl", Local: "SetPreset"},
+}
 
 // SetPreset is a service portType operation.
 func SetPreset(ctx context.Context, caller soap.Caller, req SetPresetRequest) (*SetPresetResponse, error) {
 	resp := new(SetPresetResponse)
-	err := caller.Call(ctx, "", ActionSetPreset, req, resp)
+	err := caller.Call(ctx, OpSetPreset, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionRemovePreset is the SOAP action for RemovePreset.
+// ActionRemovePreset is the SOAP action for RemovePreset, as the WSDL binding writes it.
 const ActionRemovePreset = "http://www.onvif.org/ver20/ptz/wsdl/RemovePreset"
+
+// OpRemovePreset describes RemovePreset. The body element is the WSDL input element.
+var OpRemovePreset = soap.Operation{
+	Service: "http://www.onvif.org/ver20/ptz/wsdl",
+	Name:    "RemovePreset",
+	Action:  ActionRemovePreset,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver20/ptz/wsdl", Local: "RemovePreset"},
+}
 
 // RemovePreset is a service portType operation.
 func RemovePreset(ctx context.Context, caller soap.Caller, req RemovePresetRequest) (*RemovePresetResponse, error) {
 	resp := new(RemovePresetResponse)
-	err := caller.Call(ctx, "", ActionRemovePreset, req, resp)
+	err := caller.Call(ctx, OpRemovePreset, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGotoPreset is the SOAP action for GotoPreset.
+// ActionGotoPreset is the SOAP action for GotoPreset, as the WSDL binding writes it.
 const ActionGotoPreset = "http://www.onvif.org/ver20/ptz/wsdl/GotoPreset"
+
+// OpGotoPreset describes GotoPreset. The body element is the WSDL input element.
+var OpGotoPreset = soap.Operation{
+	Service: "http://www.onvif.org/ver20/ptz/wsdl",
+	Name:    "GotoPreset",
+	Action:  ActionGotoPreset,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver20/ptz/wsdl", Local: "GotoPreset"},
+}
 
 // GotoPreset is a service portType operation.
 func GotoPreset(ctx context.Context, caller soap.Caller, req GotoPresetRequest) (*GotoPresetResponse, error) {
 	resp := new(GotoPresetResponse)
-	err := caller.Call(ctx, "", ActionGotoPreset, req, resp)
+	err := caller.Call(ctx, OpGotoPreset, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGotoHomePosition is the SOAP action for GotoHomePosition.
+// ActionGotoHomePosition is the SOAP action for GotoHomePosition, as the WSDL binding writes it.
 const ActionGotoHomePosition = "http://www.onvif.org/ver20/ptz/wsdl/GotoHomePosition"
+
+// OpGotoHomePosition describes GotoHomePosition. The body element is the WSDL input element.
+var OpGotoHomePosition = soap.Operation{
+	Service: "http://www.onvif.org/ver20/ptz/wsdl",
+	Name:    "GotoHomePosition",
+	Action:  ActionGotoHomePosition,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver20/ptz/wsdl", Local: "GotoHomePosition"},
+}
 
 // GotoHomePosition is a service portType operation.
 func GotoHomePosition(ctx context.Context, caller soap.Caller, req GotoHomePositionRequest) (*GotoHomePositionResponse, error) {
 	resp := new(GotoHomePositionResponse)
-	err := caller.Call(ctx, "", ActionGotoHomePosition, req, resp)
+	err := caller.Call(ctx, OpGotoHomePosition, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionSetHomePosition is the SOAP action for SetHomePosition.
+// ActionSetHomePosition is the SOAP action for SetHomePosition, as the WSDL binding writes it.
 const ActionSetHomePosition = "http://www.onvif.org/ver20/ptz/wsdl/SetHomePosition"
+
+// OpSetHomePosition describes SetHomePosition. The body element is the WSDL input element.
+var OpSetHomePosition = soap.Operation{
+	Service: "http://www.onvif.org/ver20/ptz/wsdl",
+	Name:    "SetHomePosition",
+	Action:  ActionSetHomePosition,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver20/ptz/wsdl", Local: "SetHomePosition"},
+}
 
 // SetHomePosition is a service portType operation.
 func SetHomePosition(ctx context.Context, caller soap.Caller, req SetHomePositionRequest) (*SetHomePositionResponse, error) {
 	resp := new(SetHomePositionResponse)
-	err := caller.Call(ctx, "", ActionSetHomePosition, req, resp)
+	err := caller.Call(ctx, OpSetHomePosition, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionContinuousMove is the SOAP action for ContinuousMove.
+// ActionContinuousMove is the SOAP action for ContinuousMove, as the WSDL binding writes it.
 const ActionContinuousMove = "http://www.onvif.org/ver20/ptz/wsdl/ContinuousMove"
+
+// OpContinuousMove describes ContinuousMove. The body element is the WSDL input element.
+var OpContinuousMove = soap.Operation{
+	Service: "http://www.onvif.org/ver20/ptz/wsdl",
+	Name:    "ContinuousMove",
+	Action:  ActionContinuousMove,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver20/ptz/wsdl", Local: "ContinuousMove"},
+}
 
 // ContinuousMove is a service portType operation.
 func ContinuousMove(ctx context.Context, caller soap.Caller, req ContinuousMoveRequest) (*ContinuousMoveResponse, error) {
 	resp := new(ContinuousMoveResponse)
-	err := caller.Call(ctx, "", ActionContinuousMove, req, resp)
+	err := caller.Call(ctx, OpContinuousMove, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionRelativeMove is the SOAP action for RelativeMove.
+// ActionRelativeMove is the SOAP action for RelativeMove, as the WSDL binding writes it.
 const ActionRelativeMove = "http://www.onvif.org/ver20/ptz/wsdl/RelativeMove"
+
+// OpRelativeMove describes RelativeMove. The body element is the WSDL input element.
+var OpRelativeMove = soap.Operation{
+	Service: "http://www.onvif.org/ver20/ptz/wsdl",
+	Name:    "RelativeMove",
+	Action:  ActionRelativeMove,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver20/ptz/wsdl", Local: "RelativeMove"},
+}
 
 // RelativeMove is a service portType operation.
 func RelativeMove(ctx context.Context, caller soap.Caller, req RelativeMoveRequest) (*RelativeMoveResponse, error) {
 	resp := new(RelativeMoveResponse)
-	err := caller.Call(ctx, "", ActionRelativeMove, req, resp)
+	err := caller.Call(ctx, OpRelativeMove, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetStatus is the SOAP action for GetStatus.
+// ActionGetStatus is the SOAP action for GetStatus, as the WSDL binding writes it.
 const ActionGetStatus = "http://www.onvif.org/ver20/ptz/wsdl/GetStatus"
+
+// OpGetStatus describes GetStatus. The body element is the WSDL input element.
+var OpGetStatus = soap.Operation{
+	Service: "http://www.onvif.org/ver20/ptz/wsdl",
+	Name:    "GetStatus",
+	Action:  ActionGetStatus,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver20/ptz/wsdl", Local: "GetStatus"},
+}
 
 // GetStatus is a service portType operation.
 func GetStatus(ctx context.Context, caller soap.Caller, req GetStatusRequest) (*GetStatusResponse, error) {
 	resp := new(GetStatusResponse)
-	err := caller.Call(ctx, "", ActionGetStatus, req, resp)
+	err := caller.Call(ctx, OpGetStatus, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionAbsoluteMove is the SOAP action for AbsoluteMove.
+// ActionAbsoluteMove is the SOAP action for AbsoluteMove, as the WSDL binding writes it.
 const ActionAbsoluteMove = "http://www.onvif.org/ver20/ptz/wsdl/AbsoluteMove"
+
+// OpAbsoluteMove describes AbsoluteMove. The body element is the WSDL input element.
+var OpAbsoluteMove = soap.Operation{
+	Service: "http://www.onvif.org/ver20/ptz/wsdl",
+	Name:    "AbsoluteMove",
+	Action:  ActionAbsoluteMove,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver20/ptz/wsdl", Local: "AbsoluteMove"},
+}
 
 // AbsoluteMove is a service portType operation.
 func AbsoluteMove(ctx context.Context, caller soap.Caller, req AbsoluteMoveRequest) (*AbsoluteMoveResponse, error) {
 	resp := new(AbsoluteMoveResponse)
-	err := caller.Call(ctx, "", ActionAbsoluteMove, req, resp)
+	err := caller.Call(ctx, OpAbsoluteMove, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGeoMove is the SOAP action for GeoMove.
+// ActionGeoMove is the SOAP action for GeoMove, as the WSDL binding writes it.
 const ActionGeoMove = "http://www.onvif.org/ver20/ptz/wsdl/GeoMove"
+
+// OpGeoMove describes GeoMove. The body element is the WSDL input element.
+var OpGeoMove = soap.Operation{
+	Service: "http://www.onvif.org/ver20/ptz/wsdl",
+	Name:    "GeoMove",
+	Action:  ActionGeoMove,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver20/ptz/wsdl", Local: "GeoMove"},
+}
 
 // GeoMove is a service portType operation.
 func GeoMove(ctx context.Context, caller soap.Caller, req GeoMoveRequest) (*GeoMoveResponse, error) {
 	resp := new(GeoMoveResponse)
-	err := caller.Call(ctx, "", ActionGeoMove, req, resp)
+	err := caller.Call(ctx, OpGeoMove, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionStop is the SOAP action for Stop.
+// ActionStop is the SOAP action for Stop, as the WSDL binding writes it.
 const ActionStop = "http://www.onvif.org/ver20/ptz/wsdl/Stop"
+
+// OpStop describes Stop. The body element is the WSDL input element.
+var OpStop = soap.Operation{
+	Service: "http://www.onvif.org/ver20/ptz/wsdl",
+	Name:    "Stop",
+	Action:  ActionStop,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver20/ptz/wsdl", Local: "Stop"},
+}
 
 // Stop is a service portType operation.
 func Stop(ctx context.Context, caller soap.Caller, req StopRequest) (*StopResponse, error) {
 	resp := new(StopResponse)
-	err := caller.Call(ctx, "", ActionStop, req, resp)
+	err := caller.Call(ctx, OpStop, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetPresetTours is the SOAP action for GetPresetTours.
+// ActionGetPresetTours is the SOAP action for GetPresetTours, as the WSDL binding writes it.
 const ActionGetPresetTours = "http://www.onvif.org/ver20/ptz/wsdl/GetPresetTours"
+
+// OpGetPresetTours describes GetPresetTours. The body element is the WSDL input element.
+var OpGetPresetTours = soap.Operation{
+	Service: "http://www.onvif.org/ver20/ptz/wsdl",
+	Name:    "GetPresetTours",
+	Action:  ActionGetPresetTours,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver20/ptz/wsdl", Local: "GetPresetTours"},
+}
 
 // GetPresetTours is a service portType operation.
 func GetPresetTours(ctx context.Context, caller soap.Caller, req GetPresetToursRequest) (*GetPresetToursResponse, error) {
 	resp := new(GetPresetToursResponse)
-	err := caller.Call(ctx, "", ActionGetPresetTours, req, resp)
+	err := caller.Call(ctx, OpGetPresetTours, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetPresetTour is the SOAP action for GetPresetTour.
+// ActionGetPresetTour is the SOAP action for GetPresetTour, as the WSDL binding writes it.
 const ActionGetPresetTour = "http://www.onvif.org/ver20/ptz/wsdl/GetPresetTour"
+
+// OpGetPresetTour describes GetPresetTour. The body element is the WSDL input element.
+var OpGetPresetTour = soap.Operation{
+	Service: "http://www.onvif.org/ver20/ptz/wsdl",
+	Name:    "GetPresetTour",
+	Action:  ActionGetPresetTour,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver20/ptz/wsdl", Local: "GetPresetTour"},
+}
 
 // GetPresetTour is a service portType operation.
 func GetPresetTour(ctx context.Context, caller soap.Caller, req GetPresetTourRequest) (*GetPresetTourResponse, error) {
 	resp := new(GetPresetTourResponse)
-	err := caller.Call(ctx, "", ActionGetPresetTour, req, resp)
+	err := caller.Call(ctx, OpGetPresetTour, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetPresetTourOptions is the SOAP action for GetPresetTourOptions.
+// ActionGetPresetTourOptions is the SOAP action for GetPresetTourOptions, as the WSDL binding writes it.
 const ActionGetPresetTourOptions = "http://www.onvif.org/ver20/ptz/wsdl/GetPresetTourOptions"
+
+// OpGetPresetTourOptions describes GetPresetTourOptions. The body element is the WSDL input element.
+var OpGetPresetTourOptions = soap.Operation{
+	Service: "http://www.onvif.org/ver20/ptz/wsdl",
+	Name:    "GetPresetTourOptions",
+	Action:  ActionGetPresetTourOptions,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver20/ptz/wsdl", Local: "GetPresetTourOptions"},
+}
 
 // GetPresetTourOptions is a service portType operation.
 func GetPresetTourOptions(ctx context.Context, caller soap.Caller, req GetPresetTourOptionsRequest) (*GetPresetTourOptionsResponse, error) {
 	resp := new(GetPresetTourOptionsResponse)
-	err := caller.Call(ctx, "", ActionGetPresetTourOptions, req, resp)
+	err := caller.Call(ctx, OpGetPresetTourOptions, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionCreatePresetTour is the SOAP action for CreatePresetTour.
+// ActionCreatePresetTour is the SOAP action for CreatePresetTour, as the WSDL binding writes it.
 const ActionCreatePresetTour = "http://www.onvif.org/ver20/ptz/wsdl/CreatePresetTour"
+
+// OpCreatePresetTour describes CreatePresetTour. The body element is the WSDL input element.
+var OpCreatePresetTour = soap.Operation{
+	Service: "http://www.onvif.org/ver20/ptz/wsdl",
+	Name:    "CreatePresetTour",
+	Action:  ActionCreatePresetTour,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver20/ptz/wsdl", Local: "CreatePresetTour"},
+}
 
 // CreatePresetTour is a service portType operation.
 func CreatePresetTour(ctx context.Context, caller soap.Caller, req CreatePresetTourRequest) (*CreatePresetTourResponse, error) {
 	resp := new(CreatePresetTourResponse)
-	err := caller.Call(ctx, "", ActionCreatePresetTour, req, resp)
+	err := caller.Call(ctx, OpCreatePresetTour, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionModifyPresetTour is the SOAP action for ModifyPresetTour.
+// ActionModifyPresetTour is the SOAP action for ModifyPresetTour, as the WSDL binding writes it.
 const ActionModifyPresetTour = "http://www.onvif.org/ver20/ptz/wsdl/ModifyPresetTour"
+
+// OpModifyPresetTour describes ModifyPresetTour. The body element is the WSDL input element.
+var OpModifyPresetTour = soap.Operation{
+	Service: "http://www.onvif.org/ver20/ptz/wsdl",
+	Name:    "ModifyPresetTour",
+	Action:  ActionModifyPresetTour,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver20/ptz/wsdl", Local: "ModifyPresetTour"},
+}
 
 // ModifyPresetTour is a service portType operation.
 func ModifyPresetTour(ctx context.Context, caller soap.Caller, req ModifyPresetTourRequest) (*ModifyPresetTourResponse, error) {
 	resp := new(ModifyPresetTourResponse)
-	err := caller.Call(ctx, "", ActionModifyPresetTour, req, resp)
+	err := caller.Call(ctx, OpModifyPresetTour, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionOperatePresetTour is the SOAP action for OperatePresetTour.
+// ActionOperatePresetTour is the SOAP action for OperatePresetTour, as the WSDL binding writes it.
 const ActionOperatePresetTour = "http://www.onvif.org/ver20/ptz/wsdl/OperatePresetTour"
+
+// OpOperatePresetTour describes OperatePresetTour. The body element is the WSDL input element.
+var OpOperatePresetTour = soap.Operation{
+	Service: "http://www.onvif.org/ver20/ptz/wsdl",
+	Name:    "OperatePresetTour",
+	Action:  ActionOperatePresetTour,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver20/ptz/wsdl", Local: "OperatePresetTour"},
+}
 
 // OperatePresetTour is a service portType operation.
 func OperatePresetTour(ctx context.Context, caller soap.Caller, req OperatePresetTourRequest) (*OperatePresetTourResponse, error) {
 	resp := new(OperatePresetTourResponse)
-	err := caller.Call(ctx, "", ActionOperatePresetTour, req, resp)
+	err := caller.Call(ctx, OpOperatePresetTour, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionRemovePresetTour is the SOAP action for RemovePresetTour.
+// ActionRemovePresetTour is the SOAP action for RemovePresetTour, as the WSDL binding writes it.
 const ActionRemovePresetTour = "http://www.onvif.org/ver20/ptz/wsdl/RemovePresetTour"
+
+// OpRemovePresetTour describes RemovePresetTour. The body element is the WSDL input element.
+var OpRemovePresetTour = soap.Operation{
+	Service: "http://www.onvif.org/ver20/ptz/wsdl",
+	Name:    "RemovePresetTour",
+	Action:  ActionRemovePresetTour,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver20/ptz/wsdl", Local: "RemovePresetTour"},
+}
 
 // RemovePresetTour is a service portType operation.
 func RemovePresetTour(ctx context.Context, caller soap.Caller, req RemovePresetTourRequest) (*RemovePresetTourResponse, error) {
 	resp := new(RemovePresetTourResponse)
-	err := caller.Call(ctx, "", ActionRemovePresetTour, req, resp)
+	err := caller.Call(ctx, OpRemovePresetTour, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetCompatibleConfigurations is the SOAP action for GetCompatibleConfigurations.
+// ActionGetCompatibleConfigurations is the SOAP action for GetCompatibleConfigurations, as the WSDL binding writes it.
 const ActionGetCompatibleConfigurations = "http://www.onvif.org/ver20/ptz/wsdl/GetCompatibleConfigurations"
+
+// OpGetCompatibleConfigurations describes GetCompatibleConfigurations. The body element is the WSDL input element.
+var OpGetCompatibleConfigurations = soap.Operation{
+	Service: "http://www.onvif.org/ver20/ptz/wsdl",
+	Name:    "GetCompatibleConfigurations",
+	Action:  ActionGetCompatibleConfigurations,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver20/ptz/wsdl", Local: "GetCompatibleConfigurations"},
+}
 
 // GetCompatibleConfigurations is a service portType operation.
 func GetCompatibleConfigurations(ctx context.Context, caller soap.Caller, req GetCompatibleConfigurationsRequest) (*GetCompatibleConfigurationsResponse, error) {
 	resp := new(GetCompatibleConfigurationsResponse)
-	err := caller.Call(ctx, "", ActionGetCompatibleConfigurations, req, resp)
+	err := caller.Call(ctx, OpGetCompatibleConfigurations, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionMoveAndStartTracking is the SOAP action for MoveAndStartTracking.
+// ActionMoveAndStartTracking is the SOAP action for MoveAndStartTracking, as the WSDL binding writes it.
 const ActionMoveAndStartTracking = "http://www.onvif.org/ver20/ptz/wsdl/MoveAndStartTracking"
+
+// OpMoveAndStartTracking describes MoveAndStartTracking. The body element is the WSDL input element.
+var OpMoveAndStartTracking = soap.Operation{
+	Service: "http://www.onvif.org/ver20/ptz/wsdl",
+	Name:    "MoveAndStartTracking",
+	Action:  ActionMoveAndStartTracking,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver20/ptz/wsdl", Local: "MoveAndStartTracking"},
+}
 
 // MoveAndStartTracking is a service portType operation.
 func MoveAndStartTracking(ctx context.Context, caller soap.Caller, req MoveAndStartTrackingRequest) (*MoveAndStartTrackingResponse, error) {
 	resp := new(MoveAndStartTrackingResponse)
-	err := caller.Call(ctx, "", ActionMoveAndStartTracking, req, resp)
+	err := caller.Call(ctx, OpMoveAndStartTracking, req, resp)
 	if err != nil {
 		return nil, err
 	}

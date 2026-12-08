@@ -163,6 +163,7 @@ func generate(root string) error {
 		return err
 	}
 	g.writeDocs(specs, note.targetNS)
+	g.writeNamespaces(specs)
 	if err := g.writeFiles(); err != nil {
 		return err
 	}
@@ -331,10 +332,29 @@ func (g *generator) emitOps(ops []*op, kind string) error {
 		if err != nil {
 			return fmt.Errorf("%s %s: response: %w", o.pkg, o.name, err)
 		}
+		input, err := g.inputElement(o)
+		if err != nil {
+			return fmt.Errorf("%s %s: %w", o.pkg, o.name, err)
+		}
+		g.prefixFor(input.space)
+		service := g.svcNS[o.pkg]
+		if pkg, ok := g.nsPkg[input.space]; ok && pkg != o.pkg {
+			// The input element belongs to another service, such as the
+			// DeviceIO relay operations whose elements are in the device
+			// namespace. The camera serves them there.
+			service = input.space
+		}
 		f := g.file(o.pkg)
 		var b strings.Builder
-		fmt.Fprintf(&b, "// Action%s is the SOAP action for %s.\n", o.fn, o.fn)
+		fmt.Fprintf(&b, "// Action%s is the SOAP action for %s, as the WSDL binding writes it.\n", o.fn, o.fn)
 		fmt.Fprintf(&b, "const Action%s = %q\n\n", o.fn, o.action)
+		fmt.Fprintf(&b, "// Op%s describes %s. The body element is the WSDL input element.\n", o.fn, o.fn)
+		fmt.Fprintf(&b, "var Op%s = soap.Operation{\n", o.fn)
+		fmt.Fprintf(&b, "\tService: %q,\n", service)
+		fmt.Fprintf(&b, "\tName: %q,\n", o.name)
+		fmt.Fprintf(&b, "\tAction: Action%s,\n", o.fn)
+		fmt.Fprintf(&b, "\tInput: xml.Name{Space: %q, Local: %q},\n", input.space, input.local)
+		b.WriteString("}\n\n")
 		fmt.Fprintf(&b, "// %s is a %s portType operation.\n", o.fn, kind)
 		if o.doc != "" {
 			fmt.Fprintf(&b, "// %s\n", sanitizeComment(o.doc))
@@ -343,15 +363,35 @@ func (g *generator) emitOps(ops []*op, kind string) error {
 		b.WriteString("\tresp := new(")
 		b.WriteString(resp)
 		b.WriteString(")\n")
-		fmt.Fprintf(&b, "\terr := caller.Call(ctx, \"\", Action%s, req, resp)\n", o.fn)
+		fmt.Fprintf(&b, "\terr := caller.Call(ctx, Op%s, req, resp)\n", o.fn)
 		b.WriteString("\tif err != nil {\n\t\treturn nil, err\n\t}\n")
 		b.WriteString("\treturn resp, nil\n}\n\n")
-		imps := []string{soapImport, "context"}
+		imps := []string{soapImport, "context", "encoding/xml"}
 		imps = append(imps, importsIn(req)...)
 		imps = append(imps, importsIn(resp)...)
 		f.add(b.String(), imps...)
 	}
 	return nil
+}
+
+type qname struct{ space, local string }
+
+// inputElement is the SOAP body element of o: the element of the single
+// part of the WSDL input message. An input message with no element part
+// uses the operation name in the port type namespace.
+func (g *generator) inputElement(o *op) (qname, error) {
+	msg := g.cat.messageOf(o.inMsg)
+	if msg != nil && len(msg.parts) == 1 && msg.parts[0].element != "" {
+		ns, local := qkey(msg.parts[0].element)
+		if g.cat.lookupElement(ns, local) == nil {
+			return qname{}, fmt.Errorf("input element %s:%s is not pinned", ns, local)
+		}
+		return qname{ns, local}, nil
+	}
+	if msg != nil && len(msg.parts) > 1 {
+		return qname{}, fmt.Errorf("input message has %d parts", len(msg.parts))
+	}
+	return qname{o.portNS, o.name}, nil
 }
 
 func importsIn(expr string) []string {
@@ -390,7 +430,7 @@ func (g *generator) requestType(o *op) (string, error) {
 			name: exportIdent(p.name),
 			xml:  p.name,
 			expr: expr,
-			tag:  tagFor(p.name, "", false, true),
+			tag:  tagFor(p.name, "", false, true) + ",ns=",
 			doc:  "Message part.",
 		})
 	}
@@ -439,7 +479,7 @@ func (g *generator) responseType(o *op) (string, error) {
 			name: exportIdent(p.name),
 			xml:  p.name,
 			expr: expr,
-			tag:  tagFor(p.name, "", false, true),
+			tag:  tagFor(p.name, "", false, true) + ",ns=",
 			doc:  "Message part.",
 		})
 	}
@@ -484,21 +524,15 @@ func (g *generator) wrapResponse(o *op, el *node, local string) (string, error) 
 		if e != nil {
 			return "", e
 		}
-		w.fields = []goField{{
-			name: "Value", xml: "Value", expr: info.goType,
-			tag: tagFor("Value", info.schema, false, false), doc: "Simple content.",
-		}}
+		w.fields = []goField{textField(info.goType, info.schema, "Simple content.", "")}
 	default:
-		w.fields = []goField{{
-			name: "Value", xml: "Value", expr: "string",
-			tag: "Value,xs:string", doc: "Simple content.",
-		}}
+		w.fields = []goField{textField("string", "xs:string", "Simple content.", "")}
 	}
 	if err != nil {
 		return "", err
 	}
 	doc := joinDoc(docOf(el), "Response value.")
-	frag, imps := renderStruct(name, doc, w.fields, true)
+	frag, imps := renderStruct(name, doc, finish(w), true)
 	g.file(o.pkg).add(frag, imps...)
 	return name, nil
 }
@@ -510,7 +544,7 @@ func (g *generator) wrapType(o *op, p part) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	frag, imps := renderStruct(name, "Response value.", w.fields, true)
+	frag, imps := renderStruct(name, "Response value.", finish(w), true)
 	g.file(o.pkg).add(frag, imps...)
 	return name, nil
 }
@@ -518,11 +552,7 @@ func (g *generator) wrapType(o *op, p part) (string, error) {
 func (g *generator) fieldsFromType(ns, local, inPkg string) (walked, error) {
 	if ns == xsNS {
 		info := builtinInfo(local)
-		return walked{fields: []goField{{
-			name: "Value", xml: "Value", expr: info.goType,
-			tag: tagFor("Value", info.schema, false, false),
-			doc: "Simple content.",
-		}}}, nil
+		return walked{fields: []goField{textField(info.goType, info.schema, "Simple content.", "")}}, nil
 	}
 	n := g.cat.lookupType(ns, local)
 	if n == nil {
@@ -533,11 +563,7 @@ func (g *generator) fieldsFromType(ns, local, inPkg string) (walked, error) {
 		if err != nil {
 			return walked{}, err
 		}
-		return walked{fields: []goField{{
-			name: "Value", xml: "Value", expr: r.expr,
-			tag: tagFor("Value", r.schema, false, false),
-			doc: "Simple content.", imp: r.imp,
-		}}}, nil
+		return walked{fields: []goField{textField(r.expr, r.schema, "Simple content.", r.imp)}}, nil
 	}
 	if err := g.ensureType(ns, local); err != nil {
 		return walked{}, err
@@ -598,4 +624,40 @@ func (g *generator) writeDocs(specs []serviceSpec, noteNS string) {
 	b.WriteString("}\n")
 	nsFile.add(b.String())
 	g.files["svc/namespace"] = nsFile
+}
+
+// writeNamespaces writes the tag prefix table to internal/soap. The ns
+// option of a generated tag names one of these prefixes, and the encoder
+// declares the same prefix in the envelope.
+func (g *generator) writeNamespaces(specs []serviceSpec) {
+	for _, sp := range specs {
+		g.prefixFor(sp.ns)
+	}
+	f := &builtFile{
+		pkg:  "soap",
+		path: filepath.Join(g.root, "internal", "soap", "namespaces.go"),
+		imps: map[string]struct{}{},
+	}
+	prefixes := make([]string, 0, len(g.prefixNS))
+	for p := range g.prefixNS {
+		prefixes = append(prefixes, p)
+	}
+	sort.Strings(prefixes)
+	var b strings.Builder
+	b.WriteString("// prefixNamespace maps the prefix in a generated ns tag option to its\n")
+	b.WriteString("// namespace URI.\n")
+	b.WriteString("var prefixNamespace = map[string]string{\n")
+	for _, p := range prefixes {
+		fmt.Fprintf(&b, "\t%q: %q,\n", p, g.prefixNS[p])
+	}
+	b.WriteString("}\n\n")
+	b.WriteString("// namespacePrefix maps a namespace URI to the prefix the encoder\n")
+	b.WriteString("// declares for it.\n")
+	b.WriteString("var namespacePrefix = map[string]string{\n")
+	for _, p := range prefixes {
+		fmt.Fprintf(&b, "\t%q: %q,\n", g.prefixNS[p], p)
+	}
+	b.WriteString("}\n")
+	f.add(b.String())
+	g.files["internal/soap/namespaces"] = f
 }

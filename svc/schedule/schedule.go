@@ -10,6 +10,7 @@ package schedule
 
 import (
 	"context"
+	"encoding/xml"
 	"github.com/deepch/onvif/internal/soap"
 	"github.com/deepch/onvif/schema"
 )
@@ -18,70 +19,78 @@ import (
 type ScheduleInfo struct {
 	Token schema.PacsReferenceToken `soap:"token,attr,xs:string"`
 	// Local element form: qualified.
-	Name schema.PacsName `soap:"Name,xs:string"`
+	Name schema.PacsName `soap:"Name,xs:string,ns=tsc"`
 	// Local element form: qualified. Optional.
-	Description schema.PacsDescription `soap:"Description,xs:string"`
+	Description *schema.PacsDescription `soap:"Description,xs:string,ns=tsc"`
 }
 
 // The schema allows extra elements.
 type TimePeriodExtension struct {
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // A time period defines a start and end time. For full day access, the start time ="00:00:00" with no defined end time. For a time period with no end time, the... The schema allows extra elements.
 type TimePeriod struct {
 	// Local element form: qualified.
-	From string `soap:"From,xs:time"`
+	From string `soap:"From,xs:time,ns=tsc"`
 	// Local element form: qualified. Optional.
-	Until string `soap:"Until,xs:time"`
+	Until *string `soap:"Until,xs:time,ns=tsc"`
 	// Local element form: qualified. Optional.
-	Extension TimePeriodExtension `soap:"Extension"`
+	Extension *TimePeriodExtension `soap:"Extension,ns=tsc"`
 }
 
 // The schema allows extra elements.
 type SpecialDaysScheduleExtension struct {
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // A override schedule that defines alternate time periods for a group of special days. The schema allows extra elements.
 type SpecialDaysSchedule struct {
 	// Local element form: qualified.
-	GroupToken schema.PacsReferenceToken `soap:"GroupToken,xs:string"`
+	GroupToken schema.PacsReferenceToken `soap:"GroupToken,xs:string,ns=tsc"`
 	// Local element form: qualified. Optional.
-	TimeRange []TimePeriod `soap:"TimeRange"`
+	TimeRange []TimePeriod `soap:"TimeRange,ns=tsc"`
 	// Local element form: qualified. Optional.
-	Extension SpecialDaysScheduleExtension `soap:"Extension"`
+	Extension *SpecialDaysScheduleExtension `soap:"Extension,ns=tsc"`
 }
 
 // The schema allows extra elements.
 type ScheduleExtension struct {
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The schedule structure shall include all properties of the ScheduleInfo structure and also the standard events (iCalendar format) and a list of... The schema allows extra elements.
 type Schedule struct {
 	Token schema.PacsReferenceToken `soap:"token,attr,xs:string"`
 	// Local element form: qualified.
-	Name schema.PacsName `soap:"Name,xs:string"`
+	Name schema.PacsName `soap:"Name,xs:string,ns=tsc"`
 	// Local element form: qualified. Optional.
-	Description schema.PacsDescription `soap:"Description,xs:string"`
+	Description *schema.PacsDescription `soap:"Description,xs:string,ns=tsc"`
 	// Local element form: qualified.
-	Standard string `soap:"Standard,xs:string"`
+	Standard string `soap:"Standard,xs:string,ns=tsc"`
 	// Local element form: qualified. Optional.
-	SpecialDays []SpecialDaysSchedule `soap:"SpecialDays"`
+	SpecialDays []SpecialDaysSchedule `soap:"SpecialDays,ns=tsc"`
 	// Local element form: qualified. Optional.
-	Extension ScheduleExtension `soap:"Extension"`
+	Extension *ScheduleExtension `soap:"Extension,ns=tsc"`
 }
 
 // The schema allows extra elements.
 type ScheduleStateExtension struct {
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The ScheduleState contains state information for a schedule. The schema allows extra elements.
 type ScheduleState struct {
 	// Local element form: qualified.
-	Active bool `soap:"Active,xs:boolean"`
+	Active bool `soap:"Active,xs:boolean,ns=tsc"`
 	// Local element form: qualified. Optional.
-	SpecialDay bool `soap:"SpecialDay,xs:boolean"`
+	SpecialDay *bool `soap:"SpecialDay,xs:boolean,ns=tsc"`
 	// Local element form: qualified. Optional.
-	Extension ScheduleStateExtension `soap:"Extension"`
+	Extension *ScheduleStateExtension `soap:"Extension,ns=tsc"`
 }
 
 // The service capabilities reflect optional functionality of a service. The information is static and does not change during device operation. The following... The schema allows extra elements.
@@ -95,62 +104,66 @@ type ServiceCapabilities struct {
 	ExtendedRecurrenceSupported  bool                       `soap:"ExtendedRecurrenceSupported,attr,xs:boolean"`
 	SpecialDaysSupported         bool                       `soap:"SpecialDaysSupported,attr,xs:boolean"`
 	StateReportingSupported      bool                       `soap:"StateReportingSupported,attr,xs:boolean"`
-	ClientSuppliedTokenSupported bool                       `soap:"ClientSuppliedTokenSupported,attr,xs:boolean"`
+	ClientSuppliedTokenSupported *bool                      `soap:"ClientSuppliedTokenSupported,attr,xs:boolean"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The SpecialDayGroupInfo structure contains the basic information about the special days list.
 type SpecialDayGroupInfo struct {
 	Token schema.PacsReferenceToken `soap:"token,attr,xs:string"`
 	// Local element form: qualified.
-	Name schema.PacsName `soap:"Name,xs:string"`
+	Name schema.PacsName `soap:"Name,xs:string,ns=tsc"`
 	// Local element form: qualified. Optional.
-	Description schema.PacsDescription `soap:"Description,xs:string"`
+	Description *schema.PacsDescription `soap:"Description,xs:string,ns=tsc"`
 }
 
 // The schema allows extra elements.
 type SpecialDayGroupExtension struct {
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The special day group structure shall include all properties of the SpecialDayGroupInfo structure and also a set of special days. A special day group are days... The schema allows extra elements.
 type SpecialDayGroup struct {
 	Token schema.PacsReferenceToken `soap:"token,attr,xs:string"`
 	// Local element form: qualified.
-	Name schema.PacsName `soap:"Name,xs:string"`
+	Name schema.PacsName `soap:"Name,xs:string,ns=tsc"`
 	// Local element form: qualified. Optional.
-	Description schema.PacsDescription `soap:"Description,xs:string"`
+	Description *schema.PacsDescription `soap:"Description,xs:string,ns=tsc"`
 	// Local element form: qualified. Optional.
-	Days string `soap:"Days,xs:string"`
+	Days *string `soap:"Days,xs:string,ns=tsc"`
 	// Local element form: qualified. Optional.
-	Extension SpecialDayGroupExtension `soap:"Extension"`
+	Extension *SpecialDayGroupExtension `soap:"Extension,ns=tsc"`
 }
 
 type CreateScheduleRequest struct {
 	// Local element form: qualified.
-	Schedule Schedule `soap:"Schedule"`
+	Schedule Schedule `soap:"Schedule,ns=tsc"`
 }
 
 // Response value.
 type CreateScheduleResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	Token schema.PacsReferenceToken `soap:"Token,xs:string"`
+	Token schema.PacsReferenceToken `soap:"Token,xs:string,ns=tsc"`
 }
 
 type CreateSpecialDayGroupRequest struct {
 	// Local element form: qualified.
-	SpecialDayGroup SpecialDayGroup `soap:"SpecialDayGroup"`
+	SpecialDayGroup SpecialDayGroup `soap:"SpecialDayGroup,ns=tsc"`
 }
 
 // Response value.
 type CreateSpecialDayGroupResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	Token schema.PacsReferenceToken `soap:"Token,xs:string"`
+	Token schema.PacsReferenceToken `soap:"Token,xs:string,ns=tsc"`
 }
 
 type DeleteScheduleRequest struct {
 	// Local element form: qualified.
-	Token schema.PacsReferenceToken `soap:"Token,xs:string"`
+	Token schema.PacsReferenceToken `soap:"Token,xs:string,ns=tsc"`
 }
 
 // Response value.
@@ -160,7 +173,7 @@ type DeleteScheduleResponse struct {
 
 type DeleteSpecialDayGroupRequest struct {
 	// Local element form: qualified.
-	Token schema.PacsReferenceToken `soap:"Token,xs:string"`
+	Token schema.PacsReferenceToken `soap:"Token,xs:string,ns=tsc"`
 }
 
 // Response value.
@@ -170,70 +183,70 @@ type DeleteSpecialDayGroupResponse struct {
 
 type GetScheduleInfoRequest struct {
 	// Local element form: qualified.
-	Token []schema.PacsReferenceToken `soap:"Token,xs:string"`
+	Token []schema.PacsReferenceToken `soap:"Token,xs:string,ns=tsc"`
 }
 
 type GetScheduleInfoListRequest struct {
 	// Local element form: qualified. Optional.
-	Limit int `soap:"Limit,xs:int"`
+	Limit *int `soap:"Limit,xs:int,ns=tsc"`
 	// Local element form: qualified. Optional.
-	StartReference string `soap:"StartReference,xs:string"`
+	StartReference *string `soap:"StartReference,xs:string,ns=tsc"`
 }
 
 // Response value.
 type GetScheduleInfoListResponse struct {
 	soap.Issues
 	// Local element form: qualified. Optional.
-	NextStartReference string `soap:"NextStartReference,xs:string"`
+	NextStartReference *string `soap:"NextStartReference,xs:string,ns=tsc"`
 	// Local element form: qualified. Optional.
-	ScheduleInfo []ScheduleInfo `soap:"ScheduleInfo"`
+	ScheduleInfo []ScheduleInfo `soap:"ScheduleInfo,ns=tsc"`
 }
 
 // Response value.
 type GetScheduleInfoResponse struct {
 	soap.Issues
 	// Local element form: qualified. Optional.
-	ScheduleInfo []ScheduleInfo `soap:"ScheduleInfo"`
+	ScheduleInfo []ScheduleInfo `soap:"ScheduleInfo,ns=tsc"`
 }
 
 type GetScheduleListRequest struct {
 	// Local element form: qualified. Optional.
-	Limit int `soap:"Limit,xs:int"`
+	Limit *int `soap:"Limit,xs:int,ns=tsc"`
 	// Local element form: qualified. Optional.
-	StartReference string `soap:"StartReference,xs:string"`
+	StartReference *string `soap:"StartReference,xs:string,ns=tsc"`
 }
 
 // Response value.
 type GetScheduleListResponse struct {
 	soap.Issues
 	// Local element form: qualified. Optional.
-	NextStartReference string `soap:"NextStartReference,xs:string"`
+	NextStartReference *string `soap:"NextStartReference,xs:string,ns=tsc"`
 	// Local element form: qualified. Optional.
-	Schedule []Schedule `soap:"Schedule"`
+	Schedule []Schedule `soap:"Schedule,ns=tsc"`
 }
 
 type GetScheduleStateRequest struct {
 	// Local element form: qualified.
-	Token schema.PacsReferenceToken `soap:"Token,xs:string"`
+	Token schema.PacsReferenceToken `soap:"Token,xs:string,ns=tsc"`
 }
 
 // Response value.
 type GetScheduleStateResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	ScheduleState ScheduleState `soap:"ScheduleState"`
+	ScheduleState ScheduleState `soap:"ScheduleState,ns=tsc"`
 }
 
 type GetSchedulesRequest struct {
 	// Local element form: qualified.
-	Token []schema.PacsReferenceToken `soap:"Token,xs:string"`
+	Token []schema.PacsReferenceToken `soap:"Token,xs:string,ns=tsc"`
 }
 
 // Response value.
 type GetSchedulesResponse struct {
 	soap.Issues
 	// Local element form: qualified. Optional.
-	Schedule []Schedule `soap:"Schedule"`
+	Schedule []Schedule `soap:"Schedule,ns=tsc"`
 }
 
 type GetServiceCapabilitiesRequest struct {
@@ -243,68 +256,68 @@ type GetServiceCapabilitiesRequest struct {
 type GetServiceCapabilitiesResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	Capabilities ServiceCapabilities `soap:"Capabilities"`
+	Capabilities ServiceCapabilities `soap:"Capabilities,ns=tsc"`
 }
 
 type GetSpecialDayGroupInfoRequest struct {
 	// Local element form: qualified.
-	Token []schema.PacsReferenceToken `soap:"Token,xs:string"`
+	Token []schema.PacsReferenceToken `soap:"Token,xs:string,ns=tsc"`
 }
 
 type GetSpecialDayGroupInfoListRequest struct {
 	// Local element form: qualified. Optional.
-	Limit int `soap:"Limit,xs:int"`
+	Limit *int `soap:"Limit,xs:int,ns=tsc"`
 	// Local element form: qualified. Optional.
-	StartReference string `soap:"StartReference,xs:string"`
+	StartReference *string `soap:"StartReference,xs:string,ns=tsc"`
 }
 
 // Response value.
 type GetSpecialDayGroupInfoListResponse struct {
 	soap.Issues
 	// Local element form: qualified. Optional.
-	NextStartReference string `soap:"NextStartReference,xs:string"`
+	NextStartReference *string `soap:"NextStartReference,xs:string,ns=tsc"`
 	// Local element form: qualified. Optional.
-	SpecialDayGroupInfo []SpecialDayGroupInfo `soap:"SpecialDayGroupInfo"`
+	SpecialDayGroupInfo []SpecialDayGroupInfo `soap:"SpecialDayGroupInfo,ns=tsc"`
 }
 
 // Response value.
 type GetSpecialDayGroupInfoResponse struct {
 	soap.Issues
 	// Local element form: qualified. Optional.
-	SpecialDayGroupInfo []SpecialDayGroupInfo `soap:"SpecialDayGroupInfo"`
+	SpecialDayGroupInfo []SpecialDayGroupInfo `soap:"SpecialDayGroupInfo,ns=tsc"`
 }
 
 type GetSpecialDayGroupListRequest struct {
 	// Local element form: qualified. Optional.
-	Limit int `soap:"Limit,xs:int"`
+	Limit *int `soap:"Limit,xs:int,ns=tsc"`
 	// Local element form: qualified. Optional.
-	StartReference string `soap:"StartReference,xs:string"`
+	StartReference *string `soap:"StartReference,xs:string,ns=tsc"`
 }
 
 // Response value.
 type GetSpecialDayGroupListResponse struct {
 	soap.Issues
 	// Local element form: qualified. Optional.
-	NextStartReference string `soap:"NextStartReference,xs:string"`
+	NextStartReference *string `soap:"NextStartReference,xs:string,ns=tsc"`
 	// Local element form: qualified. Optional.
-	SpecialDayGroup []SpecialDayGroup `soap:"SpecialDayGroup"`
+	SpecialDayGroup []SpecialDayGroup `soap:"SpecialDayGroup,ns=tsc"`
 }
 
 type GetSpecialDayGroupsRequest struct {
 	// Local element form: qualified.
-	Token []schema.PacsReferenceToken `soap:"Token,xs:string"`
+	Token []schema.PacsReferenceToken `soap:"Token,xs:string,ns=tsc"`
 }
 
 // Response value.
 type GetSpecialDayGroupsResponse struct {
 	soap.Issues
 	// Local element form: qualified. Optional.
-	SpecialDayGroup []SpecialDayGroup `soap:"SpecialDayGroup"`
+	SpecialDayGroup []SpecialDayGroup `soap:"SpecialDayGroup,ns=tsc"`
 }
 
 type ModifyScheduleRequest struct {
 	// Local element form: qualified.
-	Schedule Schedule `soap:"Schedule"`
+	Schedule Schedule `soap:"Schedule,ns=tsc"`
 }
 
 // Response value.
@@ -314,7 +327,7 @@ type ModifyScheduleResponse struct {
 
 type ModifySpecialDayGroupRequest struct {
 	// Local element form: qualified.
-	SpecialDayGroup SpecialDayGroup `soap:"SpecialDayGroup"`
+	SpecialDayGroup SpecialDayGroup `soap:"SpecialDayGroup,ns=tsc"`
 }
 
 // Response value.
@@ -324,7 +337,7 @@ type ModifySpecialDayGroupResponse struct {
 
 type SetScheduleRequest struct {
 	// Local element form: qualified.
-	Schedule Schedule `soap:"Schedule"`
+	Schedule Schedule `soap:"Schedule,ns=tsc"`
 }
 
 // Response value.
@@ -334,7 +347,7 @@ type SetScheduleResponse struct {
 
 type SetSpecialDayGroupRequest struct {
 	// Local element form: qualified.
-	SpecialDayGroup SpecialDayGroup `soap:"SpecialDayGroup"`
+	SpecialDayGroup SpecialDayGroup `soap:"SpecialDayGroup,ns=tsc"`
 }
 
 // Response value.
@@ -342,234 +355,378 @@ type SetSpecialDayGroupResponse struct {
 	soap.Issues
 }
 
-// ActionGetServiceCapabilities is the SOAP action for GetServiceCapabilities.
+// ActionGetServiceCapabilities is the SOAP action for GetServiceCapabilities, as the WSDL binding writes it.
 const ActionGetServiceCapabilities = "http://www.onvif.org/ver10/schedule/wsdl/GetServiceCapabilities"
+
+// OpGetServiceCapabilities describes GetServiceCapabilities. The body element is the WSDL input element.
+var OpGetServiceCapabilities = soap.Operation{
+	Service: "http://www.onvif.org/ver10/schedule/wsdl",
+	Name:    "GetServiceCapabilities",
+	Action:  ActionGetServiceCapabilities,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/schedule/wsdl", Local: "GetServiceCapabilities"},
+}
 
 // GetServiceCapabilities is a service portType operation.
 func GetServiceCapabilities(ctx context.Context, caller soap.Caller, req GetServiceCapabilitiesRequest) (*GetServiceCapabilitiesResponse, error) {
 	resp := new(GetServiceCapabilitiesResponse)
-	err := caller.Call(ctx, "", ActionGetServiceCapabilities, req, resp)
+	err := caller.Call(ctx, OpGetServiceCapabilities, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetScheduleState is the SOAP action for GetScheduleState.
+// ActionGetScheduleState is the SOAP action for GetScheduleState, as the WSDL binding writes it.
 const ActionGetScheduleState = "http://www.onvif.org/ver10/schedule/wsdl/GetScheduleState"
+
+// OpGetScheduleState describes GetScheduleState. The body element is the WSDL input element.
+var OpGetScheduleState = soap.Operation{
+	Service: "http://www.onvif.org/ver10/schedule/wsdl",
+	Name:    "GetScheduleState",
+	Action:  ActionGetScheduleState,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/schedule/wsdl", Local: "GetScheduleState"},
+}
 
 // GetScheduleState is a service portType operation.
 func GetScheduleState(ctx context.Context, caller soap.Caller, req GetScheduleStateRequest) (*GetScheduleStateResponse, error) {
 	resp := new(GetScheduleStateResponse)
-	err := caller.Call(ctx, "", ActionGetScheduleState, req, resp)
+	err := caller.Call(ctx, OpGetScheduleState, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetScheduleInfo is the SOAP action for GetScheduleInfo.
+// ActionGetScheduleInfo is the SOAP action for GetScheduleInfo, as the WSDL binding writes it.
 const ActionGetScheduleInfo = "http://www.onvif.org/ver10/schedule/wsdl/GetScheduleInfo"
+
+// OpGetScheduleInfo describes GetScheduleInfo. The body element is the WSDL input element.
+var OpGetScheduleInfo = soap.Operation{
+	Service: "http://www.onvif.org/ver10/schedule/wsdl",
+	Name:    "GetScheduleInfo",
+	Action:  ActionGetScheduleInfo,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/schedule/wsdl", Local: "GetScheduleInfo"},
+}
 
 // GetScheduleInfo is a service portType operation.
 func GetScheduleInfo(ctx context.Context, caller soap.Caller, req GetScheduleInfoRequest) (*GetScheduleInfoResponse, error) {
 	resp := new(GetScheduleInfoResponse)
-	err := caller.Call(ctx, "", ActionGetScheduleInfo, req, resp)
+	err := caller.Call(ctx, OpGetScheduleInfo, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetScheduleInfoList is the SOAP action for GetScheduleInfoList.
+// ActionGetScheduleInfoList is the SOAP action for GetScheduleInfoList, as the WSDL binding writes it.
 const ActionGetScheduleInfoList = "http://www.onvif.org/ver10/schedule/wsdl/GetScheduleInfoList"
+
+// OpGetScheduleInfoList describes GetScheduleInfoList. The body element is the WSDL input element.
+var OpGetScheduleInfoList = soap.Operation{
+	Service: "http://www.onvif.org/ver10/schedule/wsdl",
+	Name:    "GetScheduleInfoList",
+	Action:  ActionGetScheduleInfoList,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/schedule/wsdl", Local: "GetScheduleInfoList"},
+}
 
 // GetScheduleInfoList is a service portType operation.
 func GetScheduleInfoList(ctx context.Context, caller soap.Caller, req GetScheduleInfoListRequest) (*GetScheduleInfoListResponse, error) {
 	resp := new(GetScheduleInfoListResponse)
-	err := caller.Call(ctx, "", ActionGetScheduleInfoList, req, resp)
+	err := caller.Call(ctx, OpGetScheduleInfoList, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetSchedules is the SOAP action for GetSchedules.
+// ActionGetSchedules is the SOAP action for GetSchedules, as the WSDL binding writes it.
 const ActionGetSchedules = "http://www.onvif.org/ver10/schedule/wsdl/GetSchedules"
+
+// OpGetSchedules describes GetSchedules. The body element is the WSDL input element.
+var OpGetSchedules = soap.Operation{
+	Service: "http://www.onvif.org/ver10/schedule/wsdl",
+	Name:    "GetSchedules",
+	Action:  ActionGetSchedules,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/schedule/wsdl", Local: "GetSchedules"},
+}
 
 // GetSchedules is a service portType operation.
 func GetSchedules(ctx context.Context, caller soap.Caller, req GetSchedulesRequest) (*GetSchedulesResponse, error) {
 	resp := new(GetSchedulesResponse)
-	err := caller.Call(ctx, "", ActionGetSchedules, req, resp)
+	err := caller.Call(ctx, OpGetSchedules, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetScheduleList is the SOAP action for GetScheduleList.
+// ActionGetScheduleList is the SOAP action for GetScheduleList, as the WSDL binding writes it.
 const ActionGetScheduleList = "http://www.onvif.org/ver10/schedule/wsdl/GetScheduleList"
+
+// OpGetScheduleList describes GetScheduleList. The body element is the WSDL input element.
+var OpGetScheduleList = soap.Operation{
+	Service: "http://www.onvif.org/ver10/schedule/wsdl",
+	Name:    "GetScheduleList",
+	Action:  ActionGetScheduleList,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/schedule/wsdl", Local: "GetScheduleList"},
+}
 
 // GetScheduleList is a service portType operation.
 func GetScheduleList(ctx context.Context, caller soap.Caller, req GetScheduleListRequest) (*GetScheduleListResponse, error) {
 	resp := new(GetScheduleListResponse)
-	err := caller.Call(ctx, "", ActionGetScheduleList, req, resp)
+	err := caller.Call(ctx, OpGetScheduleList, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionCreateSchedule is the SOAP action for CreateSchedule.
+// ActionCreateSchedule is the SOAP action for CreateSchedule, as the WSDL binding writes it.
 const ActionCreateSchedule = "http://www.onvif.org/ver10/schedule/wsdl/CreateSchedule"
+
+// OpCreateSchedule describes CreateSchedule. The body element is the WSDL input element.
+var OpCreateSchedule = soap.Operation{
+	Service: "http://www.onvif.org/ver10/schedule/wsdl",
+	Name:    "CreateSchedule",
+	Action:  ActionCreateSchedule,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/schedule/wsdl", Local: "CreateSchedule"},
+}
 
 // CreateSchedule is a service portType operation.
 func CreateSchedule(ctx context.Context, caller soap.Caller, req CreateScheduleRequest) (*CreateScheduleResponse, error) {
 	resp := new(CreateScheduleResponse)
-	err := caller.Call(ctx, "", ActionCreateSchedule, req, resp)
+	err := caller.Call(ctx, OpCreateSchedule, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionSetSchedule is the SOAP action for SetSchedule.
+// ActionSetSchedule is the SOAP action for SetSchedule, as the WSDL binding writes it.
 const ActionSetSchedule = "http://www.onvif.org/ver10/schedule/wsdl/SetSchedule"
+
+// OpSetSchedule describes SetSchedule. The body element is the WSDL input element.
+var OpSetSchedule = soap.Operation{
+	Service: "http://www.onvif.org/ver10/schedule/wsdl",
+	Name:    "SetSchedule",
+	Action:  ActionSetSchedule,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/schedule/wsdl", Local: "SetSchedule"},
+}
 
 // SetSchedule is a service portType operation.
 func SetSchedule(ctx context.Context, caller soap.Caller, req SetScheduleRequest) (*SetScheduleResponse, error) {
 	resp := new(SetScheduleResponse)
-	err := caller.Call(ctx, "", ActionSetSchedule, req, resp)
+	err := caller.Call(ctx, OpSetSchedule, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionModifySchedule is the SOAP action for ModifySchedule.
+// ActionModifySchedule is the SOAP action for ModifySchedule, as the WSDL binding writes it.
 const ActionModifySchedule = "http://www.onvif.org/ver10/schedule/wsdl/ModifySchedule"
+
+// OpModifySchedule describes ModifySchedule. The body element is the WSDL input element.
+var OpModifySchedule = soap.Operation{
+	Service: "http://www.onvif.org/ver10/schedule/wsdl",
+	Name:    "ModifySchedule",
+	Action:  ActionModifySchedule,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/schedule/wsdl", Local: "ModifySchedule"},
+}
 
 // ModifySchedule is a service portType operation.
 func ModifySchedule(ctx context.Context, caller soap.Caller, req ModifyScheduleRequest) (*ModifyScheduleResponse, error) {
 	resp := new(ModifyScheduleResponse)
-	err := caller.Call(ctx, "", ActionModifySchedule, req, resp)
+	err := caller.Call(ctx, OpModifySchedule, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionDeleteSchedule is the SOAP action for DeleteSchedule.
+// ActionDeleteSchedule is the SOAP action for DeleteSchedule, as the WSDL binding writes it.
 const ActionDeleteSchedule = "http://www.onvif.org/ver10/schedule/wsdl/DeleteSchedule"
+
+// OpDeleteSchedule describes DeleteSchedule. The body element is the WSDL input element.
+var OpDeleteSchedule = soap.Operation{
+	Service: "http://www.onvif.org/ver10/schedule/wsdl",
+	Name:    "DeleteSchedule",
+	Action:  ActionDeleteSchedule,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/schedule/wsdl", Local: "DeleteSchedule"},
+}
 
 // DeleteSchedule is a service portType operation.
 func DeleteSchedule(ctx context.Context, caller soap.Caller, req DeleteScheduleRequest) (*DeleteScheduleResponse, error) {
 	resp := new(DeleteScheduleResponse)
-	err := caller.Call(ctx, "", ActionDeleteSchedule, req, resp)
+	err := caller.Call(ctx, OpDeleteSchedule, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetSpecialDayGroupInfo is the SOAP action for GetSpecialDayGroupInfo.
+// ActionGetSpecialDayGroupInfo is the SOAP action for GetSpecialDayGroupInfo, as the WSDL binding writes it.
 const ActionGetSpecialDayGroupInfo = "http://www.onvif.org/ver10/schedule/wsdl/GetSpecialDayGroupInfo"
+
+// OpGetSpecialDayGroupInfo describes GetSpecialDayGroupInfo. The body element is the WSDL input element.
+var OpGetSpecialDayGroupInfo = soap.Operation{
+	Service: "http://www.onvif.org/ver10/schedule/wsdl",
+	Name:    "GetSpecialDayGroupInfo",
+	Action:  ActionGetSpecialDayGroupInfo,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/schedule/wsdl", Local: "GetSpecialDayGroupInfo"},
+}
 
 // GetSpecialDayGroupInfo is a service portType operation.
 func GetSpecialDayGroupInfo(ctx context.Context, caller soap.Caller, req GetSpecialDayGroupInfoRequest) (*GetSpecialDayGroupInfoResponse, error) {
 	resp := new(GetSpecialDayGroupInfoResponse)
-	err := caller.Call(ctx, "", ActionGetSpecialDayGroupInfo, req, resp)
+	err := caller.Call(ctx, OpGetSpecialDayGroupInfo, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetSpecialDayGroupInfoList is the SOAP action for GetSpecialDayGroupInfoList.
+// ActionGetSpecialDayGroupInfoList is the SOAP action for GetSpecialDayGroupInfoList, as the WSDL binding writes it.
 const ActionGetSpecialDayGroupInfoList = "http://www.onvif.org/ver10/schedule/wsdl/GetSpecialDayGroupInfoList"
+
+// OpGetSpecialDayGroupInfoList describes GetSpecialDayGroupInfoList. The body element is the WSDL input element.
+var OpGetSpecialDayGroupInfoList = soap.Operation{
+	Service: "http://www.onvif.org/ver10/schedule/wsdl",
+	Name:    "GetSpecialDayGroupInfoList",
+	Action:  ActionGetSpecialDayGroupInfoList,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/schedule/wsdl", Local: "GetSpecialDayGroupInfoList"},
+}
 
 // GetSpecialDayGroupInfoList is a service portType operation.
 func GetSpecialDayGroupInfoList(ctx context.Context, caller soap.Caller, req GetSpecialDayGroupInfoListRequest) (*GetSpecialDayGroupInfoListResponse, error) {
 	resp := new(GetSpecialDayGroupInfoListResponse)
-	err := caller.Call(ctx, "", ActionGetSpecialDayGroupInfoList, req, resp)
+	err := caller.Call(ctx, OpGetSpecialDayGroupInfoList, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetSpecialDayGroups is the SOAP action for GetSpecialDayGroups.
+// ActionGetSpecialDayGroups is the SOAP action for GetSpecialDayGroups, as the WSDL binding writes it.
 const ActionGetSpecialDayGroups = "http://www.onvif.org/ver10/schedule/wsdl/GetSpecialDayGroups"
+
+// OpGetSpecialDayGroups describes GetSpecialDayGroups. The body element is the WSDL input element.
+var OpGetSpecialDayGroups = soap.Operation{
+	Service: "http://www.onvif.org/ver10/schedule/wsdl",
+	Name:    "GetSpecialDayGroups",
+	Action:  ActionGetSpecialDayGroups,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/schedule/wsdl", Local: "GetSpecialDayGroups"},
+}
 
 // GetSpecialDayGroups is a service portType operation.
 func GetSpecialDayGroups(ctx context.Context, caller soap.Caller, req GetSpecialDayGroupsRequest) (*GetSpecialDayGroupsResponse, error) {
 	resp := new(GetSpecialDayGroupsResponse)
-	err := caller.Call(ctx, "", ActionGetSpecialDayGroups, req, resp)
+	err := caller.Call(ctx, OpGetSpecialDayGroups, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetSpecialDayGroupList is the SOAP action for GetSpecialDayGroupList.
+// ActionGetSpecialDayGroupList is the SOAP action for GetSpecialDayGroupList, as the WSDL binding writes it.
 const ActionGetSpecialDayGroupList = "http://www.onvif.org/ver10/schedule/wsdl/GetSpecialDayGroupList"
+
+// OpGetSpecialDayGroupList describes GetSpecialDayGroupList. The body element is the WSDL input element.
+var OpGetSpecialDayGroupList = soap.Operation{
+	Service: "http://www.onvif.org/ver10/schedule/wsdl",
+	Name:    "GetSpecialDayGroupList",
+	Action:  ActionGetSpecialDayGroupList,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/schedule/wsdl", Local: "GetSpecialDayGroupList"},
+}
 
 // GetSpecialDayGroupList is a service portType operation.
 func GetSpecialDayGroupList(ctx context.Context, caller soap.Caller, req GetSpecialDayGroupListRequest) (*GetSpecialDayGroupListResponse, error) {
 	resp := new(GetSpecialDayGroupListResponse)
-	err := caller.Call(ctx, "", ActionGetSpecialDayGroupList, req, resp)
+	err := caller.Call(ctx, OpGetSpecialDayGroupList, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionCreateSpecialDayGroup is the SOAP action for CreateSpecialDayGroup.
+// ActionCreateSpecialDayGroup is the SOAP action for CreateSpecialDayGroup, as the WSDL binding writes it.
 const ActionCreateSpecialDayGroup = "http://www.onvif.org/ver10/schedule/wsdl/CreateSpecialDayGroup"
+
+// OpCreateSpecialDayGroup describes CreateSpecialDayGroup. The body element is the WSDL input element.
+var OpCreateSpecialDayGroup = soap.Operation{
+	Service: "http://www.onvif.org/ver10/schedule/wsdl",
+	Name:    "CreateSpecialDayGroup",
+	Action:  ActionCreateSpecialDayGroup,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/schedule/wsdl", Local: "CreateSpecialDayGroup"},
+}
 
 // CreateSpecialDayGroup is a service portType operation.
 func CreateSpecialDayGroup(ctx context.Context, caller soap.Caller, req CreateSpecialDayGroupRequest) (*CreateSpecialDayGroupResponse, error) {
 	resp := new(CreateSpecialDayGroupResponse)
-	err := caller.Call(ctx, "", ActionCreateSpecialDayGroup, req, resp)
+	err := caller.Call(ctx, OpCreateSpecialDayGroup, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionSetSpecialDayGroup is the SOAP action for SetSpecialDayGroup.
+// ActionSetSpecialDayGroup is the SOAP action for SetSpecialDayGroup, as the WSDL binding writes it.
 const ActionSetSpecialDayGroup = "http://www.onvif.org/ver10/schedule/wsdl/SetSpecialDayGroup"
+
+// OpSetSpecialDayGroup describes SetSpecialDayGroup. The body element is the WSDL input element.
+var OpSetSpecialDayGroup = soap.Operation{
+	Service: "http://www.onvif.org/ver10/schedule/wsdl",
+	Name:    "SetSpecialDayGroup",
+	Action:  ActionSetSpecialDayGroup,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/schedule/wsdl", Local: "SetSpecialDayGroup"},
+}
 
 // SetSpecialDayGroup is a service portType operation.
 func SetSpecialDayGroup(ctx context.Context, caller soap.Caller, req SetSpecialDayGroupRequest) (*SetSpecialDayGroupResponse, error) {
 	resp := new(SetSpecialDayGroupResponse)
-	err := caller.Call(ctx, "", ActionSetSpecialDayGroup, req, resp)
+	err := caller.Call(ctx, OpSetSpecialDayGroup, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionModifySpecialDayGroup is the SOAP action for ModifySpecialDayGroup.
+// ActionModifySpecialDayGroup is the SOAP action for ModifySpecialDayGroup, as the WSDL binding writes it.
 const ActionModifySpecialDayGroup = "http://www.onvif.org/ver10/schedule/wsdl/ModifySpecialDayGroup"
+
+// OpModifySpecialDayGroup describes ModifySpecialDayGroup. The body element is the WSDL input element.
+var OpModifySpecialDayGroup = soap.Operation{
+	Service: "http://www.onvif.org/ver10/schedule/wsdl",
+	Name:    "ModifySpecialDayGroup",
+	Action:  ActionModifySpecialDayGroup,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/schedule/wsdl", Local: "ModifySpecialDayGroup"},
+}
 
 // ModifySpecialDayGroup is a service portType operation.
 func ModifySpecialDayGroup(ctx context.Context, caller soap.Caller, req ModifySpecialDayGroupRequest) (*ModifySpecialDayGroupResponse, error) {
 	resp := new(ModifySpecialDayGroupResponse)
-	err := caller.Call(ctx, "", ActionModifySpecialDayGroup, req, resp)
+	err := caller.Call(ctx, OpModifySpecialDayGroup, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionDeleteSpecialDayGroup is the SOAP action for DeleteSpecialDayGroup.
+// ActionDeleteSpecialDayGroup is the SOAP action for DeleteSpecialDayGroup, as the WSDL binding writes it.
 const ActionDeleteSpecialDayGroup = "http://www.onvif.org/ver10/schedule/wsdl/DeleteSpecialDayGroup"
+
+// OpDeleteSpecialDayGroup describes DeleteSpecialDayGroup. The body element is the WSDL input element.
+var OpDeleteSpecialDayGroup = soap.Operation{
+	Service: "http://www.onvif.org/ver10/schedule/wsdl",
+	Name:    "DeleteSpecialDayGroup",
+	Action:  ActionDeleteSpecialDayGroup,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/schedule/wsdl", Local: "DeleteSpecialDayGroup"},
+}
 
 // DeleteSpecialDayGroup is a service portType operation.
 func DeleteSpecialDayGroup(ctx context.Context, caller soap.Caller, req DeleteSpecialDayGroupRequest) (*DeleteSpecialDayGroupResponse, error) {
 	resp := new(DeleteSpecialDayGroupResponse)
-	err := caller.Call(ctx, "", ActionDeleteSpecialDayGroup, req, resp)
+	err := caller.Call(ctx, OpDeleteSpecialDayGroup, req, resp)
 	if err != nil {
 		return nil, err
 	}

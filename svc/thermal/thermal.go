@@ -10,21 +10,26 @@ package thermal
 
 import (
 	"context"
+	"encoding/xml"
 	"github.com/deepch/onvif/internal/soap"
 	"github.com/deepch/onvif/schema"
 )
 
 // The schema allows extra elements.
 type Capabilities struct {
-	Radiometry bool `soap:"Radiometry,attr,xs:boolean"`
+	Radiometry *bool `soap:"Radiometry,attr,xs:boolean"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // Describes a Color Palette element. The schema allows extra elements.
 type ColorPalette struct {
 	// Local element form: qualified.
-	Name  schema.Name           `soap:"Name,xs:string"`
+	Name  schema.Name           `soap:"Name,xs:string,ns=tth"`
 	Token schema.ReferenceToken `soap:"token,attr,xs:string"`
 	Type  string                `soap:"Type,attr,xs:string"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // Describes standard Color Palette types, used to facilitate Multi-language support and client display. "Custom" Type shall be used when Color Palette Name does... Restricts xs:string. Values: Custom, Grayscale, BlackHot, WhiteHot, Sepia, Red, Iron, Rain, Rainbow, Isotherm.
@@ -36,129 +41,149 @@ type Polarity string
 // Type describing a NUC Table element. The schema allows extra elements.
 type NUCTable struct {
 	// Local element form: qualified.
-	Name            schema.Name           `soap:"Name,xs:string"`
+	Name            schema.Name           `soap:"Name,xs:string,ns=tth"`
 	Token           schema.ReferenceToken `soap:"token,attr,xs:string"`
-	LowTemperature  float64               `soap:"LowTemperature,attr,xs:float"`
-	HighTemperature float64               `soap:"HighTemperature,attr,xs:float"`
+	LowTemperature  *float64              `soap:"LowTemperature,attr,xs:float"`
+	HighTemperature *float64              `soap:"HighTemperature,attr,xs:float"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // Type describing the Cooler settings. The schema allows extra elements.
 type Cooler struct {
 	// Local element form: qualified.
-	Enabled bool `soap:"Enabled,xs:boolean"`
+	Enabled bool `soap:"Enabled,xs:boolean,ns=tth"`
 	// Local element form: qualified. Optional.
-	RunTime float64 `soap:"RunTime,xs:float"`
+	RunTime *float64 `soap:"RunTime,xs:float,ns=tth"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The schema allows extra elements.
 type Configuration struct {
 	// Local element form: qualified.
-	ColorPalette ColorPalette `soap:"ColorPalette"`
+	ColorPalette ColorPalette `soap:"ColorPalette,ns=tth"`
 	// Local element form: qualified.
-	Polarity Polarity `soap:"Polarity,xs:string"`
+	Polarity Polarity `soap:"Polarity,xs:string,ns=tth"`
 	// Local element form: qualified. Optional.
-	NUCTable NUCTable `soap:"NUCTable"`
+	NUCTable *NUCTable `soap:"NUCTable,ns=tth"`
 	// Local element form: qualified. Optional.
-	Cooler Cooler `soap:"Cooler"`
+	Cooler *Cooler `soap:"Cooler,ns=tth"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // Describes valid ranges for the thermal device cooler settings. Only applicable to cooled thermal devices. The schema allows extra elements.
 type CoolerOptions struct {
 	// Local element form: qualified. Optional.
-	Enabled bool `soap:"Enabled,xs:boolean"`
+	Enabled *bool `soap:"Enabled,xs:boolean,ns=tth"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The schema allows extra elements.
 type ConfigurationOptions struct {
 	// Local element form: qualified.
-	ColorPalette []ColorPalette `soap:"ColorPalette"`
+	ColorPalette []ColorPalette `soap:"ColorPalette,ns=tth"`
 	// Local element form: qualified. Optional.
-	NUCTable []NUCTable `soap:"NUCTable"`
+	NUCTable []NUCTable `soap:"NUCTable,ns=tth"`
 	// Local element form: qualified. Optional.
-	CoolerOptions CoolerOptions `soap:"CoolerOptions"`
+	CoolerOptions *CoolerOptions `soap:"CoolerOptions,ns=tth"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The schema allows extra elements.
 type Configurations struct {
 	// Local element form: qualified.
-	Configuration Configuration         `soap:"Configuration"`
+	Configuration Configuration         `soap:"Configuration,ns=tth"`
 	Token         schema.ReferenceToken `soap:"token,attr,xs:string"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // Holds default values that will be used in measurement modules when local parameters are not specified for the module (these are still required for valid... The schema allows extra elements.
 type RadiometryGlobalParameters struct {
 	// Local element form: qualified.
-	ReflectedAmbientTemperature float64 `soap:"ReflectedAmbientTemperature,xs:float"`
+	ReflectedAmbientTemperature float64 `soap:"ReflectedAmbientTemperature,xs:float,ns=tth"`
 	// Local element form: qualified.
-	Emissivity float64 `soap:"Emissivity,xs:float"`
+	Emissivity float64 `soap:"Emissivity,xs:float,ns=tth"`
 	// Local element form: qualified.
-	DistanceToObject float64 `soap:"DistanceToObject,xs:float"`
+	DistanceToObject float64 `soap:"DistanceToObject,xs:float,ns=tth"`
 	// Local element form: qualified. Optional.
-	RelativeHumidity float64 `soap:"RelativeHumidity,xs:float"`
+	RelativeHumidity *float64 `soap:"RelativeHumidity,xs:float,ns=tth"`
 	// Local element form: qualified. Optional.
-	AtmosphericTemperature float64 `soap:"AtmosphericTemperature,xs:float"`
+	AtmosphericTemperature *float64 `soap:"AtmosphericTemperature,xs:float,ns=tth"`
 	// Local element form: qualified. Optional.
-	AtmosphericTransmittance float64 `soap:"AtmosphericTransmittance,xs:float"`
+	AtmosphericTransmittance *float64 `soap:"AtmosphericTransmittance,xs:float,ns=tth"`
 	// Local element form: qualified. Optional.
-	ExtOpticsTemperature float64 `soap:"ExtOpticsTemperature,xs:float"`
+	ExtOpticsTemperature *float64 `soap:"ExtOpticsTemperature,xs:float,ns=tth"`
 	// Local element form: qualified. Optional.
-	ExtOpticsTransmittance float64 `soap:"ExtOpticsTransmittance,xs:float"`
+	ExtOpticsTransmittance *float64 `soap:"ExtOpticsTransmittance,xs:float,ns=tth"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The schema allows extra elements.
 type RadiometryConfiguration struct {
 	// Local element form: qualified. Optional.
-	RadiometryGlobalParameters RadiometryGlobalParameters `soap:"RadiometryGlobalParameters"`
+	RadiometryGlobalParameters *RadiometryGlobalParameters `soap:"RadiometryGlobalParameters,ns=tth"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // Describes valid ranges for the different radiometry parameters required for accurate temperature calculation. The schema allows extra elements.
 type RadiometryGlobalParameterOptions struct {
 	// Local element form: qualified.
-	ReflectedAmbientTemperature schema.FloatRange `soap:"ReflectedAmbientTemperature"`
+	ReflectedAmbientTemperature schema.FloatRange `soap:"ReflectedAmbientTemperature,ns=tth"`
 	// Local element form: qualified.
-	Emissivity schema.FloatRange `soap:"Emissivity"`
+	Emissivity schema.FloatRange `soap:"Emissivity,ns=tth"`
 	// Local element form: qualified.
-	DistanceToObject schema.FloatRange `soap:"DistanceToObject"`
+	DistanceToObject schema.FloatRange `soap:"DistanceToObject,ns=tth"`
 	// Local element form: qualified. Optional.
-	RelativeHumidity schema.FloatRange `soap:"RelativeHumidity"`
+	RelativeHumidity *schema.FloatRange `soap:"RelativeHumidity,ns=tth"`
 	// Local element form: qualified. Optional.
-	AtmosphericTemperature schema.FloatRange `soap:"AtmosphericTemperature"`
+	AtmosphericTemperature *schema.FloatRange `soap:"AtmosphericTemperature,ns=tth"`
 	// Local element form: qualified. Optional.
-	AtmosphericTransmittance schema.FloatRange `soap:"AtmosphericTransmittance"`
+	AtmosphericTransmittance *schema.FloatRange `soap:"AtmosphericTransmittance,ns=tth"`
 	// Local element form: qualified. Optional.
-	ExtOpticsTemperature schema.FloatRange `soap:"ExtOpticsTemperature"`
+	ExtOpticsTemperature *schema.FloatRange `soap:"ExtOpticsTemperature,ns=tth"`
 	// Local element form: qualified. Optional.
-	ExtOpticsTransmittance schema.FloatRange `soap:"ExtOpticsTransmittance"`
+	ExtOpticsTransmittance *schema.FloatRange `soap:"ExtOpticsTransmittance,ns=tth"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The schema allows extra elements.
 type RadiometryConfigurationOptions struct {
 	// Local element form: qualified. Optional.
-	RadiometryGlobalParameterOptions RadiometryGlobalParameterOptions `soap:"RadiometryGlobalParameterOptions"`
+	RadiometryGlobalParameterOptions *RadiometryGlobalParameterOptions `soap:"RadiometryGlobalParameterOptions,ns=tth"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 type GetConfigurationRequest struct {
 	// Local element form: qualified.
-	VideoSourceToken schema.ReferenceToken `soap:"VideoSourceToken,xs:string"`
+	VideoSourceToken schema.ReferenceToken `soap:"VideoSourceToken,xs:string,ns=tth"`
 }
 
 type GetConfigurationOptionsRequest struct {
 	// Local element form: qualified.
-	VideoSourceToken schema.ReferenceToken `soap:"VideoSourceToken,xs:string"`
+	VideoSourceToken schema.ReferenceToken `soap:"VideoSourceToken,xs:string,ns=tth"`
 }
 
 // Response value.
 type GetConfigurationOptionsResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	ConfigurationOptions ConfigurationOptions `soap:"ConfigurationOptions"`
+	ConfigurationOptions ConfigurationOptions `soap:"ConfigurationOptions,ns=tth"`
 }
 
 // Response value.
 type GetConfigurationResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	Configuration Configuration `soap:"Configuration"`
+	Configuration Configuration `soap:"Configuration,ns=tth"`
 }
 
 type GetConfigurationsRequest struct {
@@ -168,31 +193,31 @@ type GetConfigurationsRequest struct {
 type GetConfigurationsResponse struct {
 	soap.Issues
 	// Local element form: qualified. Optional.
-	Configurations []Configurations `soap:"Configurations"`
+	Configurations []Configurations `soap:"Configurations,ns=tth"`
 }
 
 type GetRadiometryConfigurationRequest struct {
 	// Local element form: qualified.
-	VideoSourceToken schema.ReferenceToken `soap:"VideoSourceToken,xs:string"`
+	VideoSourceToken schema.ReferenceToken `soap:"VideoSourceToken,xs:string,ns=tth"`
 }
 
 type GetRadiometryConfigurationOptionsRequest struct {
 	// Local element form: qualified.
-	VideoSourceToken schema.ReferenceToken `soap:"VideoSourceToken,xs:string"`
+	VideoSourceToken schema.ReferenceToken `soap:"VideoSourceToken,xs:string,ns=tth"`
 }
 
 // Response value.
 type GetRadiometryConfigurationOptionsResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	ConfigurationOptions RadiometryConfigurationOptions `soap:"ConfigurationOptions"`
+	ConfigurationOptions RadiometryConfigurationOptions `soap:"ConfigurationOptions,ns=tth"`
 }
 
 // Response value.
 type GetRadiometryConfigurationResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	Configuration RadiometryConfiguration `soap:"Configuration"`
+	Configuration RadiometryConfiguration `soap:"Configuration,ns=tth"`
 }
 
 type GetServiceCapabilitiesRequest struct {
@@ -202,14 +227,14 @@ type GetServiceCapabilitiesRequest struct {
 type GetServiceCapabilitiesResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	Capabilities Capabilities `soap:"Capabilities"`
+	Capabilities Capabilities `soap:"Capabilities,ns=tth"`
 }
 
 type SetConfigurationRequest struct {
 	// Local element form: qualified.
-	VideoSourceToken schema.ReferenceToken `soap:"VideoSourceToken,xs:string"`
+	VideoSourceToken schema.ReferenceToken `soap:"VideoSourceToken,xs:string,ns=tth"`
 	// Local element form: qualified.
-	Configuration Configuration `soap:"Configuration"`
+	Configuration Configuration `soap:"Configuration,ns=tth"`
 }
 
 // Response value.
@@ -219,9 +244,9 @@ type SetConfigurationResponse struct {
 
 type SetRadiometryConfigurationRequest struct {
 	// Local element form: qualified.
-	VideoSourceToken schema.ReferenceToken `soap:"VideoSourceToken,xs:string"`
+	VideoSourceToken schema.ReferenceToken `soap:"VideoSourceToken,xs:string,ns=tth"`
 	// Local element form: qualified.
-	Configuration RadiometryConfiguration `soap:"Configuration"`
+	Configuration RadiometryConfiguration `soap:"Configuration,ns=tth"`
 }
 
 // Response value.
@@ -229,104 +254,168 @@ type SetRadiometryConfigurationResponse struct {
 	soap.Issues
 }
 
-// ActionGetServiceCapabilities is the SOAP action for GetServiceCapabilities.
+// ActionGetServiceCapabilities is the SOAP action for GetServiceCapabilities, as the WSDL binding writes it.
 const ActionGetServiceCapabilities = "http://www.onvif.org/ver10/thermal/wsdl/GetServiceCapabilities"
+
+// OpGetServiceCapabilities describes GetServiceCapabilities. The body element is the WSDL input element.
+var OpGetServiceCapabilities = soap.Operation{
+	Service: "http://www.onvif.org/ver10/thermal/wsdl",
+	Name:    "GetServiceCapabilities",
+	Action:  ActionGetServiceCapabilities,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/thermal/wsdl", Local: "GetServiceCapabilities"},
+}
 
 // GetServiceCapabilities is a service portType operation.
 func GetServiceCapabilities(ctx context.Context, caller soap.Caller, req GetServiceCapabilitiesRequest) (*GetServiceCapabilitiesResponse, error) {
 	resp := new(GetServiceCapabilitiesResponse)
-	err := caller.Call(ctx, "", ActionGetServiceCapabilities, req, resp)
+	err := caller.Call(ctx, OpGetServiceCapabilities, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetConfigurationOptions is the SOAP action for GetConfigurationOptions.
+// ActionGetConfigurationOptions is the SOAP action for GetConfigurationOptions, as the WSDL binding writes it.
 const ActionGetConfigurationOptions = "http://www.onvif.org/ver10/thermal/wsdl/GetConfigurationOptions"
+
+// OpGetConfigurationOptions describes GetConfigurationOptions. The body element is the WSDL input element.
+var OpGetConfigurationOptions = soap.Operation{
+	Service: "http://www.onvif.org/ver10/thermal/wsdl",
+	Name:    "GetConfigurationOptions",
+	Action:  ActionGetConfigurationOptions,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/thermal/wsdl", Local: "GetConfigurationOptions"},
+}
 
 // GetConfigurationOptions is a service portType operation.
 func GetConfigurationOptions(ctx context.Context, caller soap.Caller, req GetConfigurationOptionsRequest) (*GetConfigurationOptionsResponse, error) {
 	resp := new(GetConfigurationOptionsResponse)
-	err := caller.Call(ctx, "", ActionGetConfigurationOptions, req, resp)
+	err := caller.Call(ctx, OpGetConfigurationOptions, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetConfiguration is the SOAP action for GetConfiguration.
+// ActionGetConfiguration is the SOAP action for GetConfiguration, as the WSDL binding writes it.
 const ActionGetConfiguration = "http://www.onvif.org/ver10/thermal/wsdl/GetConfiguration"
+
+// OpGetConfiguration describes GetConfiguration. The body element is the WSDL input element.
+var OpGetConfiguration = soap.Operation{
+	Service: "http://www.onvif.org/ver10/thermal/wsdl",
+	Name:    "GetConfiguration",
+	Action:  ActionGetConfiguration,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/thermal/wsdl", Local: "GetConfiguration"},
+}
 
 // GetConfiguration is a service portType operation.
 func GetConfiguration(ctx context.Context, caller soap.Caller, req GetConfigurationRequest) (*GetConfigurationResponse, error) {
 	resp := new(GetConfigurationResponse)
-	err := caller.Call(ctx, "", ActionGetConfiguration, req, resp)
+	err := caller.Call(ctx, OpGetConfiguration, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetConfigurations is the SOAP action for GetConfigurations.
+// ActionGetConfigurations is the SOAP action for GetConfigurations, as the WSDL binding writes it.
 const ActionGetConfigurations = "http://www.onvif.org/ver10/thermal/wsdl/GetConfigurations"
+
+// OpGetConfigurations describes GetConfigurations. The body element is the WSDL input element.
+var OpGetConfigurations = soap.Operation{
+	Service: "http://www.onvif.org/ver10/thermal/wsdl",
+	Name:    "GetConfigurations",
+	Action:  ActionGetConfigurations,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/thermal/wsdl", Local: "GetConfigurations"},
+}
 
 // GetConfigurations is a service portType operation.
 func GetConfigurations(ctx context.Context, caller soap.Caller, req GetConfigurationsRequest) (*GetConfigurationsResponse, error) {
 	resp := new(GetConfigurationsResponse)
-	err := caller.Call(ctx, "", ActionGetConfigurations, req, resp)
+	err := caller.Call(ctx, OpGetConfigurations, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionSetConfiguration is the SOAP action for SetConfiguration.
+// ActionSetConfiguration is the SOAP action for SetConfiguration, as the WSDL binding writes it.
 const ActionSetConfiguration = "http://www.onvif.org/ver10/thermal/wsdl/SetConfiguration"
+
+// OpSetConfiguration describes SetConfiguration. The body element is the WSDL input element.
+var OpSetConfiguration = soap.Operation{
+	Service: "http://www.onvif.org/ver10/thermal/wsdl",
+	Name:    "SetConfiguration",
+	Action:  ActionSetConfiguration,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/thermal/wsdl", Local: "SetConfiguration"},
+}
 
 // SetConfiguration is a service portType operation.
 func SetConfiguration(ctx context.Context, caller soap.Caller, req SetConfigurationRequest) (*SetConfigurationResponse, error) {
 	resp := new(SetConfigurationResponse)
-	err := caller.Call(ctx, "", ActionSetConfiguration, req, resp)
+	err := caller.Call(ctx, OpSetConfiguration, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetRadiometryConfigurationOptions is the SOAP action for GetRadiometryConfigurationOptions.
+// ActionGetRadiometryConfigurationOptions is the SOAP action for GetRadiometryConfigurationOptions, as the WSDL binding writes it.
 const ActionGetRadiometryConfigurationOptions = "http://www.onvif.org/ver10/thermal/wsdl/GetRadiometryConfigurationOptions"
+
+// OpGetRadiometryConfigurationOptions describes GetRadiometryConfigurationOptions. The body element is the WSDL input element.
+var OpGetRadiometryConfigurationOptions = soap.Operation{
+	Service: "http://www.onvif.org/ver10/thermal/wsdl",
+	Name:    "GetRadiometryConfigurationOptions",
+	Action:  ActionGetRadiometryConfigurationOptions,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/thermal/wsdl", Local: "GetRadiometryConfigurationOptions"},
+}
 
 // GetRadiometryConfigurationOptions is a service portType operation.
 func GetRadiometryConfigurationOptions(ctx context.Context, caller soap.Caller, req GetRadiometryConfigurationOptionsRequest) (*GetRadiometryConfigurationOptionsResponse, error) {
 	resp := new(GetRadiometryConfigurationOptionsResponse)
-	err := caller.Call(ctx, "", ActionGetRadiometryConfigurationOptions, req, resp)
+	err := caller.Call(ctx, OpGetRadiometryConfigurationOptions, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetRadiometryConfiguration is the SOAP action for GetRadiometryConfiguration.
+// ActionGetRadiometryConfiguration is the SOAP action for GetRadiometryConfiguration, as the WSDL binding writes it.
 const ActionGetRadiometryConfiguration = "http://www.onvif.org/ver10/thermal/wsdl/GetRadiometryConfiguration"
+
+// OpGetRadiometryConfiguration describes GetRadiometryConfiguration. The body element is the WSDL input element.
+var OpGetRadiometryConfiguration = soap.Operation{
+	Service: "http://www.onvif.org/ver10/thermal/wsdl",
+	Name:    "GetRadiometryConfiguration",
+	Action:  ActionGetRadiometryConfiguration,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/thermal/wsdl", Local: "GetRadiometryConfiguration"},
+}
 
 // GetRadiometryConfiguration is a service portType operation.
 func GetRadiometryConfiguration(ctx context.Context, caller soap.Caller, req GetRadiometryConfigurationRequest) (*GetRadiometryConfigurationResponse, error) {
 	resp := new(GetRadiometryConfigurationResponse)
-	err := caller.Call(ctx, "", ActionGetRadiometryConfiguration, req, resp)
+	err := caller.Call(ctx, OpGetRadiometryConfiguration, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionSetRadiometryConfiguration is the SOAP action for SetRadiometryConfiguration.
+// ActionSetRadiometryConfiguration is the SOAP action for SetRadiometryConfiguration, as the WSDL binding writes it.
 const ActionSetRadiometryConfiguration = "http://www.onvif.org/ver10/thermal/wsdl/SetRadiometryConfiguration"
+
+// OpSetRadiometryConfiguration describes SetRadiometryConfiguration. The body element is the WSDL input element.
+var OpSetRadiometryConfiguration = soap.Operation{
+	Service: "http://www.onvif.org/ver10/thermal/wsdl",
+	Name:    "SetRadiometryConfiguration",
+	Action:  ActionSetRadiometryConfiguration,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/thermal/wsdl", Local: "SetRadiometryConfiguration"},
+}
 
 // SetRadiometryConfiguration is a service portType operation.
 func SetRadiometryConfiguration(ctx context.Context, caller soap.Caller, req SetRadiometryConfigurationRequest) (*SetRadiometryConfigurationResponse, error) {
 	resp := new(SetRadiometryConfigurationResponse)
-	err := caller.Call(ctx, "", ActionSetRadiometryConfiguration, req, resp)
+	err := caller.Call(ctx, OpSetRadiometryConfiguration, req, resp)
 	if err != nil {
 		return nil, err
 	}

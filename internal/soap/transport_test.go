@@ -19,7 +19,7 @@ const sampleAction = "http://www.onvif.org/ver10/device/wsdl/GetServices"
 type sampleRequest struct {
 	Include bool                `soap:"IncludeCapability,xs:boolean"`
 	Version schema.OnvifVersion `soap:"Version"`
-	Label   string              `soap:"Label,xs:string"`
+	Label   *string             `soap:"Label,xs:string"`
 }
 
 type sampleResponse struct {
@@ -60,12 +60,13 @@ func TestCallPostsSOAP12(t *testing.T) {
 	defer srv.Close()
 
 	var resolved string
-	tr := &soap.Transport{Resolve: func(action string) (string, error) {
-		resolved = action
-		return srv.URL, nil
+	tr := &soap.Transport{Resolve: func(op soap.Operation) (soap.Operation, error) {
+		resolved = op.Action
+		op.Endpoint = srv.URL
+		return op, nil
 	}}
 	var got sampleResponse
-	err := tr.Call(context.Background(), "", sampleAction, sampleRequest{
+	err := tr.Call(context.Background(), testOp("", sampleAction), sampleRequest{
 		Include: true,
 		Version: schema.OnvifVersion{Major: 21, Minor: 6},
 	}, &got)
@@ -83,11 +84,11 @@ func TestCallPostsSOAP12(t *testing.T) {
 	}
 	for _, want := range []string{
 		`xmlns:s="http://www.w3.org/2003/05/soap-envelope"`,
-		`xmlns:u="http://www.onvif.org/ver10/device/wsdl"`,
+		`xmlns:tds="http://www.onvif.org/ver10/device/wsdl"`,
 		`<s:Body>`,
-		`<u:GetServices>`,
-		`<u:IncludeCapability>true</u:IncludeCapability>`,
-		`<u:Version>`,
+		`<tds:GetServices>`,
+		`<tds:IncludeCapability>true</tds:IncludeCapability>`,
+		`<tds:Version>`,
 		`<tt:Major>21</tt:Major>`,
 		`<tt:Minor>6</tt:Minor>`,
 	} {
@@ -98,8 +99,8 @@ func TestCallPostsSOAP12(t *testing.T) {
 	if strings.Contains(gotBody, "Header") {
 		t.Fatalf("envelope contains a SOAP header:\n%s", gotBody)
 	}
-	if strings.Contains(gotBody, "<u:Label>") {
-		t.Fatalf("empty string was encoded:\n%s", gotBody)
+	if strings.Contains(gotBody, "Label") {
+		t.Fatalf("unset field was encoded:\n%s", gotBody)
 	}
 }
 
@@ -111,7 +112,7 @@ func TestCallMalformedFieldDoesNotFail(t *testing.T) {
 	defer srv.Close()
 
 	var got sampleResponse
-	err := new(soap.Transport).Call(context.Background(), srv.URL, sampleAction, sampleRequest{}, &got)
+	err := new(soap.Transport).Call(context.Background(), testOp(srv.URL, sampleAction), sampleRequest{}, &got)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -133,7 +134,7 @@ func TestCallHTTP400(t *testing.T) {
 
 	var got sampleResponse
 	got.Value = true
-	err := new(soap.Transport).Call(context.Background(), srv.URL, sampleAction, sampleRequest{}, &got)
+	err := new(soap.Transport).Call(context.Background(), testOp(srv.URL, sampleAction), sampleRequest{}, &got)
 	var status *soap.StatusError
 	if !errors.As(err, &status) || status.StatusCode != http.StatusBadRequest {
 		t.Fatalf("error = %v", err)
@@ -156,7 +157,7 @@ func TestCallFault(t *testing.T) {
 	defer srv.Close()
 
 	var got sampleResponse
-	err := new(soap.Transport).Call(context.Background(), srv.URL, sampleAction, sampleRequest{}, &got)
+	err := new(soap.Transport).Call(context.Background(), testOp(srv.URL, sampleAction), sampleRequest{}, &got)
 	var fault *soap.FaultError
 	if !errors.As(err, &fault) {
 		t.Fatalf("error = %v", err)
@@ -190,7 +191,7 @@ func TestCallFaultDetail(t *testing.T) {
 	defer srv.Close()
 
 	var got sampleResponse
-	err := new(soap.Transport).Call(context.Background(), srv.URL, sampleAction, sampleRequest{}, &got)
+	err := new(soap.Transport).Call(context.Background(), testOp(srv.URL, sampleAction), sampleRequest{}, &got)
 	var fault *soap.FaultError
 	if !errors.As(err, &fault) {
 		t.Fatalf("error = %v", err)
@@ -210,7 +211,7 @@ func TestCallUnauthorizedStatus(t *testing.T) {
 	defer srv.Close()
 
 	var got sampleResponse
-	err := new(soap.Transport).Call(context.Background(), srv.URL, sampleAction, sampleRequest{}, &got)
+	err := new(soap.Transport).Call(context.Background(), testOp(srv.URL, sampleAction), sampleRequest{}, &got)
 	var status *soap.StatusError
 	if !errors.As(err, &status) || status.StatusCode != http.StatusUnauthorized {
 		t.Fatalf("error = %v", err)
@@ -226,22 +227,9 @@ func TestCallOversizedBody(t *testing.T) {
 	defer srv.Close()
 
 	var got sampleResponse
-	err := new(soap.Transport).Call(context.Background(), srv.URL, sampleAction, sampleRequest{}, &got)
+	err := new(soap.Transport).Call(context.Background(), testOp(srv.URL, sampleAction), sampleRequest{}, &got)
 	if !errors.Is(err, soap.ErrDocumentTooLarge) {
 		t.Fatalf("error = %v", err)
-	}
-}
-
-func TestSplitAction(t *testing.T) {
-	ns, op, err := soap.SplitAction(sampleAction)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if ns != "http://www.onvif.org/ver10/device/wsdl" || op != "GetServices" {
-		t.Fatalf("ns=%s op=%s", ns, op)
-	}
-	if _, _, err := soap.SplitAction("GetServices"); err == nil {
-		t.Fatal("bare name accepted")
 	}
 }
 
@@ -256,7 +244,7 @@ func TestCallPassesResponseBody(t *testing.T) {
 	var got string
 	ctx := soap.WithResponseBody(context.Background(), func(b []byte) { got = string(b) })
 	var resp sampleResponse
-	if err := (&soap.Transport{}).Call(ctx, srv.URL, sampleAction, &sampleRequest{}, &resp); err != nil {
+	if err := (&soap.Transport{}).Call(ctx, testOp(srv.URL, sampleAction), &sampleRequest{}, &resp); err != nil {
 		t.Fatal(err)
 	}
 	if got != reply || !resp.Value {

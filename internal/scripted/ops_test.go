@@ -158,7 +158,7 @@ func TestPullPoint(t *testing.T) {
 	started := time.Now()
 	_, err = event.PullMessages(ctx, &soap.Transport{
 		HTTP:    cap.client(),
-		Resolve: func(string) (string, error) { return addr, nil },
+		Resolve: func(op soap.Operation) (soap.Operation, error) { op.Endpoint = addr; return op, nil },
 	}, event.PullMessagesRequest{Timeout: "PT60S", MessageLimit: 1})
 	elapsed := time.Since(started)
 	if fault, ok := err.(*soap.FaultError); ok {
@@ -182,7 +182,7 @@ func TestPullPoint(t *testing.T) {
 
 	_, err = event.Renew(ctx, &soap.Transport{
 		HTTP:    cap.client(),
-		Resolve: func(string) (string, error) { return addr, nil },
+		Resolve: func(op soap.Operation) (soap.Operation, error) { op.Endpoint = addr; return op, nil },
 	}, schema.WsntRenew{TerminationTime: "PT60S"})
 	if fault, ok := err.(*soap.FaultError); ok {
 		t.Fatalf("Renew fault: %v", fault)
@@ -199,7 +199,7 @@ func TestPullPoint(t *testing.T) {
 
 	unsub, err := event.Unsubscribe(ctx, &soap.Transport{
 		HTTP:    cap.client(),
-		Resolve: func(string) (string, error) { return addr, nil },
+		Resolve: func(op soap.Operation) (soap.Operation, error) { op.Endpoint = addr; return op, nil },
 	}, schema.WsntUnsubscribe{})
 	if err != nil {
 		t.Fatalf("Unsubscribe: %v", err)
@@ -337,8 +337,8 @@ func countLocal(t *testing.T, body []byte, local string) int {
 }
 
 type captured struct {
-	base http.RoundTripper
-	mu   sync.Mutex
+	base   http.RoundTripper
+	mu     sync.Mutex
 	resp   []byte
 	hdr    http.Header
 	status int
@@ -348,7 +348,7 @@ func callerFor(srv *httptest.Server) (soap.Caller, *captured) {
 	cap := &captured{base: &http.Transport{Proxy: nil}}
 	return &soap.Transport{
 		HTTP:    &http.Client{Timeout: 5 * time.Second, Transport: cap},
-		Resolve: func(string) (string, error) { return srv.URL, nil },
+		Resolve: func(op soap.Operation) (soap.Operation, error) { op.Endpoint = srv.URL; return op, nil },
 	}, cap
 }
 

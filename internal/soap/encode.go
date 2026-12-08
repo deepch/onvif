@@ -3,163 +3,180 @@ package soap
 import (
 	"bytes"
 	"encoding/xml"
+	"errors"
 	"fmt"
-	"net/url"
 	"reflect"
 	"strconv"
 	"strings"
 )
 
 const (
-	envelopeNamespace = "http://www.w3.org/2003/05/soap-envelope"
-	schemaNamespace   = "http://www.onvif.org/ver10/schema"
-	schemaPackage     = "github.com/deepch/onvif/schema"
+	envelopeNamespace   = "http://www.w3.org/2003/05/soap-envelope"
+	addressingNamespace = "http://www.w3.org/2005/08/addressing"
+	xmlNamespace        = "http://www.w3.org/XML/1998/namespace"
 
-	// eventsNamespace is the targetNamespace of spec/wsdl/ver10/events/wsdl/event.wsdl.
-	eventsNamespace = "http://www.onvif.org/ver10/events/wsdl"
-	// wsnBindingNamespace is the targetNamespace of spec/wsdl/docs.oasis-open.org/wsn/bw-2.wsdl.
-	wsnBindingNamespace = "http://docs.oasis-open.org/wsn/bw-2/"
-	// wsnSchemaNamespace is the targetNamespace of spec/xsd/docs.oasis-open.org/wsn/b-2.xsd.
-	// It is not the bw-2 binding namespace.
-	wsnSchemaNamespace = "http://docs.oasis-open.org/wsn/b-2"
+	envelopePrefix   = "s"
+	addressingPrefix = "wsa"
 )
 
-// SplitAction splits a SOAP action URI into the service namespace and the
-// operation name. The operation is the final path segment.
-func SplitAction(action string) (namespace, operation string, err error) {
-	if action == "" || strings.ContainsAny(action, " \t\r\n") {
-		return "", "", fmt.Errorf("soap: invalid action %q", action)
-	}
-	i := strings.LastIndex(action, "/")
-	if i <= 0 || i == len(action)-1 {
-		return "", "", fmt.Errorf("soap: action %q has no operation", action)
-	}
-	namespace = action[:i]
-	operation = action[i+1:]
-	if !xmlName(operation) {
-		return "", "", fmt.Errorf("soap: action %q has an invalid operation name", action)
-	}
-	u, perr := url.Parse(namespace)
-	if perr != nil || !u.IsAbs() || u.Hostname() == "" || (u.Scheme != "http" && u.Scheme != "https") {
-		return "", "", fmt.Errorf("soap: action %q has an invalid service namespace", action)
-	}
-	return namespace, operation, nil
+// envelope is one encoded request. The WS-Security block is added by
+// build, so each authentication attempt gets its own header without
+// rewriting the rest of the document.
+type envelope struct {
+	start  string // <s:Envelope ...> with every namespace declaration
+	header string // header blocks other than WS-Security
+	body   string // the body element
 }
 
-func xmlName(s string) bool {
-	if s == "" {
-		return false
+// build returns the document with security, which may be empty, as the
+// first header block.
+func (e envelope) build(security string) []byte {
+	var b bytes.Buffer
+	b.Grow(len(e.start) + len(e.header) + len(e.body) + len(security) + 96)
+	b.WriteString(`<?xml version="1.0" encoding="UTF-8"?>`)
+	b.WriteString(e.start)
+	if security != "" || e.header != "" {
+		b.WriteString("<s:Header>")
+		b.WriteString(security)
+		b.WriteString(e.header)
+		b.WriteString("</s:Header>")
 	}
-	for i := 0; i < len(s); i++ {
-		c := s[i]
-		letter := c == '_' || (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z')
-		if i == 0 {
-			if !letter {
-				return false
-			}
-			continue
-		}
-		digit := c >= '0' && c <= '9'
-		if !letter && !digit && c != '-' && c != '.' {
-			return false
-		}
-	}
-	return true
+	b.WriteString("<s:Body>")
+	b.WriteString(e.body)
+	b.WriteString("</s:Body></s:Envelope>")
+	return b.Bytes()
 }
 
-// bodyElement returns the WSDL input element for a SOAP action.
-//
-// The last path segment is that element for GetDeviceInformation and for
-// GetPkcs10Request. Event actions put the port type and the message name
-// in the action. In event.wsdl the message CreatePullPointSubscriptionRequest
-// points at tev:CreatePullPointSubscription, and PullMessagesRequest points
-// at tev:PullMessages, both in the events target namespace. In bw-2.wsdl the
-// message RenewRequest points at wsnt:Renew, and UnsubscribeRequest points
-// at wsnt:Unsubscribe, both in the b-2 schema namespace.
-func bodyElement(action string) (namespace, local string, err error) {
-	namespace, local, err = SplitAction(action)
-	if err != nil {
-		return "", "", err
-	}
-	if strings.Contains(action, "EventPortType") || strings.Contains(action, "PullPointSubscription") {
-		return eventsNamespace, inputLocal(local), nil
-	}
-	if strings.HasPrefix(action, wsnBindingNamespace) {
-		return wsnSchemaNamespace, inputLocal(local), nil
-	}
-	return namespace, local, nil
-}
-
-// inputLocal turns a WSDL message name into the input element local name
-// for the event and WS-Notification actions above. Those messages are
-// named with a Request suffix. The element itself keeps a Request suffix
-// when the action's last segment is already the element, so this is not
-// applied to every action.
-func inputLocal(message string) string {
-	base, ok := strings.CutSuffix(message, "Request")
-	if ok && xmlName(base) {
-		return base
-	}
-	return message
-}
-
-// encodeEnvelope writes a SOAP 1.2 envelope for one operation.
-//
-// The operation element is the WSDL input element. Child elements of a
-// struct use that struct's namespace: types from the schema package use
-// the tt namespace, and other structs stay in the operation namespace.
-// Booleans are always written, because false is a value. Empty strings,
-// empty slices, and zero numbers are omitted.
-func encodeEnvelope(action string, request any) ([]byte, error) {
-	namespace, operation, err := bodyElement(action)
+// Encode returns the SOAP 1.2 envelope for one call, with no WS-Security
+// header. endpoint is the address the call is posted to; it fills an
+// empty wsa:To.
+func Encode(op Operation, endpoint string, request any) ([]byte, error) {
+	env, err := encodeEnvelope(op, endpoint, request)
 	if err != nil {
 		return nil, err
 	}
+	return env.build(""), nil
+}
+
+// encodeEnvelope writes the body element and the header blocks.
+//
+// The body element is op.Input. Each child element takes the namespace in
+// its tag's ns option, which the generator writes from the schema: a
+// qualified local element is in the target namespace of the schema that
+// declares it, and a referenced element is in its own namespace. A field
+// with no ns option takes its parent's namespace. op.Alias replaces
+// op.Service wherever it would be written.
+//
+// A value field is always written, so a zero is sent. A nil pointer is
+// omitted. A slice writes one element per item. Any content is written as
+// given after a well-formedness check.
+func encodeEnvelope(op Operation, endpoint string, request any) (envelope, error) {
+	if op.Input.Local == "" || !xmlName(op.Input.Local) {
+		return envelope{}, fmt.Errorf("soap: operation %q has no valid input element", op.Name)
+	}
+	e := &encoder{service: op.Service, alias: op.Alias}
 	value, err := requestValue(request)
 	if err != nil {
-		return nil, err
+		return envelope{}, err
 	}
-	var buf bytes.Buffer
-	buf.WriteString(`<?xml version="1.0" encoding="UTF-8"?>`)
-	buf.WriteString(`<s:Envelope xmlns:s="`)
-	writeEscaped(&buf, envelopeNamespace)
-	buf.WriteByte('"')
-	if namespace != schemaNamespace {
-		buf.WriteString(` xmlns:u="`)
-		writeEscaped(&buf, namespace)
-		buf.WriteByte('"')
-	}
-	buf.WriteString(` xmlns:tt="`)
-	writeEscaped(&buf, schemaNamespace)
-	buf.WriteString(`"><s:Body><`)
-	pfx := prefixFor(namespace)
-	buf.WriteString(pfx)
-	buf.WriteByte(':')
-	buf.WriteString(operation)
+	var body bytes.Buffer
+	name := e.qname(op.Input.Space, op.Input.Local)
+	body.WriteByte('<')
+	body.WriteString(name)
 	if value.IsValid() {
-		if err := writeAttrs(&buf, value); err != nil {
-			return nil, err
+		if err := e.writeAttrs(&body, value); err != nil {
+			return envelope{}, err
 		}
 	}
-	buf.WriteByte('>')
+	body.WriteByte('>')
 	if value.IsValid() {
-		if err := writeElements(&buf, value, namespace); err != nil {
-			return nil, err
+		if err := e.writeElements(&body, value, op.Input.Space); err != nil {
+			return envelope{}, err
 		}
 	}
-	buf.WriteString("</")
-	buf.WriteString(pfx)
-	buf.WriteByte(':')
-	buf.WriteString(operation)
-	buf.WriteString("></s:Body></s:Envelope>")
-	return buf.Bytes(), nil
+	body.WriteString("</")
+	body.WriteString(name)
+	body.WriteByte('>')
+
+	header, err := e.writeHeader(op, endpoint)
+	if err != nil {
+		return envelope{}, err
+	}
+
+	var start bytes.Buffer
+	start.WriteString(`<s:Envelope xmlns:s="`)
+	writeEscaped(&start, envelopeNamespace)
+	start.WriteByte('"')
+	for _, uri := range e.order {
+		start.WriteString(` xmlns:`)
+		start.WriteString(e.prefixes[uri])
+		start.WriteString(`="`)
+		writeEscaped(&start, e.declared(uri))
+		start.WriteByte('"')
+	}
+	start.WriteByte('>')
+	return envelope{start: start.String(), header: header, body: body.String()}, nil
 }
 
-func prefixFor(ns string) string {
-	if ns == schemaNamespace {
-		return "tt"
+type encoder struct {
+	service  string
+	alias    string
+	prefixes map[string]string // namespace URI -> prefix
+	used     map[string]bool   // prefix -> taken
+	order    []string
+}
+
+// declared is the URI written for uri: the camera's alias for the
+// service namespace, or uri itself.
+func (e *encoder) declared(uri string) string {
+	if e.alias != "" && uri == e.service {
+		return e.alias
 	}
-	return "u"
+	return uri
+}
+
+// prefix returns the prefix for uri and declares it on first use.
+func (e *encoder) prefix(uri string) string {
+	if uri == xmlNamespace {
+		return "xml"
+	}
+	if p, ok := e.prefixes[uri]; ok {
+		return p
+	}
+	if e.prefixes == nil {
+		e.prefixes = map[string]string{}
+		e.used = map[string]bool{envelopePrefix: true, "xml": true, "xmlns": true}
+	}
+	p := namespacePrefix[uri]
+	if uri == addressingNamespace {
+		p = addressingPrefix
+	}
+	if p == "" || e.used[p] {
+		base := p
+		if base == "" {
+			base = "ns"
+		}
+		for i := 1; ; i++ {
+			cand := base + strconv.Itoa(i)
+			if !e.used[cand] {
+				p = cand
+				break
+			}
+		}
+	}
+	e.used[p] = true
+	e.prefixes[uri] = p
+	e.order = append(e.order, uri)
+	return p
+}
+
+// qname is the written name of local in namespace uri. No namespace
+// writes the bare local name.
+func (e *encoder) qname(uri, local string) string {
+	if uri == "" {
+		return local
+	}
+	return e.prefix(uri) + ":" + local
 }
 
 func requestValue(request any) (reflect.Value, error) {
@@ -179,101 +196,114 @@ func requestValue(request any) (reflect.Value, error) {
 	return v, nil
 }
 
-func writeElements(buf *bytes.Buffer, v reflect.Value, elemNS string) error {
-	t := v.Type()
-	for i := 0; i < t.NumField(); i++ {
-		sf := t.Field(i)
-		spec, ok, err := parseTag(sf)
-		if err != nil {
-			return err
-		}
-		if !ok || spec.attr {
+func (e *encoder) writeElements(buf *bytes.Buffer, v reflect.Value, parentNS string) error {
+	fields, err := compile(v.Type())
+	if err != nil {
+		return err
+	}
+	for _, spec := range fields.order {
+		field := v.FieldByIndex(spec.index)
+		switch {
+		case spec.attr:
 			continue
-		}
-		if err := writeElement(buf, spec, v.Field(i), elemNS); err != nil {
-			return err
+		case spec.chardata:
+			field, ok := deref(field)
+			if !ok {
+				continue
+			}
+			text, err := scalarText(field)
+			if err != nil {
+				return err
+			}
+			writeEscaped(buf, text)
+		case spec.any:
+			raw := field.Interface().(Any).XML
+			if strings.TrimSpace(raw) == "" {
+				continue
+			}
+			if err := checkAny(raw); err != nil {
+				return err
+			}
+			buf.WriteString(raw)
+		default:
+			ns := parentNS
+			if spec.hasNS {
+				ns = spec.ns
+			}
+			if err := e.writeElement(buf, spec, field, ns); err != nil {
+				return err
+			}
 		}
 	}
 	return nil
 }
 
-func writeElement(buf *bytes.Buffer, spec fieldSpec, v reflect.Value, elemNS string) error {
+// deref follows pointers. A nil pointer reports false.
+func deref(v reflect.Value) (reflect.Value, bool) {
 	for v.Kind() == reflect.Pointer {
 		if v.IsNil() {
-			return nil
+			return reflect.Value{}, false
 		}
 		v = v.Elem()
 	}
+	return v, v.IsValid()
+}
+
+func (e *encoder) writeElement(buf *bytes.Buffer, spec fieldSpec, v reflect.Value, ns string) error {
 	if v.Kind() == reflect.Slice {
 		for i := 0; i < v.Len(); i++ {
-			if err := writeElement(buf, spec, v.Index(i), elemNS); err != nil {
+			if err := e.writeElement(buf, spec, v.Index(i), ns); err != nil {
 				return err
 			}
 		}
 		return nil
 	}
-	if !shouldWrite(v) {
+	v, ok := deref(v)
+	if !ok {
 		return nil
 	}
 	if !xmlName(spec.name) {
 		return fmt.Errorf("soap: invalid XML name %q", spec.name)
 	}
-	pfx := prefixFor(elemNS)
+	name := e.qname(ns, spec.name)
 	buf.WriteByte('<')
-	buf.WriteString(pfx)
-	buf.WriteByte(':')
-	buf.WriteString(spec.name)
+	buf.WriteString(name)
 	if v.Kind() == reflect.Struct {
-		if err := writeAttrs(buf, v); err != nil {
+		if err := e.writeAttrs(buf, v); err != nil {
 			return err
 		}
 		buf.WriteByte('>')
-		if err := writeElements(buf, v, targetNS(v.Type(), elemNS)); err != nil {
+		if err := e.writeElements(buf, v, ns); err != nil {
 			return err
 		}
-		buf.WriteString("</")
-		buf.WriteString(pfx)
-		buf.WriteByte(':')
-		buf.WriteString(spec.name)
+	} else {
 		buf.WriteByte('>')
-		return nil
+		text, err := scalarText(v)
+		if err != nil {
+			return err
+		}
+		writeEscaped(buf, text)
 	}
-	buf.WriteByte('>')
-	text, err := scalarText(v)
-	if err != nil {
-		return err
-	}
-	writeEscaped(buf, text)
 	buf.WriteString("</")
-	buf.WriteString(pfx)
-	buf.WriteByte(':')
-	buf.WriteString(spec.name)
+	buf.WriteString(name)
 	buf.WriteByte('>')
 	return nil
 }
 
-func writeAttrs(buf *bytes.Buffer, v reflect.Value) error {
+func (e *encoder) writeAttrs(buf *bytes.Buffer, v reflect.Value) error {
 	if v.Kind() != reflect.Struct {
 		return nil
 	}
-	t := v.Type()
-	for i := 0; i < t.NumField(); i++ {
-		spec, ok, err := parseTag(t.Field(i))
-		if err != nil {
-			return err
-		}
-		if !ok || !spec.attr {
+	fields, err := compile(v.Type())
+	if err != nil {
+		return err
+	}
+	for _, spec := range fields.order {
+		if !spec.attr {
 			continue
 		}
-		value := v.Field(i)
-		for value.Kind() == reflect.Pointer {
-			if value.IsNil() {
-				value = reflect.Value{}
-				break
-			}
-			value = value.Elem()
-		}
-		if !value.IsValid() || !shouldWrite(value) {
+		value, ok := deref(v.FieldByIndex(spec.index))
+		if !ok {
 			continue
 		}
 		if !xmlName(spec.name) {
@@ -284,7 +314,11 @@ func writeAttrs(buf *bytes.Buffer, v reflect.Value) error {
 			return err
 		}
 		buf.WriteByte(' ')
-		buf.WriteString(spec.name)
+		if spec.hasNS && spec.ns != "" {
+			buf.WriteString(e.qname(spec.ns, spec.name))
+		} else {
+			buf.WriteString(spec.name)
+		}
 		buf.WriteString(`="`)
 		writeEscaped(buf, text)
 		buf.WriteByte('"')
@@ -292,44 +326,58 @@ func writeAttrs(buf *bytes.Buffer, v reflect.Value) error {
 	return nil
 }
 
-func shouldWrite(v reflect.Value) bool {
-	if !v.IsValid() {
-		return false
-	}
-	for v.Kind() == reflect.Pointer {
-		if v.IsNil() {
-			return false
+// writeHeader writes the WS-Addressing blocks and the extra blocks of op.
+func (e *encoder) writeHeader(op Operation, endpoint string) (string, error) {
+	var b bytes.Buffer
+	if a := op.Header.Addressing; a != nil {
+		action := a.Action
+		if action == "" {
+			action = op.Action
 		}
-		v = v.Elem()
-	}
-	switch v.Kind() {
-	case reflect.Bool:
-		return true
-	case reflect.String:
-		return v.String() != ""
-	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
-		return v.Int() != 0
-	case reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64:
-		return v.Uint() != 0
-	case reflect.Float32, reflect.Float64:
-		return v.Float() != 0
-	case reflect.Slice:
-		return v.Len() > 0
-	case reflect.Struct:
-		t := v.Type()
-		for i := 0; i < t.NumField(); i++ {
-			_, ok, err := parseTag(t.Field(i))
-			if err != nil || !ok {
-				continue
-			}
-			if shouldWrite(v.Field(i)) {
-				return true
+		to := a.To
+		if to == "" {
+			to = endpoint
+		}
+		p := e.prefix(addressingNamespace)
+		if action != "" {
+			fmt.Fprintf(&b, `<%s:Action s:mustUnderstand="1">`, p)
+			writeEscaped(&b, action)
+			fmt.Fprintf(&b, `</%s:Action>`, p)
+		}
+		if to != "" {
+			fmt.Fprintf(&b, `<%s:To s:mustUnderstand="1">`, p)
+			writeEscaped(&b, to)
+			fmt.Fprintf(&b, `</%s:To>`, p)
+		}
+		if !a.ReferenceParameters.IsZero() {
+			raw := a.ReferenceParameters.XML
+			marker := ` ` + p + `:IsReferenceParameter="true"`
+			err := walkTopLevel(raw, func(_ xml.StartElement, from, to int) error {
+				el := raw[from:to]
+				end := nameEnd(el)
+				if end < 0 {
+					return errors.New("soap: reference parameter has no name")
+				}
+				b.WriteString(el[:end])
+				b.WriteString(marker)
+				b.WriteString(el[end:])
+				return nil
+			})
+			if err != nil {
+				return "", err
 			}
 		}
-		return false
-	default:
-		return false
 	}
+	for _, block := range op.Header.Blocks {
+		if block.IsZero() {
+			continue
+		}
+		if err := checkAny(block.XML); err != nil {
+			return "", err
+		}
+		b.WriteString(block.XML)
+	}
+	return b.String(), nil
 }
 
 func scalarText(v reflect.Value) (string, error) {
@@ -352,14 +400,25 @@ func scalarText(v reflect.Value) (string, error) {
 	}
 }
 
-func targetNS(t reflect.Type, fallback string) string {
-	for t.Kind() == reflect.Pointer || t.Kind() == reflect.Slice {
-		t = t.Elem()
+func xmlName(s string) bool {
+	if s == "" {
+		return false
 	}
-	if t.Kind() == reflect.Struct && t.PkgPath() == schemaPackage {
-		return schemaNamespace
+	for i := 0; i < len(s); i++ {
+		c := s[i]
+		letter := c == '_' || (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z')
+		if i == 0 {
+			if !letter {
+				return false
+			}
+			continue
+		}
+		digit := c >= '0' && c <= '9'
+		if !letter && !digit && c != '-' && c != '.' {
+			return false
+		}
 	}
-	return fallback
+	return true
 }
 
 func writeEscaped(buf *bytes.Buffer, s string) {

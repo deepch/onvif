@@ -10,6 +10,7 @@ package actionengine
 
 import (
 	"context"
+	"encoding/xml"
 	"github.com/deepch/onvif/internal/soap"
 	"github.com/deepch/onvif/schema"
 )
@@ -17,22 +18,26 @@ import (
 // Action Configuration data type contains the configuration settings of action configuration parameters, service requester given action Name, and service... The schema allows extra elements.
 type ActionConfiguration struct {
 	// Local element form: qualified.
-	Parameters schema.ItemList `soap:"Parameters"`
+	Parameters schema.ItemList `soap:"Parameters,ns=tae"`
 	Name       string          `soap:"Name,attr,xs:string"`
 	Type       string          `soap:"Type,attr,xs:QName"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // Action data type contains the configuration settings of one action instance and service provider assigned unique identifier for this action configuration. The schema allows extra elements.
 type Action struct {
 	// Local element form: qualified.
-	Configuration ActionConfiguration   `soap:"Configuration"`
+	Configuration ActionConfiguration   `soap:"Configuration,ns=tae"`
 	Token         schema.ReferenceToken `soap:"Token,attr,xs:string"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // Describes the configuration parameters of an action. The schema allows extra elements.
 type ActionConfigDescription struct {
 	// Local element form: qualified.
-	ParameterDescription schema.ItemListDescription `soap:"ParameterDescription"`
+	ParameterDescription schema.ItemListDescription `soap:"ParameterDescription,ns=tae"`
 	Name                 string                     `soap:"Name,attr,xs:QName"`
 }
 
@@ -40,44 +45,52 @@ type ActionConfigDescription struct {
 type ActionTypeLimits struct {
 	Type    string `soap:"Type,attr,xs:QName"`
 	Maximum int64  `soap:"Maximum,attr,xs:positiveInteger"`
-	InUse   int64  `soap:"InUse,attr,xs:nonNegativeInteger"`
+	InUse   *int64 `soap:"InUse,attr,xs:nonNegativeInteger"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The schema allows extra elements.
 type ActionEngineCapabilitiesExtension struct {
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // Action Engine Capabilities data structure contains the maximum number of supported actions and number of actions in use for generic as well as specific action... The schema allows extra elements.
 type ActionEngineCapabilities struct {
 	// Local element form: qualified. Optional.
-	ActionCapabilities []ActionTypeLimits `soap:"ActionCapabilities"`
+	ActionCapabilities []ActionTypeLimits `soap:"ActionCapabilities,ns=tae"`
 	// Local element form: qualified. Optional.
-	Extension       ActionEngineCapabilitiesExtension `soap:"Extension"`
-	MaximumTriggers int64                             `soap:"MaximumTriggers,attr,xs:positiveInteger"`
-	MaximumActions  int64                             `soap:"MaximumActions,attr,xs:positiveInteger"`
+	Extension       *ActionEngineCapabilitiesExtension `soap:"Extension,ns=tae"`
+	MaximumTriggers *int64                             `soap:"MaximumTriggers,attr,xs:positiveInteger"`
+	MaximumActions  *int64                             `soap:"MaximumActions,attr,xs:positiveInteger"`
 }
 
 // The schema allows extra elements.
 type ActionTriggerConfigurationExtension struct {
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // Action Trigger configuration data type contains mandatory Topic Expression (Section Topic Filter in [Core Specification]), optional Message content expression... The schema allows extra elements.
 type ActionTriggerConfiguration struct {
 	// Local element form: qualified.
-	TopicExpression schema.WsntTopicExpressionType `soap:"TopicExpression"`
+	TopicExpression schema.WsntTopicExpressionType `soap:"TopicExpression,ns=tae"`
 	// Local element form: qualified. Optional.
-	ContentExpression schema.WsntQueryExpressionType `soap:"ContentExpression"`
+	ContentExpression *schema.WsntQueryExpressionType `soap:"ContentExpression,ns=tae"`
 	// Local element form: qualified. Optional.
-	ActionToken []schema.ReferenceToken `soap:"ActionToken,xs:string"`
+	ActionToken []schema.ReferenceToken `soap:"ActionToken,xs:string,ns=tae"`
 	// Local element form: qualified. Optional.
-	Extension ActionTriggerConfigurationExtension `soap:"Extension"`
+	Extension *ActionTriggerConfigurationExtension `soap:"Extension,ns=tae"`
 }
 
 // Action Trigger data type contains the service provider assigned unique identifier for the configuration and action trigger configuration data. The schema allows extra elements.
 type ActionTrigger struct {
 	// Local element form: qualified.
-	Configuration ActionTriggerConfiguration `soap:"Configuration"`
+	Configuration ActionTriggerConfiguration `soap:"Configuration,ns=tae"`
 	Token         schema.ReferenceToken      `soap:"Token,attr,xs:string"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // Restricts xs:string. Values: hostname, ipv4, ipv6, Extended.
@@ -85,16 +98,18 @@ type AddressFormatType string
 
 // The schema allows extra elements.
 type UserCredentialsExtension struct {
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The schema allows extra elements.
 type UserCredentials struct {
 	// Local element form: qualified.
-	Username string `soap:"username,xs:string"`
+	Username string `soap:"username,xs:string,ns=tae"`
 	// Local element form: qualified. Optional.
-	Password string `soap:"password,xs:base64Binary"`
+	Password *string `soap:"password,xs:base64Binary,ns=tae"`
 	// Local element form: qualified. Optional.
-	Extension UserCredentialsExtension `soap:"Extension"`
+	Extension *UserCredentialsExtension `soap:"Extension,ns=tae"`
 }
 
 // Restricts xs:string. Values: none, SMTP, POPSMTP, Extended.
@@ -103,8 +118,10 @@ type EMailAuthenticationMode string
 // The schema allows extra elements.
 type AuthenticationConfig struct {
 	// Local element form: qualified.
-	User UserCredentials         `soap:"User"`
+	User UserCredentials         `soap:"User,ns=tae"`
 	Mode EMailAuthenticationMode `soap:"mode,attr,xs:string"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // Restricts xs:string. Values: none, sequence, dateTime, Extended.
@@ -112,157 +129,195 @@ type FileSuffixType string
 
 // The schema allows extra elements.
 type EMailAttachmentConfigurationExtension struct {
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The schema allows extra elements.
 type EMailAttachmentConfiguration struct {
 	// Local element form: qualified. Optional.
-	FileName string `soap:"FileName,xs:string"`
+	FileName *string `soap:"FileName,xs:string,ns=tae"`
 	// Local element form: qualified. Optional.
-	DoSuffix FileSuffixType `soap:"doSuffix,xs:string"`
+	DoSuffix *FileSuffixType `soap:"doSuffix,xs:string,ns=tae"`
 	// Local element form: qualified. Optional.
-	Extension EMailAttachmentConfigurationExtension `soap:"Extension"`
+	Extension *EMailAttachmentConfigurationExtension `soap:"Extension,ns=tae"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The schema allows extra elements.
 type EMailBodyTextConfiguration struct {
-	IncludeEvent bool   `soap:"includeEvent,attr,xs:boolean"`
-	Type         string `soap:"type,attr,xs:string"`
+	IncludeEvent *bool   `soap:"includeEvent,attr,xs:boolean"`
+	Type         *string `soap:"type,attr,xs:string"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The schema allows extra elements.
 type EMailReceiverConfigurationExtension struct {
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The schema allows extra elements.
 type EMailReceiverConfiguration struct {
 	// Local element form: qualified.
-	TO []string `soap:"TO,xs:string"`
+	TO []string `soap:"TO,xs:string,ns=tae"`
 	// Local element form: qualified. Optional.
-	CC []string `soap:"CC,xs:string"`
+	CC []string `soap:"CC,xs:string,ns=tae"`
 	// Local element form: qualified. Optional.
-	Extension EMailReceiverConfigurationExtension `soap:"Extension"`
+	Extension *EMailReceiverConfigurationExtension `soap:"Extension,ns=tae"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The schema allows extra elements.
 type HostAddress struct {
 	// Local element form: qualified.
-	Value      string            `soap:"Value,xs:string"`
+	Value      string            `soap:"Value,xs:string,ns=tae"`
 	FormatType AddressFormatType `soap:"formatType,attr,xs:string"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The schema allows extra elements.
 type SMTPConfig struct {
 	// Local element form: qualified.
-	HostAddress HostAddress `soap:"HostAddress"`
-	PortNo      int64       `soap:"portNo,attr,xs:positiveInteger"`
+	HostAddress HostAddress `soap:"HostAddress,ns=tae"`
+	PortNo      *int64      `soap:"portNo,attr,xs:positiveInteger"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The schema allows extra elements.
 type POPConfig struct {
 	// Local element form: qualified.
-	HostAddress HostAddress `soap:"HostAddress"`
+	HostAddress HostAddress `soap:"HostAddress,ns=tae"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The schema allows extra elements.
 type EMailServerConfiguration struct {
 	// Local element form: qualified.
-	SMTPConfig SMTPConfig `soap:"SMTPConfig"`
+	SMTPConfig SMTPConfig `soap:"SMTPConfig,ns=tae"`
 	// Local element form: qualified.
-	POPConfig POPConfig `soap:"POPConfig"`
+	POPConfig POPConfig `soap:"POPConfig,ns=tae"`
 	// Local element form: qualified.
-	AuthenticationConfig AuthenticationConfig `soap:"AuthenticationConfig"`
+	AuthenticationConfig AuthenticationConfig `soap:"AuthenticationConfig,ns=tae"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The schema allows extra elements.
 type FtpAuthenticationConfigurationExtension struct {
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The schema allows extra elements.
 type FtpAuthenticationConfiguration struct {
 	// Local element form: qualified. Optional.
-	User UserCredentials `soap:"User"`
+	User *UserCredentials `soap:"User,ns=tae"`
 	// Local element form: qualified. Optional.
-	Extension FtpAuthenticationConfigurationExtension `soap:"Extension"`
+	Extension *FtpAuthenticationConfigurationExtension `soap:"Extension,ns=tae"`
 }
 
 // The schema allows extra elements.
 type FtpFileNameConfigurations struct {
-	File_Name string         `soap:"file_name,attr,xs:string"`
-	Suffix    FileSuffixType `soap:"suffix,attr,xs:string"`
+	File_Name *string         `soap:"file_name,attr,xs:string"`
+	Suffix    *FileSuffixType `soap:"suffix,attr,xs:string"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The schema allows extra elements.
 type FtpContentConfigurationUploadImages struct {
 	// Local element form: qualified.
-	HowLong string `soap:"HowLong,xs:duration"`
+	HowLong string `soap:"HowLong,xs:duration,ns=tae"`
 	// Local element form: qualified.
-	SampleInterval string `soap:"SampleInterval,xs:duration"`
+	SampleInterval string `soap:"SampleInterval,xs:duration,ns=tae"`
 	// Local element form: qualified.
-	FileName FtpFileNameConfigurations `soap:"FileName"`
+	FileName FtpFileNameConfigurations `soap:"FileName,ns=tae"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The schema allows extra elements.
 type FtpContentConfigurationUploadFile struct {
 	// Local element form: qualified.
-	SourceFileName string `soap:"sourceFileName,xs:string"`
+	SourceFileName string `soap:"sourceFileName,xs:string,ns=tae"`
 	// Local element form: qualified.
-	DestinationFileName string `soap:"destinationFileName,xs:string"`
+	DestinationFileName string `soap:"destinationFileName,xs:string,ns=tae"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The schema allows extra elements.
 type FtpContentConfiguration struct {
-	// Local element form: qualified. Choice.
-	UploadImages FtpContentConfigurationUploadImages `soap:"UploadImages"`
-	// Local element form: qualified. Choice.
-	UploadFile FtpContentConfigurationUploadFile `soap:"UploadFile"`
-	Type       string                            `soap:"Type,attr,xs:string"`
+	// Local element form: qualified. Optional. Choice.
+	UploadImages *FtpContentConfigurationUploadImages `soap:"UploadImages,ns=tae"`
+	// Local element form: qualified. Optional. Choice.
+	UploadFile *FtpContentConfigurationUploadFile `soap:"UploadFile,ns=tae"`
+	Type       string                             `soap:"Type,attr,xs:string"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The schema allows extra elements.
 type FtpContent struct {
 	// Local element form: qualified.
-	FtpContentConfig FtpContentConfiguration `soap:"FtpContentConfig"`
+	FtpContentConfig FtpContentConfiguration `soap:"FtpContentConfig,ns=tae"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The schema allows extra elements.
 type FtpHostAddress struct {
 	// Local element form: qualified.
-	Value      string            `soap:"Value,xs:string"`
+	Value      string            `soap:"Value,xs:string,ns=tae"`
 	FormatType AddressFormatType `soap:"formatType,attr,xs:string"`
-	PortNo     int64             `soap:"portNo,attr,xs:integer"`
+	PortNo     *int64            `soap:"portNo,attr,xs:integer"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The schema allows extra elements.
 type FtpDestinationConfigurationExtension struct {
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The schema allows extra elements.
 type FtpDestinationConfiguration struct {
 	// Local element form: qualified.
-	HostAddress FtpHostAddress `soap:"HostAddress"`
+	HostAddress FtpHostAddress `soap:"HostAddress,ns=tae"`
 	// Local element form: qualified.
-	UploadPath string `soap:"UploadPath,xs:string"`
+	UploadPath string `soap:"UploadPath,xs:string,ns=tae"`
 	// Local element form: qualified.
-	FtpAuthentication FtpAuthenticationConfiguration `soap:"FtpAuthentication"`
+	FtpAuthentication FtpAuthenticationConfiguration `soap:"FtpAuthentication,ns=tae"`
 	// Local element form: qualified. Optional.
-	Extension FtpDestinationConfigurationExtension `soap:"Extension"`
+	Extension *FtpDestinationConfigurationExtension `soap:"Extension,ns=tae"`
 }
 
 // The schema allows extra elements.
 type FtpHostConfigurationsExtension struct {
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The schema allows extra elements.
 type FtpHostConfigurations struct {
 	// Local element form: qualified.
-	FtpDestination []FtpDestinationConfiguration `soap:"FtpDestination"`
+	FtpDestination []FtpDestinationConfiguration `soap:"FtpDestination,ns=tae"`
 	// Local element form: qualified. Optional.
-	Extension FtpHostConfigurationsExtension `soap:"Extension"`
+	Extension *FtpHostConfigurationsExtension `soap:"Extension,ns=tae"`
 }
 
 // The schema allows extra elements.
 type HttpAuthenticationConfigurationExtension struct {
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // Restricts xs:string. Values: none, MD5Digest, Extended.
@@ -271,22 +326,26 @@ type HttpAuthenticationMethodType string
 // The schema allows extra elements.
 type HttpAuthenticationConfiguration struct {
 	// Local element form: qualified. Optional.
-	User UserCredentials `soap:"User"`
+	User *UserCredentials `soap:"User,ns=tae"`
 	// Local element form: qualified. Optional.
-	Extension HttpAuthenticationConfigurationExtension `soap:"Extension"`
-	Method    HttpAuthenticationMethodType             `soap:"method,attr,xs:string"`
+	Extension *HttpAuthenticationConfigurationExtension `soap:"Extension,ns=tae"`
+	Method    *HttpAuthenticationMethodType             `soap:"method,attr,xs:string"`
 }
 
 // The schema allows extra elements.
 type HttpHostAddress struct {
 	// Local element form: qualified.
-	Value      string            `soap:"Value,xs:string"`
+	Value      string            `soap:"Value,xs:string,ns=tae"`
 	FormatType AddressFormatType `soap:"formatType,attr,xs:string"`
-	PortNo     int64             `soap:"portNo,attr,xs:integer"`
+	PortNo     *int64            `soap:"portNo,attr,xs:integer"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The schema allows extra elements.
 type HttpDestinationConfigurationExtension struct {
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // Restricts xs:string. Values: http, https, Extended.
@@ -295,135 +354,155 @@ type HttpProtocolType string
 // The schema allows extra elements.
 type HttpDestinationConfiguration struct {
 	// Local element form: qualified.
-	HostAddress HttpHostAddress `soap:"HostAddress"`
+	HostAddress HttpHostAddress `soap:"HostAddress,ns=tae"`
 	// Local element form: qualified. Optional.
-	HttpAuthentication HttpAuthenticationConfiguration `soap:"HttpAuthentication"`
+	HttpAuthentication *HttpAuthenticationConfiguration `soap:"HttpAuthentication,ns=tae"`
 	// Local element form: qualified. Optional.
-	Extension HttpDestinationConfigurationExtension `soap:"Extension"`
-	Uri       string                                `soap:"uri,attr,xs:string"`
-	Protocol  HttpProtocolType                      `soap:"protocol,attr,xs:string"`
+	Extension *HttpDestinationConfigurationExtension `soap:"Extension,ns=tae"`
+	Uri       *string                                `soap:"uri,attr,xs:string"`
+	Protocol  *HttpProtocolType                      `soap:"protocol,attr,xs:string"`
 }
 
 // The schema allows extra elements.
 type HttpHostConfigurationsExtension struct {
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The schema allows extra elements.
 type HttpHostConfigurations struct {
 	// Local element form: qualified.
-	HttpDestination []HttpDestinationConfiguration `soap:"HttpDestination"`
+	HttpDestination []HttpDestinationConfiguration `soap:"HttpDestination,ns=tae"`
 	// Local element form: qualified. Optional.
-	Extension HttpHostConfigurationsExtension `soap:"Extension"`
+	Extension *HttpHostConfigurationsExtension `soap:"Extension,ns=tae"`
 }
 
 // The schema allows extra elements.
 type MediaSource struct {
 	// Local element form: qualified.
-	ProfileToken schema.ReferenceToken `soap:"ProfileToken,xs:string"`
+	ProfileToken schema.ReferenceToken `soap:"ProfileToken,xs:string,ns=tae"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The schema allows extra elements.
 type PostBodyConfiguration struct {
-	FormData     string `soap:"formData,attr,xs:string"`
-	IncludeEvent bool   `soap:"includeEvent,attr,xs:boolean"`
-	IncludeMedia bool   `soap:"includeMedia,attr,xs:boolean"`
+	FormData     *string `soap:"formData,attr,xs:string"`
+	IncludeEvent *bool   `soap:"includeEvent,attr,xs:boolean"`
+	IncludeMedia *bool   `soap:"includeMedia,attr,xs:boolean"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The schema allows extra elements.
 type PostContentConfiguration struct {
 	// Local element form: qualified. Optional.
-	MediaReference MediaSource `soap:"MediaReference"`
+	MediaReference *MediaSource `soap:"MediaReference,ns=tae"`
 	// Local element form: qualified.
-	PostBody PostBodyConfiguration `soap:"PostBody"`
+	PostBody PostBodyConfiguration `soap:"PostBody,ns=tae"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The schema allows extra elements.
 type TriggeredRecordingConfiguration struct {
 	// Local element form: qualified.
-	PreRecordDuration string `soap:"PreRecordDuration,xs:duration"`
+	PreRecordDuration string `soap:"PreRecordDuration,xs:duration,ns=tae"`
 	// Local element form: qualified.
-	PostRecordDuration string `soap:"PostRecordDuration,xs:duration"`
+	PostRecordDuration string `soap:"PostRecordDuration,xs:duration,ns=tae"`
 	// Local element form: qualified.
-	RecordDuration string `soap:"RecordDuration,xs:duration"`
+	RecordDuration string `soap:"RecordDuration,xs:duration,ns=tae"`
 	// Local element form: qualified. Optional.
-	RecordFrameRate int64 `soap:"RecordFrameRate,xs:positiveInteger"`
+	RecordFrameRate *int64 `soap:"RecordFrameRate,xs:positiveInteger,ns=tae"`
 	// Local element form: qualified.
-	DoRecordAudio bool `soap:"DoRecordAudio,xs:boolean"`
+	DoRecordAudio bool `soap:"DoRecordAudio,xs:boolean,ns=tae"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The schema allows extra elements.
 type RecordingActionConfiguration struct {
 	// Local element form: qualified.
-	RecordConfig TriggeredRecordingConfiguration `soap:"RecordConfig"`
+	RecordConfig TriggeredRecordingConfiguration `soap:"RecordConfig,ns=tae"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The schema allows extra elements.
 type SMSMessage struct {
 	// Local element form: qualified.
-	Text string `soap:"Text,xs:string"`
+	Text string `soap:"Text,xs:string,ns=tae"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The schema allows extra elements.
 type SMSProviderConfiguration struct {
 	// Local element form: qualified.
-	ProviderURL string `soap:"ProviderURL,xs:anyURI"`
+	ProviderURL string `soap:"ProviderURL,xs:anyURI,ns=tae"`
 	// Local element form: qualified.
-	User UserCredentials `soap:"User"`
+	User UserCredentials `soap:"User,ns=tae"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The schema allows extra elements.
 type SMSSenderConfiguration struct {
 	// Local element form: qualified.
-	EMail string `soap:"EMail,xs:string"`
+	EMail string `soap:"EMail,xs:string,ns=tae"`
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // The schema allows extra elements.
 type SupportedActionsExtension struct {
+	// Elements the schema wildcard admits, kept as XML.
+	Any soap.Any `soap:",any"`
 }
 
 // SupportedActions data structure lists the available action types that service provider supports. For each action type, data structure contains the action... The schema allows extra elements.
 type SupportedActions struct {
 	// Local element form: qualified. Optional.
-	ActionContentSchemaLocation []string `soap:"ActionContentSchemaLocation,xs:anyURI"`
+	ActionContentSchemaLocation []string `soap:"ActionContentSchemaLocation,xs:anyURI,ns=tae"`
 	// Local element form: qualified. Optional.
-	ActionDescription []ActionConfigDescription `soap:"ActionDescription"`
+	ActionDescription []ActionConfigDescription `soap:"ActionDescription,ns=tae"`
 	// Local element form: qualified. Optional.
-	Extension SupportedActionsExtension `soap:"Extension"`
+	Extension *SupportedActionsExtension `soap:"Extension,ns=tae"`
 }
 
 // The schema allows extra elements.
 type Onvif_Action struct {
 	// Local element form: qualified.
-	ActionDescription []ActionConfigDescription `soap:"ActionDescription"`
+	ActionDescription []ActionConfigDescription `soap:"ActionDescription,ns=tae"`
 }
 
 type CreateActionTriggersRequest struct {
 	// Local element form: qualified.
-	ActionTrigger []ActionTriggerConfiguration `soap:"ActionTrigger"`
+	ActionTrigger []ActionTriggerConfiguration `soap:"ActionTrigger,ns=tae"`
 }
 
 // Response value.
 type CreateActionTriggersResponse struct {
 	soap.Issues
 	// Local element form: qualified. Optional.
-	ActionTrigger []ActionTrigger `soap:"ActionTrigger"`
+	ActionTrigger []ActionTrigger `soap:"ActionTrigger,ns=tae"`
 }
 
 type CreateActionsRequest struct {
 	// Local element form: qualified.
-	Action []ActionConfiguration `soap:"Action"`
+	Action []ActionConfiguration `soap:"Action,ns=tae"`
 }
 
 // Response value.
 type CreateActionsResponse struct {
 	soap.Issues
 	// Local element form: qualified. Optional.
-	Action []Action `soap:"Action"`
+	Action []Action `soap:"Action,ns=tae"`
 }
 
 type DeleteActionTriggersRequest struct {
 	// Local element form: qualified.
-	Token []schema.ReferenceToken `soap:"Token,xs:string"`
+	Token []schema.ReferenceToken `soap:"Token,xs:string,ns=tae"`
 }
 
 // Response value.
@@ -433,7 +512,7 @@ type DeleteActionTriggersResponse struct {
 
 type DeleteActionsRequest struct {
 	// Local element form: qualified.
-	Token []schema.ReferenceToken `soap:"Token,xs:string"`
+	Token []schema.ReferenceToken `soap:"Token,xs:string,ns=tae"`
 }
 
 // Response value.
@@ -448,7 +527,7 @@ type GetActionTriggersRequest struct {
 type GetActionTriggersResponse struct {
 	soap.Issues
 	// Local element form: qualified. Optional.
-	ActionTrigger []ActionTrigger `soap:"ActionTrigger"`
+	ActionTrigger []ActionTrigger `soap:"ActionTrigger,ns=tae"`
 }
 
 type GetActionsRequest struct {
@@ -458,7 +537,7 @@ type GetActionsRequest struct {
 type GetActionsResponse struct {
 	soap.Issues
 	// Local element form: qualified. Optional.
-	Action []Action `soap:"Action"`
+	Action []Action `soap:"Action,ns=tae"`
 }
 
 type GetServiceCapabilitiesRequest struct {
@@ -468,7 +547,7 @@ type GetServiceCapabilitiesRequest struct {
 type GetServiceCapabilitiesResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	Capabilities ActionEngineCapabilities `soap:"Capabilities"`
+	Capabilities ActionEngineCapabilities `soap:"Capabilities,ns=tae"`
 }
 
 type GetSupportedActionsRequest struct {
@@ -478,12 +557,12 @@ type GetSupportedActionsRequest struct {
 type GetSupportedActionsResponse struct {
 	soap.Issues
 	// Local element form: qualified.
-	SupportedActions SupportedActions `soap:"SupportedActions"`
+	SupportedActions SupportedActions `soap:"SupportedActions,ns=tae"`
 }
 
 type ModifyActionTriggersRequest struct {
 	// Local element form: qualified.
-	ActionTrigger []ActionTrigger `soap:"ActionTrigger"`
+	ActionTrigger []ActionTrigger `soap:"ActionTrigger,ns=tae"`
 }
 
 // Response value.
@@ -493,7 +572,7 @@ type ModifyActionTriggersResponse struct {
 
 type ModifyActionsRequest struct {
 	// Local element form: qualified.
-	Action []Action `soap:"Action"`
+	Action []Action `soap:"Action,ns=tae"`
 }
 
 // Response value.
@@ -501,130 +580,210 @@ type ModifyActionsResponse struct {
 	soap.Issues
 }
 
-// ActionGetSupportedActions is the SOAP action for GetSupportedActions.
+// ActionGetSupportedActions is the SOAP action for GetSupportedActions, as the WSDL binding writes it.
 const ActionGetSupportedActions = "http://www.onvif.org/ver10/actionengine/wsdl/GetSupportedActions"
+
+// OpGetSupportedActions describes GetSupportedActions. The body element is the WSDL input element.
+var OpGetSupportedActions = soap.Operation{
+	Service: "http://www.onvif.org/ver10/actionengine/wsdl",
+	Name:    "GetSupportedActions",
+	Action:  ActionGetSupportedActions,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/actionengine/wsdl", Local: "GetSupportedActions"},
+}
 
 // GetSupportedActions is a service portType operation.
 func GetSupportedActions(ctx context.Context, caller soap.Caller, req GetSupportedActionsRequest) (*GetSupportedActionsResponse, error) {
 	resp := new(GetSupportedActionsResponse)
-	err := caller.Call(ctx, "", ActionGetSupportedActions, req, resp)
+	err := caller.Call(ctx, OpGetSupportedActions, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetActions is the SOAP action for GetActions.
+// ActionGetActions is the SOAP action for GetActions, as the WSDL binding writes it.
 const ActionGetActions = "http://www.onvif.org/ver10/actionengine/wsdl/GetActions"
+
+// OpGetActions describes GetActions. The body element is the WSDL input element.
+var OpGetActions = soap.Operation{
+	Service: "http://www.onvif.org/ver10/actionengine/wsdl",
+	Name:    "GetActions",
+	Action:  ActionGetActions,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/actionengine/wsdl", Local: "GetActions"},
+}
 
 // GetActions is a service portType operation.
 func GetActions(ctx context.Context, caller soap.Caller, req GetActionsRequest) (*GetActionsResponse, error) {
 	resp := new(GetActionsResponse)
-	err := caller.Call(ctx, "", ActionGetActions, req, resp)
+	err := caller.Call(ctx, OpGetActions, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionCreateActions is the SOAP action for CreateActions.
+// ActionCreateActions is the SOAP action for CreateActions, as the WSDL binding writes it.
 const ActionCreateActions = "http://www.onvif.org/ver10/actionengine/wsdl/CreateActions"
+
+// OpCreateActions describes CreateActions. The body element is the WSDL input element.
+var OpCreateActions = soap.Operation{
+	Service: "http://www.onvif.org/ver10/actionengine/wsdl",
+	Name:    "CreateActions",
+	Action:  ActionCreateActions,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/actionengine/wsdl", Local: "CreateActions"},
+}
 
 // CreateActions is a service portType operation.
 func CreateActions(ctx context.Context, caller soap.Caller, req CreateActionsRequest) (*CreateActionsResponse, error) {
 	resp := new(CreateActionsResponse)
-	err := caller.Call(ctx, "", ActionCreateActions, req, resp)
+	err := caller.Call(ctx, OpCreateActions, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionDeleteActions is the SOAP action for DeleteActions.
+// ActionDeleteActions is the SOAP action for DeleteActions, as the WSDL binding writes it.
 const ActionDeleteActions = "http://www.onvif.org/ver10/actionengine/wsdl/DeleteActions"
+
+// OpDeleteActions describes DeleteActions. The body element is the WSDL input element.
+var OpDeleteActions = soap.Operation{
+	Service: "http://www.onvif.org/ver10/actionengine/wsdl",
+	Name:    "DeleteActions",
+	Action:  ActionDeleteActions,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/actionengine/wsdl", Local: "DeleteActions"},
+}
 
 // DeleteActions is a service portType operation.
 func DeleteActions(ctx context.Context, caller soap.Caller, req DeleteActionsRequest) (*DeleteActionsResponse, error) {
 	resp := new(DeleteActionsResponse)
-	err := caller.Call(ctx, "", ActionDeleteActions, req, resp)
+	err := caller.Call(ctx, OpDeleteActions, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionModifyActions is the SOAP action for ModifyActions.
+// ActionModifyActions is the SOAP action for ModifyActions, as the WSDL binding writes it.
 const ActionModifyActions = "http://www.onvif.org/ver10/actionengine/wsdl/ModifyActions"
+
+// OpModifyActions describes ModifyActions. The body element is the WSDL input element.
+var OpModifyActions = soap.Operation{
+	Service: "http://www.onvif.org/ver10/actionengine/wsdl",
+	Name:    "ModifyActions",
+	Action:  ActionModifyActions,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/actionengine/wsdl", Local: "ModifyActions"},
+}
 
 // ModifyActions is a service portType operation.
 func ModifyActions(ctx context.Context, caller soap.Caller, req ModifyActionsRequest) (*ModifyActionsResponse, error) {
 	resp := new(ModifyActionsResponse)
-	err := caller.Call(ctx, "", ActionModifyActions, req, resp)
+	err := caller.Call(ctx, OpModifyActions, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetServiceCapabilities is the SOAP action for GetServiceCapabilities.
+// ActionGetServiceCapabilities is the SOAP action for GetServiceCapabilities, as the WSDL binding writes it.
 const ActionGetServiceCapabilities = "http://www.onvif.org/ver10/actionengine/wsdl/GetServiceCapabilities"
+
+// OpGetServiceCapabilities describes GetServiceCapabilities. The body element is the WSDL input element.
+var OpGetServiceCapabilities = soap.Operation{
+	Service: "http://www.onvif.org/ver10/actionengine/wsdl",
+	Name:    "GetServiceCapabilities",
+	Action:  ActionGetServiceCapabilities,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/actionengine/wsdl", Local: "GetServiceCapabilities"},
+}
 
 // GetServiceCapabilities is a service portType operation.
 func GetServiceCapabilities(ctx context.Context, caller soap.Caller, req GetServiceCapabilitiesRequest) (*GetServiceCapabilitiesResponse, error) {
 	resp := new(GetServiceCapabilitiesResponse)
-	err := caller.Call(ctx, "", ActionGetServiceCapabilities, req, resp)
+	err := caller.Call(ctx, OpGetServiceCapabilities, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionGetActionTriggers is the SOAP action for GetActionTriggers.
+// ActionGetActionTriggers is the SOAP action for GetActionTriggers, as the WSDL binding writes it.
 const ActionGetActionTriggers = "http://www.onvif.org/ver10/actionengine/wsdl/GetActionTriggers"
+
+// OpGetActionTriggers describes GetActionTriggers. The body element is the WSDL input element.
+var OpGetActionTriggers = soap.Operation{
+	Service: "http://www.onvif.org/ver10/actionengine/wsdl",
+	Name:    "GetActionTriggers",
+	Action:  ActionGetActionTriggers,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/actionengine/wsdl", Local: "GetActionTriggers"},
+}
 
 // GetActionTriggers is a service portType operation.
 func GetActionTriggers(ctx context.Context, caller soap.Caller, req GetActionTriggersRequest) (*GetActionTriggersResponse, error) {
 	resp := new(GetActionTriggersResponse)
-	err := caller.Call(ctx, "", ActionGetActionTriggers, req, resp)
+	err := caller.Call(ctx, OpGetActionTriggers, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionCreateActionTriggers is the SOAP action for CreateActionTriggers.
+// ActionCreateActionTriggers is the SOAP action for CreateActionTriggers, as the WSDL binding writes it.
 const ActionCreateActionTriggers = "http://www.onvif.org/ver10/actionengine/wsdl/CreateActionTriggers"
+
+// OpCreateActionTriggers describes CreateActionTriggers. The body element is the WSDL input element.
+var OpCreateActionTriggers = soap.Operation{
+	Service: "http://www.onvif.org/ver10/actionengine/wsdl",
+	Name:    "CreateActionTriggers",
+	Action:  ActionCreateActionTriggers,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/actionengine/wsdl", Local: "CreateActionTriggers"},
+}
 
 // CreateActionTriggers is a service portType operation.
 func CreateActionTriggers(ctx context.Context, caller soap.Caller, req CreateActionTriggersRequest) (*CreateActionTriggersResponse, error) {
 	resp := new(CreateActionTriggersResponse)
-	err := caller.Call(ctx, "", ActionCreateActionTriggers, req, resp)
+	err := caller.Call(ctx, OpCreateActionTriggers, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionDeleteActionTriggers is the SOAP action for DeleteActionTriggers.
+// ActionDeleteActionTriggers is the SOAP action for DeleteActionTriggers, as the WSDL binding writes it.
 const ActionDeleteActionTriggers = "http://www.onvif.org/ver10/actionengine/wsdl/DeleteActionTriggers"
+
+// OpDeleteActionTriggers describes DeleteActionTriggers. The body element is the WSDL input element.
+var OpDeleteActionTriggers = soap.Operation{
+	Service: "http://www.onvif.org/ver10/actionengine/wsdl",
+	Name:    "DeleteActionTriggers",
+	Action:  ActionDeleteActionTriggers,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/actionengine/wsdl", Local: "DeleteActionTriggers"},
+}
 
 // DeleteActionTriggers is a service portType operation.
 func DeleteActionTriggers(ctx context.Context, caller soap.Caller, req DeleteActionTriggersRequest) (*DeleteActionTriggersResponse, error) {
 	resp := new(DeleteActionTriggersResponse)
-	err := caller.Call(ctx, "", ActionDeleteActionTriggers, req, resp)
+	err := caller.Call(ctx, OpDeleteActionTriggers, req, resp)
 	if err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-// ActionModifyActionTriggers is the SOAP action for ModifyActionTriggers.
+// ActionModifyActionTriggers is the SOAP action for ModifyActionTriggers, as the WSDL binding writes it.
 const ActionModifyActionTriggers = "http://www.onvif.org/ver10/actionengine/wsdl/ModifyActionTriggers"
+
+// OpModifyActionTriggers describes ModifyActionTriggers. The body element is the WSDL input element.
+var OpModifyActionTriggers = soap.Operation{
+	Service: "http://www.onvif.org/ver10/actionengine/wsdl",
+	Name:    "ModifyActionTriggers",
+	Action:  ActionModifyActionTriggers,
+	Input:   xml.Name{Space: "http://www.onvif.org/ver10/actionengine/wsdl", Local: "ModifyActionTriggers"},
+}
 
 // ModifyActionTriggers is a service portType operation.
 func ModifyActionTriggers(ctx context.Context, caller soap.Caller, req ModifyActionTriggersRequest) (*ModifyActionTriggersResponse, error) {
 	resp := new(ModifyActionTriggersResponse)
-	err := caller.Call(ctx, "", ActionModifyActionTriggers, req, resp)
+	err := caller.Call(ctx, OpModifyActionTriggers, req, resp)
 	if err != nil {
 		return nil, err
 	}
