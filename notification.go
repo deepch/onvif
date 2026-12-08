@@ -9,9 +9,8 @@ import (
 )
 
 // Notification is one wsnt:NotificationMessage of a pull, read from the
-// XML the device sent. The schema types in PullResult.Messages do not
-// carry the tt:Message body, so the items and the raw element are kept
-// here.
+// XML the device sent, with the raw element kept as sent. PullResult
+// .Events reads the same messages through the schema codec.
 type Notification struct {
 	// Topic is the topic expression as sent, such as
 	// tns1:RuleEngine/CellMotionDetector/Motion.

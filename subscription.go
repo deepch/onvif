@@ -47,7 +47,34 @@ var (
 	errNoPullPoint        = errors.New("onvif: pull point is not created")
 	errSubscriptionClosed = errors.New("onvif: subscription is closed")
 	errNoAddress          = errors.New("onvif: pull point has no address")
+	errReplaced           = errors.New("onvif: pull point was replaced or closed during the call")
 )
+
+// TopicConcreteSet is the ONVIF topic expression dialect that names one
+// topic or a set of topics joined with |.
+const TopicConcreteSet = "http://www.onvif.org/ver10/tev/topicExpression/ConcreteSet"
+
+const (
+	wsnNamespace    = "http://docs.oasis-open.org/wsn/b-2"
+	topicsNamespace = "http://www.onvif.org/ver10/topics"
+)
+
+// TopicFilter returns a subscription filter that selects the topics in
+// expr, written in the ConcreteSet dialect with the tns1 prefix for the
+// ONVIF topic namespace, for example tns1:RuleEngine//..
+func TopicFilter(expr string) string {
+	var b strings.Builder
+	b.WriteString(`<wsnt:TopicExpression xmlns:wsnt="`)
+	b.WriteString(wsnNamespace)
+	b.WriteString(`" xmlns:tns1="`)
+	b.WriteString(topicsNamespace)
+	b.WriteString(`" Dialect="`)
+	b.WriteString(TopicConcreteSet)
+	b.WriteString(`">`)
+	_ = xml.EscapeText(&b, []byte(expr))
+	b.WriteString(`</wsnt:TopicExpression>`)
+	return b.String()
+}
 
 // SubscriptionConfig selects the event service and the lifetimes the
 // client asks for.
@@ -68,6 +95,11 @@ type SubscriptionConfig struct {
 
 	// MessageLimit is the PullMessages message limit. Zero uses 10.
 	MessageLimit int
+
+	// Filter is the content of the wsnt:Filter element, as XML, such as
+	// the text TopicFilter returns. It is sent as given. Empty sends no
+	// filter.
+	Filter string
 }
 
 // Subscription is an explicit pull-point event subscription.
@@ -80,12 +112,23 @@ type SubscriptionConfig struct {
 // succeed. When the device shortens a relative termination to less than
 // half of the lifetime that was asked, the next Renew sends an absolute
 // time. A failed pull followed by a new subscription reports the gap.
+//
+// No lock is held while a call is on the wire. Renew and Unsubscribe do
+// not wait for a long poll in flight; Unsubscribe cancels it. Calls on
+// the pull point carry the WS-Addressing Action and To headers and the
+// reference parameters of the subscription reference.
 type Subscription struct {
 	mu sync.Mutex
 
 	caller        soap.Caller
 	eventEndpoint string
-	pullEndpoint  string
+	filter        string
+
+	pullEndpoint string
+	pullRefs     soap.Any
+	// gen changes when the pull point is replaced or closed. A call
+	// started on an older pull point does not change the state.
+	gen uint64
 
 	termination time.Duration
 	// pullTimeout is the Timeout element of PullMessages.
@@ -105,6 +148,9 @@ type Subscription struct {
 	pullFailed bool
 	gapPending bool
 	closed     bool
+
+	pulls map[uint64]context.CancelFunc
+	next  uint64
 }
 
 // CreateResult is the pull point the device assigned.
@@ -117,22 +163,54 @@ type CreateResult struct {
 	// pull failed. Notifications from the interval between the two
 	// subscriptions were not delivered.
 	Gap bool
+
+	// Issues lists fields of the answer that did not parse.
+	Issues []DecodeIssue
 }
 
 // PullResult is one PullMessages response.
+//
+// Messages are the notifications as the device sent them; the content of
+// each Message element is kept as XML in Message.Any. Events is the same
+// list read as ONVIF event messages.
 type PullResult struct {
 	Messages []schema.WsntNotificationMessageHolderType
 	// Notifications holds each message as the device sent it: the topic,
 	// the tt:Message time, PropertyOperation, Source, Key, and Data items,
 	// and the raw XML. It follows the order of the response. When the
 	// response body could not be read again, only Topic is set.
-	Notifications   []Notification
+	Notifications []Notification
+	// Events is each message read through the schema codec as an ONVIF
+	// tt:Message.
+	Events          []Event
 	CurrentTime     time.Time
 	TerminationTime time.Time
 
 	// Gap is true when these messages are the first pull after a failed
 	// pull and a new subscription. The gap stays visible on this result.
 	Gap bool
+
+	// Issues lists fields of the answer, and of each event message, that
+	// did not parse.
+	Issues []DecodeIssue
+}
+
+// Event is one notification read as an ONVIF tt:Message.
+//
+// Topic is the topic text as sent, with its dialect. UtcTime is the
+// message time; a time with no zone is read as UTC. PropertyOperation is
+// Initialized, Changed, or Deleted for a property event. Source, Key, and
+// Data are the simple items of those lists. Message is the content of the
+// wsnt:Message element as XML.
+type Event struct {
+	Topic             string
+	TopicDialect      string
+	UtcTime           time.Time
+	PropertyOperation string
+	Source            []EventItem
+	Key               []EventItem
+	Data              []EventItem
+	Message           string
 }
 
 // NewSubscription prepares a subscription. It does not touch the network.
@@ -146,6 +224,7 @@ func NewSubscription(caller soap.Caller, cfg SubscriptionConfig) (*Subscription,
 	s := &Subscription{
 		caller:        caller,
 		eventEndpoint: cfg.Endpoint,
+		filter:        cfg.Filter,
 		termination:   cfg.Termination,
 		pullTimeout:   cfg.PullTimeout,
 		limit:         cfg.MessageLimit,
@@ -169,38 +248,74 @@ func (s *Subscription) applyDefaults() {
 	}
 }
 
+// pullPoint is the pull point a call was started on.
+type pullPoint struct {
+	endpoint string
+	refs     soap.Any
+	gen      uint64
+}
+
+// pullCaller sends a call to the pull point with its WS-Addressing header.
+func (s *Subscription) pullCaller(p pullPoint) soap.Caller {
+	return soap.With(s.caller, func(op *Operation) {
+		op.Endpoint = p.endpoint
+		op.Header.Addressing = &soap.Addressing{
+			To:                  p.endpoint,
+			ReferenceParameters: p.refs,
+		}
+	})
+}
+
 // Create opens a pull point. A previous pull point on this subscription
 // is unsubscribed first. The error from that unsubscribe is ignored so a
 // dead pull point does not block the new one.
 func (s *Subscription) Create(ctx context.Context) (CreateResult, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
 	if err := s.ready(); err != nil {
 		return CreateResult{}, err
 	}
+	s.mu.Lock()
 	if s.closed {
+		s.mu.Unlock()
 		return CreateResult{}, errSubscriptionClosed
 	}
-	if s.pullEndpoint != "" {
-		_ = s.unsubscribe(ctx, s.pullEndpoint)
-		s.pullEndpoint = ""
+	old, had := s.currentLocked()
+	if had {
+		s.retireLocked()
 	}
-	req := event.CreatePullPointSubscriptionRequest{
-		InitialTerminationTime: schema.WsntAbsoluteOrRelativeTimeType(formatDuration(s.termination)),
+	termination := s.termination
+	filter := s.filter
+	s.mu.Unlock()
+
+	if had {
+		_ = s.unsubscribe(ctx, old)
 	}
-	resp, err := event.CreatePullPointSubscription(ctx, endpointCaller{
-		next:     s.caller,
-		endpoint: s.eventEndpoint,
-	}, req)
+	term := schema.WsntAbsoluteOrRelativeTimeType(formatDuration(termination))
+	req := event.CreatePullPointSubscriptionRequest{InitialTerminationTime: &term}
+	if filter != "" {
+		req.Filter = &schema.WsntFilterType{Any: soap.Any{XML: filter}}
+	}
+	resp, err := event.CreatePullPointSubscription(ctx, soap.At(s.caller, s.eventEndpoint), req)
 	if err != nil {
 		return CreateResult{}, fmt.Errorf("onvif: create pull point: %w", err)
 	}
-	addr := resp.SubscriptionReference.Address.Value
+	addr := strings.TrimSpace(resp.SubscriptionReference.Address.Value)
 	if addr == "" {
 		return CreateResult{}, errNoAddress
 	}
+	var refs soap.Any
+	if rp := resp.SubscriptionReference.ReferenceParameters; rp != nil {
+		refs = rp.Any
+	}
+
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.closed {
+		return CreateResult{}, errSubscriptionClosed
+	}
+	s.retireLocked()
 	s.observe(resp.CurrentTime, resp.TerminationTime, true)
 	s.pullEndpoint = addr
+	s.pullRefs = refs
 	gap := s.pullFailed || s.gapPending
 	s.pullFailed = false
 	s.gapPending = gap
@@ -209,12 +324,31 @@ func (s *Subscription) Create(ctx context.Context) (CreateResult, error) {
 		CurrentTime:     parseDeviceTime(resp.CurrentTime),
 		TerminationTime: parseDeviceTime(resp.TerminationTime),
 		Gap:             gap,
+		Issues:          resp.DecodeIssues(),
 	}, nil
+}
+
+func (s *Subscription) currentLocked() (pullPoint, bool) {
+	if s.pullEndpoint == "" {
+		return pullPoint{}, false
+	}
+	return pullPoint{endpoint: s.pullEndpoint, refs: s.pullRefs, gen: s.gen}, true
+}
+
+// retireLocked forgets the current pull point and cancels pulls on it.
+func (s *Subscription) retireLocked() {
+	s.pullEndpoint = ""
+	s.pullRefs = soap.Any{}
+	s.gen++
+	for id, cancel := range s.pulls {
+		cancel()
+		delete(s.pulls, id)
+	}
 }
 
 // Pull reads notifications from the pull point. Each attempt's context
 // deadline is the stored HTTP timeout, which is longer than the Timeout
-// element.
+// element. No lock is held while the long poll is on the wire.
 //
 // A device that cannot honor the timeout or the message limit is supposed
 // to return PullMessagesFault with MaxTimeout and MaxMessageLimit. Some
@@ -226,30 +360,56 @@ func (s *Subscription) Create(ctx context.Context) (CreateResult, error) {
 // later pulls. A pull the device accepts is not retried. Any other fault
 // is returned. Pull does not create a new subscription.
 func (s *Subscription) Pull(ctx context.Context) (PullResult, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
 	if err := s.ready(); err != nil {
 		return PullResult{}, err
 	}
+	s.mu.Lock()
 	if s.closed {
+		s.mu.Unlock()
 		return PullResult{}, errSubscriptionClosed
 	}
-	if s.pullEndpoint == "" {
+	point, ok := s.currentLocked()
+	if !ok {
+		s.mu.Unlock()
 		return PullResult{}, errNoPullPoint
 	}
-	timeout := s.pullTimeout
-	limit := s.limit
-	step := 0
+	askedTimeout, askedLimit := s.pullTimeout, s.limit
+	httpTimeout := s.httpTimeout
+	ctx, cancel := context.WithCancel(ctx)
+	if s.pulls == nil {
+		s.pulls = map[uint64]context.CancelFunc{}
+	}
+	s.next++
+	id := s.next
+	s.pulls[id] = cancel
+	s.mu.Unlock()
+	defer func() {
+		s.mu.Lock()
+		delete(s.pulls, id)
+		s.mu.Unlock()
+		cancel()
+	}()
+
+	timeout, limit, step := askedTimeout, askedLimit, 0
 	var body []byte
 	ctx = soap.WithResponseBody(ctx, func(b []byte) { body = append(body[:0], b...) })
-	resp, err := s.pullCall(ctx, timeout, limit)
+	resp, err := s.pullCall(ctx, point, timeout, limit, httpTimeout)
 	for err != nil && retryablePullFault(err) {
-		nextTimeout, nextLimit, nextStep, ok := s.nextPull(err, timeout, limit, step)
+		nextTimeout, nextLimit, nextStep, ok := nextPull(err, askedTimeout, askedLimit, timeout, limit, step)
 		if !ok {
 			break
 		}
 		timeout, limit, step = nextTimeout, nextLimit, nextStep
-		resp, err = s.pullCall(ctx, timeout, limit)
+		resp, err = s.pullCall(ctx, point, timeout, limit, httpTimeout)
+	}
+
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if point.gen != s.gen || s.closed {
+		if err != nil {
+			return PullResult{}, fmt.Errorf("onvif: pull messages: %w: %w", errReplaced, err)
+		}
+		return PullResult{}, fmt.Errorf("onvif: pull messages: %w", errReplaced)
 	}
 	if err != nil {
 		s.pullFailed = true
@@ -280,34 +440,33 @@ func notificationsFor(msgs []schema.WsntNotificationMessageHolderType, body []by
 	}
 	out := make([]Notification, len(msgs))
 	for i, m := range msgs {
-		out[i].Topic = strings.Join(strings.Fields(m.Topic.Value), " ")
+		if m.Topic != nil {
+			out[i].Topic = strings.Join(strings.Fields(m.Topic.Value), " ")
+		}
 	}
 	return out
 }
 
-func (s *Subscription) pullCall(ctx context.Context, timeout time.Duration, limit int) (*event.PullMessagesResponse, error) {
-	if s.httpTimeout <= timeout {
-		s.httpTimeout = timeout + httpTimeoutMargin
+func (s *Subscription) pullCall(ctx context.Context, point pullPoint, timeout time.Duration, limit int, httpTimeout time.Duration) (*event.PullMessagesResponse, error) {
+	if httpTimeout <= timeout {
+		httpTimeout = timeout + httpTimeoutMargin
 	}
-	callCtx, cancel := context.WithTimeout(ctx, s.httpTimeout)
+	callCtx, cancel := context.WithTimeout(ctx, httpTimeout)
 	defer cancel()
 	req := event.PullMessagesRequest{
 		Timeout:      formatDuration(timeout),
 		MessageLimit: limit,
 	}
-	return event.PullMessages(callCtx, endpointCaller{
-		next:     s.caller,
-		endpoint: s.pullEndpoint,
-	}, req)
+	return event.PullMessages(callCtx, s.pullCaller(point), req)
 }
 
 // nextPull chooses the next Timeout and MessageLimit after a retryable
-// fault. tried is the pair that just failed. step is how far the fixed
-// fallback list has been walked.
-func (s *Subscription) nextPull(err error, tried time.Duration, triedLimit, step int) (time.Duration, int, int, bool) {
+// fault. asked is the stored pair, tried is the pair that just failed.
+// step is how far the fixed fallback list has been walked.
+func nextPull(err error, askedTimeout time.Duration, askedLimit int, tried time.Duration, triedLimit, step int) (time.Duration, int, int, bool) {
 	if maxTimeout, maxLimit, ok := faultPullLimits(err); ok {
-		timeout := capDuration(s.pullTimeout, maxTimeout)
-		limit := capLimit(s.limit, maxLimit)
+		timeout := capDuration(askedTimeout, maxTimeout)
+		limit := capLimit(askedLimit, maxLimit)
 		if timeout <= 0 || limit <= 0 || (timeout == tried && limit == triedLimit) {
 			return 0, 0, step, false
 		}
@@ -339,27 +498,88 @@ func (s *Subscription) finishPull(resp *event.PullMessagesResponse) PullResult {
 	gap := s.gapPending
 	s.gapPending = false
 	msgs := append([]schema.WsntNotificationMessageHolderType(nil), resp.NotificationMessage...)
+	issues := resp.DecodeIssues()
+	events := make([]Event, 0, len(msgs))
+	for _, m := range msgs {
+		ev, evIssues := readEvent(m)
+		events = append(events, ev)
+		issues = append(issues, evIssues...)
+	}
 	return PullResult{
 		Messages:        msgs,
+		Events:          events,
 		CurrentTime:     parseDeviceTime(resp.CurrentTime),
 		TerminationTime: parseDeviceTime(resp.TerminationTime),
 		Gap:             gap,
+		Issues:          issues,
 	}
+}
+
+// eventMessage is tt:Message. UtcTime is read as text so a time with no
+// zone is kept.
+type eventMessage struct {
+	soap.Issues
+	Source            *schema.ItemList `soap:"Source"`
+	Key               *schema.ItemList `soap:"Key"`
+	Data              *schema.ItemList `soap:"Data"`
+	UtcTime           string           `soap:"UtcTime,attr,xs:string"`
+	PropertyOperation string           `soap:"PropertyOperation,attr,xs:string"`
+}
+
+func readEvent(m schema.WsntNotificationMessageHolderType) (Event, []DecodeIssue) {
+	ev := Event{Message: m.Message.Any.XML}
+	if m.Topic != nil {
+		ev.Topic = strings.TrimSpace(m.Topic.Value)
+		ev.TopicDialect = m.Topic.Dialect
+	}
+	if m.Message.Any.IsZero() {
+		return ev, nil
+	}
+	var msg eventMessage
+	if err := m.Message.Any.Decode(&msg); err != nil {
+		return ev, []DecodeIssue{{Path: "NotificationMessage/Message", SchemaType: "tt:Message", Raw: clip(ev.Message)}}
+	}
+	ev.UtcTime = parseDeviceTime(strings.TrimSpace(msg.UtcTime))
+	ev.PropertyOperation = strings.TrimSpace(msg.PropertyOperation)
+	ev.Source = simpleItems(msg.Source)
+	ev.Key = simpleItems(msg.Key)
+	ev.Data = simpleItems(msg.Data)
+	return ev, msg.DecodeIssues()
+}
+
+func clip(s string) string {
+	if len(s) > 64 {
+		return s[:64]
+	}
+	return s
+}
+
+func simpleItems(list *schema.ItemList) []EventItem {
+	if list == nil || len(list.SimpleItem) == 0 {
+		return nil
+	}
+	out := make([]EventItem, 0, len(list.SimpleItem))
+	for _, it := range list.SimpleItem {
+		out = append(out, EventItem{Name: it.Name, Value: it.Value})
+	}
+	return out
 }
 
 // Renew extends the pull point. After a relative termination comes back
 // shorter than half of the lifetime that was asked, this sends an absolute
-// time and keeps doing so.
+// time and keeps doing so. Renew does not wait for a pull in flight.
 func (s *Subscription) Renew(ctx context.Context) error {
-	s.mu.Lock()
-	defer s.mu.Unlock()
 	if err := s.ready(); err != nil {
 		return err
 	}
+	s.mu.Lock()
 	if s.closed {
+		s.mu.Unlock()
 		return errSubscriptionClosed
 	}
-	if s.pullEndpoint == "" {
+	point, ok := s.currentLocked()
+	if !ok {
+		s.mu.Unlock()
 		return errNoPullPoint
 	}
 	sentRelative := !s.absolute
@@ -367,39 +587,54 @@ func (s *Subscription) Renew(ctx context.Context) error {
 	if !sentRelative {
 		term = s.absoluteTermination()
 	}
+	s.mu.Unlock()
+
 	req := schema.WsntRenew{
 		TerminationTime: schema.WsntAbsoluteOrRelativeTimeType(term),
 	}
-	resp, err := event.Renew(ctx, endpointCaller{
-		next:     s.caller,
-		endpoint: s.pullEndpoint,
-	}, req)
+	resp, err := event.Renew(ctx, s.pullCaller(point), req)
 	if err != nil {
 		return fmt.Errorf("onvif: renew: %w", err)
 	}
-	s.observe(resp.CurrentTime, resp.TerminationTime, sentRelative)
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if point.gen == s.gen {
+		current := ""
+		if resp.CurrentTime != nil {
+			current = *resp.CurrentTime
+		}
+		s.observe(current, resp.TerminationTime, sentRelative)
+	}
 	return nil
 }
 
-// Unsubscribe ends the pull point.
+// Unsubscribe ends the pull point. A pull in flight is cancelled; it does
+// not hold Unsubscribe up.
 func (s *Subscription) Unsubscribe(ctx context.Context) error {
-	s.mu.Lock()
-	defer s.mu.Unlock()
 	if err := s.ready(); err != nil {
 		return err
 	}
+	s.mu.Lock()
 	if s.closed {
+		s.mu.Unlock()
 		return errSubscriptionClosed
 	}
-	if s.pullEndpoint == "" {
+	point, ok := s.currentLocked()
+	if !ok {
+		s.mu.Unlock()
 		return errNoPullPoint
 	}
-	endpoint := s.pullEndpoint
-	if err := s.unsubscribe(ctx, endpoint); err != nil {
+	s.mu.Unlock()
+
+	if err := s.unsubscribe(ctx, point); err != nil {
 		return fmt.Errorf("onvif: unsubscribe: %w", err)
 	}
-	s.pullEndpoint = ""
-	s.closed = true
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if point.gen == s.gen {
+		s.retireLocked()
+		s.closed = true
+	}
 	return nil
 }
 
@@ -413,11 +648,8 @@ func (s *Subscription) ready() error {
 	return nil
 }
 
-func (s *Subscription) unsubscribe(ctx context.Context, endpoint string) error {
-	_, err := event.Unsubscribe(ctx, endpointCaller{
-		next:     s.caller,
-		endpoint: endpoint,
-	}, schema.WsntUnsubscribe{})
+func (s *Subscription) unsubscribe(ctx context.Context, point pullPoint) error {
+	_, err := event.Unsubscribe(ctx, s.pullCaller(point), schema.WsntUnsubscribe{})
 	return err
 }
 
@@ -457,15 +689,20 @@ func formatDuration(d time.Duration) string {
 	return "PT" + strconv.FormatInt(sec, 10) + "S"
 }
 
+// parseDateTime reads xs:dateTime. A time with no zone is read as UTC,
+// which is what ONVIF devices mean by it.
 func parseDateTime(s string) (time.Time, bool) {
+	s = strings.TrimSpace(s)
 	if s == "" {
 		return time.Time{}, false
 	}
-	t, err := time.Parse(time.RFC3339Nano, s)
-	if err != nil {
-		return time.Time{}, false
+	if t, err := time.Parse(time.RFC3339Nano, s); err == nil {
+		return t, true
 	}
-	return t, true
+	if t, err := time.ParseInLocation("2006-01-02T15:04:05.999999999", s, time.UTC); err == nil {
+		return t, true
+	}
+	return time.Time{}, false
 }
 
 func parseDeviceTime(s string) time.Time {
@@ -474,44 +711,6 @@ func parseDeviceTime(s string) time.Time {
 		return time.Time{}
 	}
 	return t.UTC()
-}
-
-// endpointCaller fills the empty endpoint the generated operations pass.
-type endpointCaller struct {
-	next     soap.Caller
-	endpoint string
-}
-
-func (e endpointCaller) Call(ctx context.Context, endpoint, action string, request, response any) error {
-	if endpoint == "" {
-		endpoint = e.endpoint
-	}
-	// The pull-point address is used as the request URL. A literal percent
-	// in that address must survive the HTTP client's percent-decoding.
-	endpoint = preserveLiteralPercent(endpoint)
-	return e.next.Call(ctx, endpoint, action, request, response)
-}
-
-// preserveLiteralPercent keeps a literal percent sign in a pull-point
-// address. Cameras return addresses such as
-// PullSubManager_2026-12-08%14:43:55_4, where %14 is three characters and
-// not a percent-encoded control character. Encoding each percent as %25
-// makes the device, after one decode, see the percent it sent.
-func preserveLiteralPercent(raw string) string {
-	if !strings.Contains(raw, "%") {
-		return raw
-	}
-	scheme := strings.Index(raw, "://")
-	if scheme < 0 {
-		return strings.ReplaceAll(raw, "%", "%25")
-	}
-	rest := raw[scheme+3:]
-	slash := strings.IndexByte(rest, '/')
-	if slash < 0 {
-		return raw
-	}
-	path := rest[slash:]
-	return raw[:scheme+3+slash] + strings.ReplaceAll(path, "%", "%25")
 }
 
 func retryablePullFault(err error) bool {
