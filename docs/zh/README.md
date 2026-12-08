@@ -17,7 +17,7 @@
 
 `github.com/deepch/onvif` 是一个用于 Go 的 ONVIF 客户端。它需要 Go 1.26.0。许可证是 MIT。
 
-生成的绑定覆盖 ONVIF 26.06 WSDL 集合：614 个服务操作加上 13 个通知操作，并配有手写的运行时。Profile 符合性是该表面的一部分。设计见 [ARCHITECTURE.md](../../ARCHITECTURE.md)。
+生成的绑定覆盖 ONVIF 26.06 WSDL 集合：614 个服务操作加上 13 个通知操作，并配有手写的运行时。Profile 符合性是该表面的一部分。
 
 ## 快速开始
 

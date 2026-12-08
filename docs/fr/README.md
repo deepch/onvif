@@ -17,7 +17,7 @@ Les captures montrent une fausse caméra, Lobby à 10.0.0.20, ouverte par l'util
 
 `github.com/deepch/onvif` est un client ONVIF pour Go. Il nécessite Go 1.26.0. La licence est MIT.
 
-Les liaisons générées couvrent le jeu WSDL ONVIF 26.06 : 614 opérations de service plus 13 opérations de notification, et s'accompagnent d'un moteur d'exécution écrit à la main. La conformité de profil est une tranche de cette surface. La conception est dans [ARCHITECTURE.md](../../ARCHITECTURE.md).
+Les liaisons générées couvrent le jeu WSDL ONVIF 26.06 : 614 opérations de service plus 13 opérations de notification, et s'accompagnent d'un moteur d'exécution écrit à la main. La conformité de profil est une tranche de cette surface.
 
 ## Démarrage rapide
 

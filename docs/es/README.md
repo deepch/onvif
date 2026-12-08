@@ -17,7 +17,7 @@ Las capturas muestran una cámara falsa, Lobby en 10.0.0.20, abierta por el usua
 
 `github.com/deepch/onvif` es un cliente ONVIF para Go. Requiere Go 1.26.0. La licencia es MIT.
 
-Los bindings generados cubren el conjunto WSDL de ONVIF 26.06: 614 operaciones de servicio más 13 operaciones de notificación, junto con un runtime escrito a mano. La conformidad de Profile es un fragmento de esa superficie. El diseño está en [ARCHITECTURE.md](../../ARCHITECTURE.md).
+Los bindings generados cubren el conjunto WSDL de ONVIF 26.06: 614 operaciones de servicio más 13 operaciones de notificación, junto con un runtime escrito a mano. La conformidad de Profile es un fragmento de esa superficie.
 
 ## Inicio rápido
 

@@ -27,9 +27,9 @@ The screenshots show a fake camera, Lobby at 10.0.0.20, opened by the user opera
   - Live events, a debug log of the SOAP calls, and a full test with a report.
 - Pure Go. The release builds use `CGO_ENABLED=0`.
 
-| Guide | Library | Design |
-|---|---|---|
-| [Quick start](#quick-start) | [Session](#session) · [Profiles](#profiles) · [Discovery](#discovery) · [Events](#events) | [ARCHITECTURE.md](ARCHITECTURE.md) |
+| Guide | Library |
+|---|---|
+| [Quick start](#quick-start) | [Session](#session) · [Profiles](#profiles) · [Discovery](#discovery) · [Events](#events) |
 
 ## Quick start
 
