@@ -11,8 +11,8 @@ import (
 )
 
 // savedFile is what the program keeps between launches on this machine:
-// the last search results, the last login that a camera accepted, and that
-// camera's address. It lives in the user's config directory, outside any
+// the last search results, the last login that a camera accepted, that
+// camera's address, and the page theme. It lives in the user's config directory, outside any
 // repository, with mode 0600. On the next launch the page fills the login
 // fields from it, as if the user had typed them.
 type savedFile struct {
@@ -20,6 +20,8 @@ type savedFile struct {
 	Username string       `json:"username,omitempty"`
 	Password string       `json:"password,omitempty"`
 	Endpoint string       `json:"endpoint,omitempty"`
+	// Theme is the page theme: "light" or "dark". Empty means System.
+	Theme string `json:"theme,omitempty"`
 }
 
 // savedView is what the page restores into the form.

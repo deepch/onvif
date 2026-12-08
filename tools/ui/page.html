@@ -1,9 +1,22 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme-choice="system">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>onvif</title>
+  <script>
+  // Theme: the server writes the saved choice into data-theme-choice
+  // (system, light or dark; missing means system). data-theme is what
+  // app.css reads: light or dark. It is set here, before the body is drawn.
+  (function () {
+    var root = document.documentElement;
+    var choice = root.getAttribute("data-theme-choice");
+    if (choice !== "light" && choice !== "dark") choice = "system";
+    var dark = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+    root.setAttribute("data-theme-choice", choice);
+    root.setAttribute("data-theme", choice === "system" ? (dark && dark.matches ? "dark" : "light") : choice);
+  })();
+  </script>
   <link rel="stylesheet" href="/app.css">
 </head>
 <body class="fit">
@@ -30,6 +43,11 @@
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
         <span id="top-full-label">Full test</span>
       </button>
+      <div class="theme-seg" id="theme" role="group" aria-label="Theme">
+        <button type="button" data-theme-pick="system" aria-pressed="true">System</button>
+        <button type="button" data-theme-pick="light" aria-pressed="false">Light</button>
+        <button type="button" data-theme-pick="dark" aria-pressed="false">Dark</button>
+      </div>
     </div>
   </header>
   <main class="fitmain" id="live-grid">
@@ -151,6 +169,60 @@
       </details>
     </section>
   </div>
+<script>
+// Theme choice. System follows the OS appearance and switches live when it
+// changes; Light and Dark stay fixed. The choice is saved on this machine
+// through /api/theme, next to the other saved UI state. Inside ONVIF.app the
+// window chrome is told the choice so it matches the page.
+(function () {
+  var root = document.documentElement;
+  var group = document.getElementById("theme");
+  var dark = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+  var choice = root.getAttribute("data-theme-choice") || "system";
+
+  function apply() {
+    var mode = choice === "system" ? (dark && dark.matches ? "dark" : "light") : choice;
+    root.setAttribute("data-theme-choice", choice);
+    root.setAttribute("data-theme", mode);
+    var buttons = group.querySelectorAll("button[data-theme-pick]");
+    for (var i = 0; i < buttons.length; i++) {
+      var on = buttons[i].getAttribute("data-theme-pick") === choice;
+      buttons[i].setAttribute("aria-pressed", on ? "true" : "false");
+    }
+  }
+
+  function tellWindow() {
+    try {
+      var h = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.onvifTheme;
+      if (h) h.postMessage(choice);
+    } catch (err) { /* not inside ONVIF.app */ }
+  }
+
+  if (dark) {
+    var follow = function () { if (choice === "system") apply(); };
+    if (dark.addEventListener) dark.addEventListener("change", follow);
+    else if (dark.addListener) dark.addListener(follow);
+  }
+
+  group.addEventListener("click", function (ev) {
+    var btn = ev.target.closest("button[data-theme-pick]");
+    if (!btn) return;
+    var next = btn.getAttribute("data-theme-pick");
+    if (next === choice) return;
+    choice = next;
+    apply();
+    tellWindow();
+    fetch("/api/theme", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ theme: choice })
+    }).catch(function () { /* the choice still applies until reload */ });
+  });
+
+  apply();
+  tellWindow();
+})();
+</script>
 <script>
 (function () {
   var CALLS_SHOWN = 8;

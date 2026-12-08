@@ -201,6 +201,7 @@ func (a *app) handler() http.Handler {
 	mux.HandleFunc("POST /api/stop", a.handleStop)
 	mux.HandleFunc("GET /api/state", a.handleState)
 	mux.HandleFunc("GET /api/saved", a.handleSaved)
+	mux.HandleFunc("POST /api/theme", a.handleTheme)
 	mux.HandleFunc("GET /api/workspace", a.handleWorkspace)
 	mux.HandleFunc("GET /api/poster", a.handlePoster)
 	mux.HandleFunc("GET /api/events", a.handleEvents)
@@ -227,7 +228,7 @@ func (a *app) handleIndex(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-store")
-	_, _ = w.Write(page)
+	_, _ = w.Write(withTheme(page, a.themeChoice()))
 }
 
 func (a *app) handleCSS(w http.ResponseWriter, r *http.Request) {
