@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"os"
 	"strings"
 	"testing"
 	"time"
@@ -342,6 +343,40 @@ func refuseDial(t *testing.T) dialFunc {
 	return func(string, time.Duration) (*rtsp.Client, error) {
 		t.Fatal("RTSP was dialed")
 		return nil, nil
+	}
+}
+
+func TestPageIsOneScreen(t *testing.T) {
+	page, err := os.ReadFile("page.html")
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := string(page)
+	for _, needle := range []string{
+		`class="fit"`,
+		`id="endpoints"`,
+		`id="top-debug"`,
+		`id="top-full"`,
+		`id="profile-seg"`,
+		`id="ptz-slot"`,
+		`id="events-slot"`,
+		`id="drawer"`,
+		`class="fitmain"`,
+	} {
+		if !strings.Contains(s, needle) {
+			t.Fatalf("page missing %s", needle)
+		}
+	}
+	if strings.Contains(s, "password12") || strings.Contains(s, `type="password" value=`) {
+		t.Fatal("page has a default password")
+	}
+	css, err := os.ReadFile("app.css")
+	if err != nil {
+		t.Fatal(err)
+	}
+	sheet := string(css)
+	if !strings.Contains(sheet, "max-width: 1380px") || !strings.Contains(sheet, "16 / 9") || !strings.Contains(sheet, "overflow: hidden") {
+		t.Fatal("one-screen stage rules are missing")
 	}
 }
 
