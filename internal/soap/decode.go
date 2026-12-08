@@ -277,7 +277,10 @@ func assignScalar(field reflect.Value, schema, raw string) (bool, error) {
 		field.SetBool(v)
 		return true, nil
 	case "xs:string", "xsd:string", "xs:token", "xs:normalizedString", "xs:anyURI",
-		"xs:NCName", "xs:QName", "xs:Name", "xs:ID", "xs:IDREF", "xs:language":
+		"xs:NCName", "xs:QName", "xs:Name", "xs:ID", "xs:IDREF", "xs:language",
+		"xs:anySimpleType", "xsd:anySimpleType", "xs:anyType", "xsd:anyType",
+		"xs:duration", "xsd:duration", "xs:hexBinary", "xsd:hexBinary",
+		"xs:base64Binary", "xsd:base64Binary":
 		if field.Kind() != reflect.String {
 			return false, fmt.Errorf("%s requires a string field", schema)
 		}

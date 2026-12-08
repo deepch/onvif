@@ -23,6 +23,13 @@
 // accepted. Infinity is not a time. An empty or malformed value is a
 // field issue and leaves the field empty.
 //
+// xs:anySimpleType, xs:anyType, xs:duration, xs:hexBinary, and
+// xs:base64Binary, and the xsd: aliases of each, are stored like xs:string.
+// A string field keeps the raw lexical value. Duration is not parsed, and
+// hex and base64 are not decoded. It is not a field issue, and the value
+// is not skipped. A non-string field is an error that names the schema
+// type. xs:decimal stays unsupported.
+//
 // A scalar field tagged Value is the character data of its parent element.
 // wsa:Address and wsnt:Topic are written that way. Attributes on the same
 // element still decode. A child element named Value is not required.
