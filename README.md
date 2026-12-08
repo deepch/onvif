@@ -53,6 +53,16 @@ Open the printed address. Enter the camera login, press **Search**, and pick a c
 
 On macOS, a downloaded binary may be quarantined. `xattr -d com.apple.quarantine onvif-ui` clears it.
 
+### Mac app
+
+Releases after v0.2.0 also carry `ONVIF-<version>.dmg`. Open it and drag ONVIF to Applications. ONVIF opens the program in its own window: it starts `onvif-ui` on 127.0.0.1:8787 and stops it when you quit. If something already listens on that address, the window shows it and leaves it running. The app is signed ad hoc and not notarized, so the first launch can need a right-click and **Open**.
+
+To build it yourself, with Xcode command line tools and a darwin `onvif-ui` binary:
+
+```
+tools/app/build.sh -v 0.0.0-dev -ui path/to/onvif-ui -o dist -dmg
+```
+
 ### Run from source
 
 Go 1.26.0 or newer.
