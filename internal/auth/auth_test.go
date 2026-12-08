@@ -824,3 +824,56 @@ func (c *cycleReader) Read(p []byte) (int, error) {
 	}
 	return len(p), nil
 }
+
+// A long poll such as PullMessages can hold its HTTP exchange for a
+// minute. Another call to the same device must not wait for it.
+func TestSlowCallDoesNotBlockAnother(t *testing.T) {
+	release := make(chan struct{})
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/slow" {
+			select {
+			case <-release:
+			case <-r.Context().Done():
+			}
+		}
+		_, _ = io.WriteString(w, okEnvelope)
+	}))
+	defer srv.Close()
+	defer close(release)
+
+	client := auth.New("alice", "userpassword")
+	slowDone := make(chan error, 1)
+	go func() {
+		resp, err := client.Do(context.Background(), srv.Client(), newReq(t, http.MethodPost, srv.URL+"/slow", envelopeWithHeader))
+		if resp != nil {
+			resp.Body.Close()
+		}
+		slowDone <- err
+	}()
+	// Let the slow call reach the server first.
+	time.Sleep(100 * time.Millisecond)
+
+	// The fast call runs on its own goroutine, so a client that waits for
+	// the slow call fails here instead of hanging the test.
+	fastDone := make(chan error, 1)
+	go func() {
+		resp, err := client.Do(context.Background(), srv.Client(), newReq(t, http.MethodPost, srv.URL+"/fast", envelopeWithHeader))
+		if resp != nil {
+			resp.Body.Close()
+		}
+		fastDone <- err
+	}()
+	select {
+	case err := <-fastDone:
+		if err != nil {
+			t.Fatalf("fast call behind a slow one: %v", err)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("fast call waited for the slow call to finish")
+	}
+	select {
+	case err := <-slowDone:
+		t.Fatalf("slow call ended early: %v", err)
+	default:
+	}
+}

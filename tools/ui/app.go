@@ -584,6 +584,15 @@ func (a *app) callResult(operation, password string, fn func() (string, error)) 
 	return err
 }
 
+// directResult is callResult without opMu, for a call that must not wait
+// for a slower one, such as a PTZ move.
+func (a *app) directResult(operation, password string, fn func() (string, error)) error {
+	start := time.Now()
+	result, err := fn()
+	a.recordResult(operation, start, err, password, result)
+	return err
+}
+
 func (a *app) record(operation string, start time.Time, err error, password string) {
 	a.recordResult(operation, start, err, password, "")
 }

@@ -110,6 +110,8 @@ The clock offset comes from one `GetSystemDateAndTime`. A PasswordDigest request
 
 A request does not send HTTP Digest and a UsernameToken as two competing defaults at once. The ladder tries the next mode on HTTP 401 or `NotAuthorized`.
 
+The authentication client holds its lock only while it reads or changes the remembered mode, the digest challenge, and the nonce count. HTTP exchanges run at the same time, so an open `PullMessages` long poll does not delay a media or PTZ call to the same device.
+
 ## XML: lenient fields, strict document
 
 `internal/soap` implements this contract. `Decode` writes into a pointer to a struct that embeds `soap.Issues`. Issues sit on that value. They are not stored in a package global and they are not stored on the session.
