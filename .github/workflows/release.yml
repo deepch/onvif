@@ -1,8 +1,9 @@
 name: Release
 
 # On a version tag, build tools/ui for each desktop and server target and
-# attach the archives to that tag's GitHub release. A missing release is
-# created as a draft, so a maintainer publishes it.
+# attach the archives to that tag's GitHub release. The macOS job then adds
+# a universal ONVIF.app disk image and its SHA-256. A missing release is
+# created as a draft, once, so a maintainer publishes it.
 
 on:
   push:
@@ -72,3 +73,115 @@ jobs:
             gh release create "$TAG" --draft --verify-tag --title "$TAG" --notes "onvif-ui $TAG"
           fi
           gh release upload "$TAG" dist/* --clobber
+
+  # Runs after ui so the draft release is created once, not twice.
+  macos:
+    needs: ui
+    runs-on: macos-latest
+    env:
+      CGO_ENABLED: "0"
+      TAG: ${{ github.ref_name }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version: "1.26.0"
+          cache: false
+
+      - name: Build the disk image
+        run: |
+          set -euo pipefail
+          version="${TAG#v}"
+          case "$version" in
+            ""|*[!0-9A-Za-z._-]*)
+              echo "version tag must look like v1.2.3" >&2
+              exit 1
+              ;;
+          esac
+          out="$GITHUB_WORKSPACE/dist"
+          stage="$RUNNER_TEMP/arch"
+          app="$RUNNER_TEMP/ONVIF.app"
+          mkdir -p "$out" "$app/Contents/MacOS" "$app/Contents/Resources"
+
+          for arch in amd64 arm64; do
+            mkdir -p "$stage/$arch"
+            (
+              cd tools/ui
+              GOOS=darwin GOARCH="$arch" go build -trimpath -ldflags "-s -w" -o "$stage/$arch/onvif-ui" .
+            )
+            GOOS=darwin GOARCH="$arch" go build -trimpath -ldflags "-s -w" -o "$stage/$arch/onvif" ./tools/macosapp
+          done
+          lipo -create "$stage/amd64/onvif" "$stage/arm64/onvif" -output "$app/Contents/MacOS/onvif"
+          lipo -create "$stage/amd64/onvif-ui" "$stage/arm64/onvif-ui" -output "$app/Contents/MacOS/onvif-ui"
+          chmod 755 "$app/Contents/MacOS/onvif" "$app/Contents/MacOS/onvif-ui"
+
+          sed "s/__VERSION__/${version}/g" tools/macosapp/Info.plist > "$app/Contents/Info.plist"
+          if grep -q '__VERSION__' "$app/Contents/Info.plist"; then
+            echo "version was not written into Info.plist" >&2
+            exit 1
+          fi
+
+          iconset="$RUNNER_TEMP/AppIcon.iconset"
+          mkdir -p "$iconset"
+          src="$GITHUB_WORKSPACE/tools/macosapp/AppIcon.png"
+          sips -z 16 16 "$src" --out "$iconset/icon_16x16.png"
+          sips -z 32 32 "$src" --out "$iconset/icon_16x16@2x.png"
+          sips -z 32 32 "$src" --out "$iconset/icon_32x32.png"
+          sips -z 64 64 "$src" --out "$iconset/icon_32x32@2x.png"
+          sips -z 128 128 "$src" --out "$iconset/icon_128x128.png"
+          sips -z 256 256 "$src" --out "$iconset/icon_128x128@2x.png"
+          sips -z 256 256 "$src" --out "$iconset/icon_256x256.png"
+          sips -z 512 512 "$src" --out "$iconset/icon_256x256@2x.png"
+          sips -z 512 512 "$src" --out "$iconset/icon_512x512.png"
+          sips -z 1024 1024 "$src" --out "$iconset/icon_512x512@2x.png"
+          iconutil -c icns "$iconset" -o "$app/Contents/Resources/AppIcon.icns"
+
+          # Ad-hoc signature, inside out.
+          codesign --force --sign - "$app/Contents/MacOS/onvif-ui"
+          codesign --force --sign - "$app/Contents/MacOS/onvif"
+          codesign --force --sign - "$app"
+
+          root="$RUNNER_TEMP/dmg-root"
+          mkdir -p "$root"
+          cp -R "$app" "$root/ONVIF.app"
+          ln -s /Applications "$root/Applications"
+          hdiutil create -volname ONVIF -srcfolder "$root" -ov -format UDZO "$out/ONVIF-${version}.dmg"
+          ls -l "$out"
+
+      - name: Upload the disk image
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version="${TAG#v}"
+          case "$version" in
+            ""|*[!0-9A-Za-z._-]*)
+              echo "version tag must look like v1.2.3" >&2
+              exit 1
+              ;;
+          esac
+          dmg="ONVIF-${version}.dmg"
+          checksum="onvif-ui_${TAG}_checksums.txt"
+          work="$RUNNER_TEMP/checksum"
+          mkdir -p "$work"
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --draft --verify-tag --title "$TAG" --notes "onvif-ui $TAG"
+            : > "$work/next.txt"
+          else
+            # Keep the archive lines the ui job published. A failed download
+            # stops the job so this upload cannot replace that file with
+            # only the disk image.
+            gh release download "$TAG" --pattern "$checksum" --dir "$work"
+            grep -v -F "  ${dmg}" "$work/$checksum" > "$work/next.txt" || true
+          fi
+          sum=$(shasum -a 256 "dist/$dmg" | awk '{print $1}')
+          if [ "${#sum}" -ne 64 ]; then
+            echo "sha256 of $dmg was not 64 hex digits" >&2
+            exit 1
+          fi
+          printf '%s  %s\n' "$sum" "$dmg" >> "$work/next.txt"
+          mv "$work/next.txt" "dist/$checksum"
+          gh release upload "$TAG" "dist/$dmg" "dist/$checksum" --clobber
