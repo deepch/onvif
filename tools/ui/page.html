@@ -99,6 +99,15 @@
             <button type="button" class="tab" role="tab" aria-selected="false" aria-controls="pane-imaging" data-tab="imaging">Imaging</button>
             <button type="button" class="tab" role="tab" aria-selected="false" aria-controls="pane-debug" data-tab="debug">Debug</button>
           </div>
+          <button class="quiet full-test" type="button" id="full-test" disabled title="Call every read-only Get the camera offers and keep a report">Full test</button>
+        </div>
+        <div class="full-out" id="full-out" hidden>
+          <div class="tool-actions">
+            <span class="full-counts" id="full-counts"></span>
+            <button class="primary" type="button" id="full-copy">Copy</button>
+            <span class="tool-sub-note" id="full-note"></span>
+          </div>
+          <pre class="debug-log full-faults" id="full-faults" tabindex="0"></pre>
         </div>
         <p class="tool-note" id="tool-note" role="status" hidden>Connect a camera to use the utilities.</p>
         <div class="tool-pane" id="pane-profiles" data-pane="profiles" role="tabpanel" hidden>
@@ -260,6 +269,7 @@
       }
     }
     playButton.disabled = !(connected && profiles.length) && !live;
+    updateFullButton();
   }
 
   // Playback status on the stage: idle, dialing, playing, stopped, or the error.
@@ -934,6 +944,91 @@
       var ok = false;
       try { ok = document.execCommand("copy"); } catch (copyErr) { ok = false; }
       count.textContent = ok ? "Copied." : "Selected. Press Ctrl+C or Cmd+C to copy.";
+    }
+  });
+
+  // Full test: every read-only Get of every bound service. The report
+  // stays on this machine at the path the answer names and at /api/report.
+  var fullButton = document.getElementById("full-test");
+  var fullRunning = false;
+  var fullReport = "";
+  var fullTimer = 0;
+
+  function updateFullButton() {
+    if (!fullButton || fullRunning) return;
+    fullButton.disabled = !(connected && deviceState === "connected");
+  }
+  updateFullButton();
+
+  function fullLabel(done, planned) {
+    fullButton.textContent = "Testing… " + (done || 0) + "/" + (planned || 0);
+  }
+
+  async function pollFull() {
+    try {
+      var res = await fetch("/api/fulltest");
+      var data = await res.json();
+      if (fullRunning && data.running) fullLabel(data.done, data.planned);
+    } catch (err) { /* the run answer shows the result */ }
+  }
+
+  function renderFull(data) {
+    document.getElementById("full-out").hidden = false;
+    fullReport = data.report || "";
+    document.getElementById("full-counts").textContent =
+      "Full test: " + (data.ok || 0) + " OK · " + (data.faults || 0) + " fault · " + (data.skipped || 0) + " skipped";
+    var note = data.error ? data.error : (data.path ? "Report saved to " + data.path + " and at /api/report." : "");
+    document.getElementById("full-note").textContent = note;
+    var faults = data.faultLines || [];
+    document.getElementById("full-faults").textContent = faults.length ? faults.join("\n") : "No faults.";
+  }
+
+  fullButton.addEventListener("click", async function () {
+    if (fullRunning || fullButton.disabled) return;
+    fullRunning = true;
+    fullButton.disabled = true;
+    fullLabel(0, 0);
+    fullTimer = setInterval(pollFull, 500);
+    try {
+      var res = await fetch("/api/fulltest", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: "{}"
+      });
+      var data = {};
+      try { data = await res.json(); } catch (err) { data = {}; }
+      if (!res.ok) throw new Error((data && data.error) || ("HTTP " + res.status));
+      renderFull(data);
+    } catch (err) {
+      document.getElementById("full-out").hidden = false;
+      document.getElementById("full-note").textContent = "Full test failed: " + err.message;
+    } finally {
+      clearInterval(fullTimer);
+      fullRunning = false;
+      fullButton.textContent = "Full test";
+      updateFullButton();
+      debugSoon();
+    }
+  });
+
+  document.getElementById("full-copy").addEventListener("click", async function () {
+    var note = document.getElementById("full-note");
+    var text = fullReport;
+    if (!text) {
+      try { text = await (await fetch("/api/report")).text(); } catch (err) { text = ""; }
+    }
+    try {
+      await navigator.clipboard.writeText(text);
+      note.textContent = "Copied the whole report.";
+    } catch (err) {
+      var area = document.createElement("textarea");
+      area.value = text;
+      document.body.appendChild(area);
+      area.select();
+      var ok = false;
+      try { ok = document.execCommand("copy"); } catch (copyErr) { ok = false; }
+      area.remove();
+      note.textContent = ok ? "Copied the whole report." : "Copy failed. Open /api/report to read it.";
     }
   });
 
