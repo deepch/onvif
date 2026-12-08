@@ -29,6 +29,8 @@ var (
 	errNotConnected = errors.New("not connected")
 	errBusy         = errors.New("a viewer is already playing")
 	errNoStream     = errors.New("no stream URI")
+	errEmptyURI     = errors.New("the camera returned an empty stream URI for this profile")
+	errNoProfiles   = errors.New("the camera returned no profiles, so there is nothing to play")
 )
 
 type opener func(onvif.Config) (*onvif.Session, error)
@@ -48,6 +50,12 @@ type app struct {
 	stream   string
 	viewer   *viewer
 	log      []logEntry
+	// profiles is the last list Connect or a refresh returned. PTZ moves
+	// read it, so a move never sends GetProfiles.
+	profiles []onvif.Profile
+	// details holds the configuration tokens of each profile, keyed by
+	// service and token. Utilities fill it once with GetProfiles.
+	details map[string]profileDetail
 
 	open     opener
 	dial     dialFunc
@@ -60,6 +68,11 @@ type logEntry struct {
 	Operation string `json:"operation"`
 	Duration  string `json:"duration"`
 	Error     string `json:"error,omitempty"`
+	// Result is a short summary of what a read returned.
+	Result string `json:"result,omitempty"`
+	// Unauthorized is true when the camera refused the username or
+	// password on this call, over ONVIF or RTSP.
+	Unauthorized bool `json:"unauthorized,omitempty"`
 }
 
 type serviceView struct {
@@ -105,11 +118,32 @@ type response struct {
 	DeviceInformation json.RawMessage `json:"deviceInformation,omitempty"`
 	Capabilities      json.RawMessage `json:"capabilities,omitempty"`
 	Stream            *streamView     `json:"stream,omitempty"`
-	Log               []logEntry      `json:"log"`
-	Error             string          `json:"error,omitempty"`
+	Autoplay          *autoplayView   `json:"autoplay,omitempty"`
+	Tool              *toolView       `json:"tool,omitempty"`
+	// Debug is the raw SOAP log, newest first. Only /api/debug fills it.
+	Debug []wireEntry `json:"debug,omitempty"`
+	// Created is the token CreateProfile returned.
+	Created string     `json:"created,omitempty"`
+	Log     []logEntry `json:"log"`
+	Error   string     `json:"error,omitempty"`
 	// Step names the call that failed, so the page can say which step broke.
 	Step string `json:"step,omitempty"`
 	// Unauthorized is true when the camera refused the credentials.
+	Unauthorized bool `json:"unauthorized,omitempty"`
+}
+
+// autoplayView says what Connect did about playback. Token and Service
+// name the first profile. Empty is set when the list had no profiles.
+// Error and Step are set when the first profile could not give a stream
+// URI. No other profile is tried.
+type autoplayView struct {
+	Token   string `json:"token,omitempty"`
+	Service string `json:"service,omitempty"`
+	Name    string `json:"name,omitempty"`
+	Empty   bool   `json:"empty,omitempty"`
+	Error   string `json:"error,omitempty"`
+	Step    string `json:"step,omitempty"`
+	// Unauthorized is true when the camera refused the stream request.
 	Unauthorized bool `json:"unauthorized,omitempty"`
 }
 
@@ -126,6 +160,7 @@ type streamRequest struct {
 }
 
 func newApp() *app {
+	wire.install()
 	return &app{
 		open: onvif.Open,
 		dial: rtsp.DialTimeout,
@@ -143,6 +178,13 @@ func (a *app) handler() http.Handler {
 	mux.HandleFunc("GET /api/mse", a.handleMSE)
 	mux.HandleFunc("POST /api/stop", a.handleStop)
 	mux.HandleFunc("GET /api/state", a.handleState)
+	mux.HandleFunc("POST /api/tool", a.handleTool)
+	mux.HandleFunc("POST /api/ptz", a.handlePTZ)
+	mux.HandleFunc("POST /api/encoder", a.handleEncoder)
+	mux.HandleFunc("POST /api/profile/create", a.handleCreateProfile)
+	mux.HandleFunc("POST /api/profile/delete", a.handleDeleteProfile)
+	mux.HandleFunc("GET /api/debug", a.handleDebug)
+	mux.HandleFunc("POST /api/debug/clear", a.handleDebugClear)
 	return mux
 }
 
@@ -193,6 +235,10 @@ func (a *app) handleConnect(w http.ResponseWriter, r *http.Request) {
 		Password: req.Password,
 		TLS:      onvif.TLSConfig{InsecureSkipVerify: req.Insecure},
 	}
+	// The tap redacts this password from the Debug log, and uses the
+	// TLS choice for https calls.
+	wire.addSecret(req.Password)
+	wire.insecure.Store(req.Insecure)
 	a.opMu.Lock()
 	openStart := time.Now()
 	session, err := a.opener()(cfg)
@@ -222,6 +268,8 @@ func (a *app) handleConnect(w http.ResponseWriter, r *http.Request) {
 	a.insecure = req.Insecure
 	a.endpoint = endpoint
 	a.stream = ""
+	a.profiles = nil
+	a.details = nil
 	playing := a.viewer
 	a.viewer = nil
 	a.mu.Unlock()
@@ -235,6 +283,9 @@ func (a *app) handleConnect(w http.ResponseWriter, r *http.Request) {
 		body.Profiles = profiles
 		n := len(profiles)
 		body.ProfileCount = &n
+		// Autoplay asks for the first profile's stream URI. The page
+		// starts the viewer when the response carries a stream.
+		body.Autoplay, body.Stream = a.autoplay(ctx, session, req.Password)
 	} else if errors.Is(profilesErr, onvif.ErrNotAuthorized) {
 		// Connect can pass anonymously and Profiles can still refuse.
 		body.Unauthorized = true
@@ -315,24 +366,41 @@ func (a *app) handleStream(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var stream onvif.Stream
-	err = a.call("Stream", a.currentPassword(), func() error {
-		got, streamErr := session.Stream(ctx, chosen)
-		if streamErr != nil {
-			return streamErr
-		}
-		stream = got
-		return nil
-	})
+	view, err := a.streamFor(ctx, session, chosen, a.currentPassword())
 	if err != nil {
-		a.write(w, http.StatusBadGateway, &response{
+		status := http.StatusBadGateway
+		if errors.Is(err, errEmptyURI) {
+			status = http.StatusConflict
+		}
+		a.write(w, status, &response{
 			Error:        err.Error(),
 			Step:         "Stream",
 			Unauthorized: errors.Is(err, onvif.ErrNotAuthorized),
 		}, a.currentPassword())
 		return
 	}
+	a.write(w, http.StatusOK, &response{
+		Endpoint: a.currentEndpoint(),
+		Stream:   view,
+	}, a.currentPassword())
+}
 
+// streamFor asks for the stream URI of profile and keeps it for the
+// viewer. An empty URI is an error and the kept URI is cleared, so the
+// viewer cannot play the previous profile by mistake.
+func (a *app) streamFor(ctx context.Context, session *onvif.Session, profile onvif.Profile, password string) (*streamView, error) {
+	var stream onvif.Stream
+	err := a.call("Stream", password, func() error {
+		got, streamErr := session.Stream(ctx, profile)
+		if streamErr != nil {
+			return streamErr
+		}
+		if strings.TrimSpace(got.Uri) == "" {
+			return errEmptyURI
+		}
+		stream = got
+		return nil
+	})
 	// Keep the device URI. Credentials are added later, and only on the dialer URL.
 	shown := strings.TrimSpace(stream.Uri)
 	a.mu.Lock()
@@ -340,25 +408,63 @@ func (a *app) handleStream(w http.ResponseWriter, r *http.Request) {
 		a.stream = shown
 	}
 	a.mu.Unlock()
-
+	if err != nil {
+		return nil, err
+	}
 	uri, host, path := displayStream(shown)
-	a.write(w, http.StatusOK, &response{
-		Endpoint: a.currentEndpoint(),
-		Stream: &streamView{
-			URI:                 uri,
-			Host:                host,
-			Path:                path,
-			Service:             stream.Service,
-			InvalidAfterConnect: stream.InvalidAfterConnect,
-			InvalidAfterReboot:  stream.InvalidAfterReboot,
-			Timeout:             stream.Timeout,
-		},
-	}, a.currentPassword())
+	return &streamView{
+		URI:                 uri,
+		Host:                host,
+		Path:                path,
+		Service:             stream.Service,
+		InvalidAfterConnect: stream.InvalidAfterConnect,
+		InvalidAfterReboot:  stream.InvalidAfterReboot,
+		Timeout:             stream.Timeout,
+	}, nil
+}
+
+// autoplay picks the first cached profile and asks for its stream URI.
+// It never moves on to a later profile.
+func (a *app) autoplay(ctx context.Context, session *onvif.Session, password string) (*autoplayView, *streamView) {
+	a.mu.Lock()
+	var first onvif.Profile
+	n := len(a.profiles)
+	if n > 0 {
+		first = a.profiles[0]
+	}
+	a.mu.Unlock()
+	if n == 0 {
+		return &autoplayView{Empty: true, Error: errNoProfiles.Error(), Step: "Profiles"}, nil
+	}
+	view := &autoplayView{Token: first.Token, Service: first.Service, Name: first.Name}
+	stream, err := a.streamFor(ctx, session, first, password)
+	if err != nil {
+		view.Error = scrub(err.Error(), password, a.currentPassword())
+		view.Step = "Stream"
+		view.Unauthorized = unauthorized(err)
+		return view, nil
+	}
+	return view, stream
 }
 
 func (a *app) handleStop(w http.ResponseWriter, r *http.Request) {
 	a.stopViewer()
 	a.write(w, http.StatusOK, &response{Endpoint: a.currentEndpoint()}, "")
+}
+
+// handleDebug returns the raw SOAP exchanges, newest first. Passwords
+// and RTSP userinfo were removed before the entries were stored.
+func (a *app) handleDebug(w http.ResponseWriter, r *http.Request) {
+	entries := wire.newest()
+	if entries == nil {
+		entries = []wireEntry{}
+	}
+	a.write(w, http.StatusOK, &response{Debug: entries}, "")
+}
+
+func (a *app) handleDebugClear(w http.ResponseWriter, r *http.Request) {
+	wire.clear()
+	a.write(w, http.StatusOK, &response{}, "")
 }
 
 func (a *app) handleState(w http.ResponseWriter, r *http.Request) {
@@ -386,6 +492,12 @@ func (a *app) loadProfiles(ctx context.Context, session *onvif.Session, operatio
 	if err != nil {
 		return nil, err
 	}
+	a.mu.Lock()
+	if a.session == session {
+		a.profiles = append([]onvif.Profile(nil), list.Profiles...)
+		a.details = nil
+	}
+	a.mu.Unlock()
 	return profileList(list.Profiles), nil
 }
 
@@ -430,12 +542,30 @@ func (a *app) call(operation, password string, fn func() error) error {
 	return err
 }
 
+// callResult is call for a read that has a short result for the log.
+func (a *app) callResult(operation, password string, fn func() (string, error)) error {
+	a.opMu.Lock()
+	defer a.opMu.Unlock()
+	start := time.Now()
+	result, err := fn()
+	a.recordResult(operation, start, err, password, result)
+	return err
+}
+
 func (a *app) record(operation string, start time.Time, err error, password string) {
+	a.recordResult(operation, start, err, password, "")
+}
+
+func (a *app) recordResult(operation string, start time.Time, err error, password, result string) {
 	entry := logEntry{
-		Time:      start.UTC().Format(time.RFC3339Nano),
-		Operation: operation,
-		Duration:  shortDuration(time.Since(start)),
-		Error:     scrub(errText(err), password, a.currentPassword()),
+		Time:         start.UTC().Format(time.RFC3339Nano),
+		Operation:    operation,
+		Duration:     shortDuration(time.Since(start)),
+		Error:        scrub(errText(err), password, a.currentPassword()),
+		Unauthorized: unauthorized(err),
+	}
+	if err == nil {
+		entry.Result = scrub(result, password, a.currentPassword())
 	}
 	a.mu.Lock()
 	a.log = append(a.log, entry)
@@ -594,6 +724,21 @@ func shortDuration(d time.Duration) string {
 		return d.Round(time.Millisecond).String()
 	}
 	return d.Round(time.Microsecond).String()
+}
+
+// unauthorized reports an ONVIF NotAuthorized or HTTP 401, or an RTSP
+// server that refused or asked for credentials.
+func unauthorized(err error) bool {
+	if err == nil {
+		return false
+	}
+	if errors.Is(err, onvif.ErrNotAuthorized) {
+		return true
+	}
+	msg := err.Error()
+	return strings.Contains(msg, "StatusCode=401") ||
+		strings.Contains(msg, "status 401") ||
+		strings.Contains(msg, "rtsp: no username")
 }
 
 func errText(err error) string {

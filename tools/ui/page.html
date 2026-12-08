@@ -58,6 +58,18 @@
             <p id="stage-text" role="status">Pick a camera</p>
             <button class="primary" type="button" id="retry" hidden>Retry</button>
           </div>
+          <form class="stage-login" id="stage-login" hidden autocomplete="on">
+            <div class="stage-login-card" role="dialog" aria-modal="false" aria-labelledby="stage-login-title">
+              <span class="login-title" id="stage-login-title">Camera login</span>
+              <p class="stage-login-note" id="stage-login-note">The camera rejected the username or password.</p>
+              <input id="stage-username" type="text" autocomplete="username" placeholder="Username" aria-label="Username" spellcheck="false">
+              <input id="stage-password" type="password" autocomplete="current-password" placeholder="Password" aria-label="Password">
+              <div class="stage-login-row">
+                <button class="quiet" type="button" id="stage-login-cancel">Cancel</button>
+                <button class="primary" type="submit" id="stage-login-submit">Log in</button>
+              </div>
+            </div>
+          </form>
         </div>
         <div class="controls">
           <h2 id="camera-name"></h2>
@@ -75,6 +87,73 @@
           <div><dt>Profile</dt><dd id="profile-shown">—</dd></div>
           <div><dt>Stream</dt><dd id="stream-shown">—</dd></div>
         </dl>
+      </section>
+      <section class="card tools" id="tools">
+        <div class="tools-head">
+          <h3>Utilities</h3>
+          <div class="tool-tabs" role="tablist" aria-label="Utilities">
+            <button type="button" class="tab" role="tab" aria-selected="false" aria-controls="pane-profiles" data-tab="profiles">Profiles</button>
+            <button type="button" class="tab" role="tab" aria-selected="false" aria-controls="pane-ptz" data-tab="ptz">PTZ</button>
+            <button type="button" class="tab" role="tab" aria-selected="false" aria-controls="pane-device" data-tab="device">Device</button>
+            <button type="button" class="tab" role="tab" aria-selected="false" aria-controls="pane-network" data-tab="network">Network</button>
+            <button type="button" class="tab" role="tab" aria-selected="false" aria-controls="pane-imaging" data-tab="imaging">Imaging</button>
+            <button type="button" class="tab" role="tab" aria-selected="false" aria-controls="pane-debug" data-tab="debug">Debug</button>
+          </div>
+        </div>
+        <p class="tool-note" id="tool-note" role="status" hidden>Connect a camera to use the utilities.</p>
+        <div class="tool-pane" id="pane-profiles" data-pane="profiles" role="tabpanel" hidden>
+          <div class="tool-actions"><button class="quiet" type="button" data-read="media">Read media for the selected profile</button></div>
+          <form class="encoder" id="encoder" hidden>
+            <span class="tool-sub">Video encoder <b id="encoder-token"></b></span>
+            <label>Encoding <select id="enc-encoding"></select></label>
+            <label>Resolution <select id="enc-resolution"></select></label>
+            <label>Frame rate <input id="enc-fps" type="number" min="0" step="any" inputmode="decimal"></label>
+            <label>Bitrate kbps <input id="enc-bitrate" type="number" min="0" step="1" inputmode="numeric"></label>
+            <label>GovLength <input id="enc-gov" type="number" min="0" step="1" inputmode="numeric"></label>
+            <button class="primary" type="submit" id="enc-apply">Apply encoder</button>
+          </form>
+          <form class="tool-actions" id="create-profile">
+            <input id="new-profile" type="text" placeholder="New profile name" aria-label="New profile name" spellcheck="false" autocomplete="off">
+            <button class="quiet" type="submit">Create profile</button>
+            <button class="quiet danger" type="button" id="delete-profile">Delete selected profile</button>
+          </form>
+          <div class="tool-out" id="out-profiles"></div>
+          <div class="tool-out" id="out-media"></div>
+        </div>
+        <div class="tool-pane" id="pane-ptz" data-pane="ptz" role="tabpanel" hidden>
+          <div class="tool-actions"><button class="quiet" type="button" data-read="ptz">Read status and presets</button></div>
+          <div class="ptz-pad" id="ptz-pad" aria-label="PTZ">
+            <button class="quiet" type="button" data-move="up">Up</button>
+            <button class="quiet" type="button" data-move="left">Left</button>
+            <button class="quiet" type="button" data-move="stop">Stop</button>
+            <button class="quiet" type="button" data-move="right">Right</button>
+            <button class="quiet" type="button" data-move="down">Down</button>
+            <button class="quiet" type="button" data-move="zoomin">Zoom in</button>
+            <button class="quiet" type="button" data-move="zoomout">Zoom out</button>
+          </div>
+          <div class="tool-out" id="out-ptz"></div>
+        </div>
+        <div class="tool-pane" id="pane-device" data-pane="device" role="tabpanel" hidden>
+          <div class="tool-actions"><button class="quiet" type="button" data-read="device">Read device</button></div>
+          <div class="tool-out" id="out-device"></div>
+        </div>
+        <div class="tool-pane" id="pane-network" data-pane="network" role="tabpanel" hidden>
+          <div class="tool-actions"><button class="quiet" type="button" data-read="network">Read network</button></div>
+          <div class="tool-out" id="out-network"></div>
+        </div>
+        <div class="tool-pane" id="pane-imaging" data-pane="imaging" role="tabpanel" hidden>
+          <div class="tool-actions"><button class="quiet" type="button" data-read="imaging">Read imaging</button></div>
+          <div class="tool-out" id="out-imaging"></div>
+        </div>
+        <div class="tool-pane" id="pane-debug" data-pane="debug" role="tabpanel" hidden>
+          <div class="tool-actions">
+            <button class="quiet" type="button" id="debug-refresh">Refresh</button>
+            <button class="primary" type="button" id="debug-copy">Copy</button>
+            <button class="quiet" type="button" id="debug-clear">Clear</button>
+            <span class="tool-sub-note" id="debug-count"></span>
+          </div>
+          <pre class="debug-log" id="debug-log" tabindex="0">No SOAP calls yet.</pre>
+        </div>
       </section>
       <section class="card calls">
         <h3>Calls</h3>
@@ -189,6 +268,7 @@
     dialing: ["busy", "Dialing…"],
     playing: ["ok", "Playing"],
     stopped: ["idle", "Stopped"],
+    empty: ["bad", "No profiles"],
     error: ["bad", "Play failed"]
   };
 
@@ -242,8 +322,9 @@
       op.textContent = entry.operation;
       var result = document.createElement("td");
       result.className = entry.error ? "call-bad" : "call-ok";
-      result.textContent = entry.error ? entry.error : "OK";
-      result.title = entry.error || "OK";
+      var shown = entry.error ? entry.error : (entry.result ? "OK · " + entry.result : "OK");
+      result.textContent = shown;
+      result.title = shown;
       var took = document.createElement("td");
       took.className = "call-time";
       took.textContent = entry.duration;
@@ -447,6 +528,7 @@
     var data = {};
     try { data = await res.json(); } catch (err) { data = {}; }
     if (data && data.log) renderDetails(data);
+    debugSoon();
     if (!res.ok) {
       var failed = new Error((data && data.error) || ("HTTP " + res.status));
       failed.step = data && data.step;
@@ -505,6 +587,9 @@
   async function connectAddress(address, label) {
     var gen = ++connectGen;
     retryAction = function () { connectAddress(address, label); };
+    lastConnect = { address: address, label: label };
+    hideStageLogin();
+    resetTools();
     connected = false;
     cameraName.textContent = label || address || "";
     clearFacts();
@@ -531,11 +616,13 @@
         showLastError(refused);
         stageNote(refused + " Check the camera login on the left, then retry.", true);
         loginHint("bad", "The camera refused this login.", false);
+        showStageLogin(refused);
         return;
       }
       setDevice("connected");
       showLastError("");
-      stageNote(profiles.length ? "Connected. Pick a profile and press Play." : "Connected, but the camera has no profiles.", false);
+      resetTools();
+      autoplay(data);
     } catch (err) {
       if (gen !== connectGen) return;
       var message = failure("Connect", err);
@@ -544,6 +631,7 @@
         setDevice("unauthorized", err.step || "Connect");
         message = (err.step || "Connect") + " refused the username or password.";
         loginHint("bad", "The camera refused this login.", false);
+        stageLoginWanted = true;
       } else {
         setDevice("error", err.step || "Connect");
       }
@@ -551,7 +639,38 @@
       setPlay("idle");
       stage.className = "stage is-error";
       stageNote(message, true);
+      if (stageLoginWanted) {
+        stageLoginWanted = false;
+        showStageLogin(message);
+      }
     }
+  }
+
+  // autoplay plays the first profile Connect returned. Connect already
+  // asked for its stream URI. An empty list or a failed first profile is
+  // shown on the stage. No later profile is tried.
+  function autoplay(data) {
+    var auto = data.autoplay || {};
+    retryAction = play;
+    if (!profiles.length) {
+      setLive(false);
+      setPlay("empty");
+      showLastError("");
+      stageNote("Connected, but the camera has no profiles. Nothing to play.", false);
+      return;
+    }
+    profileSelect.value = "0";
+    showProfile();
+    if (auto.error || !data.stream) {
+      playFailed((auto.step || "Stream") + " failed: " + (auto.error || "no stream URI"));
+      if (auto.unauthorized) showStageLogin("The camera refused the stream request.");
+      return;
+    }
+    showStream(data.stream);
+    setLive(true);
+    setPlay("dialing");
+    stageNote("Dialing " + (data.stream.host ? data.stream.host + (data.stream.path || "") : "the camera") + "…", false);
+    startMSE();
   }
 
   function playFailed(message) {
@@ -624,13 +743,16 @@
       resetMedia();
       setLive(false);
       var message = "Play failed: the stream closed.";
+      var refused = false;
       var data = await refreshState();
       if (data && data.log) {
         var last = data.log[data.log.length - 1];
         if (last && last.error) message = last.operation + " failed: " + last.error;
+        refused = !!(last && last.unauthorized);
       }
       if (gen !== playGen) return;
       playFailed(message);
+      if (refused) showStageLogin("The camera rejected the username or password for the stream.");
     };
   }
 
@@ -663,8 +785,401 @@
         message = (err.step || "Stream") + " refused the username or password.";
       }
       playFailed(message);
+      if (err.unauthorized) showStageLogin(message);
     }
   }
+
+  // Login card over the stage. It opens when the camera refuses the
+  // username or password, and writes into the Camera login fields.
+  var stageLogin = document.getElementById("stage-login");
+  var stageUser = document.getElementById("stage-username");
+  var stagePass = document.getElementById("stage-password");
+  var stageLoginWanted = false;
+  var lastConnect = null;
+
+  function showStageLogin(message) {
+    if (!lastConnect) return;
+    document.getElementById("stage-login-note").textContent = "The camera rejected the password. " + (message || "");
+    stageUser.value = username.value;
+    stagePass.value = "";
+    stageLogin.hidden = false;
+    (stageUser.value.trim() ? stagePass : stageUser).focus();
+  }
+
+  function hideStageLogin() {
+    stageLogin.hidden = true;
+    stagePass.value = "";
+  }
+
+  stageLogin.addEventListener("submit", function (event) {
+    event.preventDefault();
+    username.value = stageUser.value;
+    password.value = stagePass.value;
+    hideStageLogin();
+    refreshLoginHint();
+    if (lastConnect) connectAddress(lastConnect.address, lastConnect.label);
+  });
+
+  document.getElementById("stage-login-cancel").addEventListener("click", hideStageLogin);
+
+  stageLogin.addEventListener("keydown", function (event) {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      hideStageLogin();
+    }
+  });
+
+  // Utilities read and change the camera through the connected session.
+  var toolNote = document.getElementById("tool-note");
+  var toolTabs = document.querySelectorAll(".tool-tabs .tab");
+  var encoderForm = document.getElementById("encoder");
+  var currentEncoder = null;
+
+  function setToolNote(message, tone) {
+    toolNote.hidden = false;
+    toolNote.textContent = message;
+    toolNote.dataset.tone = tone || "idle";
+  }
+
+  // resetTools clears the results. keepDevice keeps the device results
+  // when only the profile changed.
+  function resetTools(keepDevice) {
+    ["media", "imaging", "ptz", "profiles"].concat(keepDevice ? [] : ["device", "network"]).forEach(function (group) {
+      document.getElementById("out-" + group).replaceChildren();
+    });
+    encoderForm.hidden = true;
+    currentEncoder = null;
+    setToolNote(connected ? "Pick a utility and read it. Media, imaging, and PTZ use the selected profile." : "Connect a camera to use the utilities.");
+  }
+
+  // Each button opens only its own section. Pressing the open one closes it.
+  Array.prototype.forEach.call(toolTabs, function (tab) {
+    tab.addEventListener("click", function () {
+      var open = tab.classList.contains("is-on") ? "" : tab.dataset.tab;
+      Array.prototype.forEach.call(toolTabs, function (other) {
+        var on = other.dataset.tab === open;
+        other.classList.toggle("is-on", on);
+        other.setAttribute("aria-selected", on ? "true" : "false");
+      });
+      Array.prototype.forEach.call(document.querySelectorAll(".tool-pane"), function (pane) {
+        pane.hidden = pane.dataset.pane !== open;
+      });
+      if (open === "debug") loadDebug();
+    });
+  });
+
+  // Debug shows every SOAP request and response the camera saw, newest
+  // first. The server removed passwords and RTSP userinfo before storing.
+  var debugTimer = 0;
+
+  function debugOpen() {
+    var pane = document.getElementById("pane-debug");
+    return pane && !pane.hidden;
+  }
+
+  function debugText(entries) {
+    if (!entries.length) return "No SOAP calls yet.";
+    return entries.map(function (e) {
+      var head = ["=== " + e.time + "  " + e.method + " " + e.url];
+      if (e.action) head.push("Action: " + e.action);
+      head.push("HTTP: " + (e.status || "no response"));
+      if (e.fault) head.push("Fault: " + e.fault);
+      if (e.error) head.push("Error: " + e.error);
+      head.push("--- request");
+      head.push(e.request || "");
+      head.push("--- response");
+      head.push(e.response || "");
+      return head.join("\n");
+    }).join("\n\n");
+  }
+
+  async function loadDebug() {
+    try {
+      var res = await fetch("/api/debug");
+      var data = await res.json();
+      var entries = (data && data.debug) || [];
+      document.getElementById("debug-log").textContent = debugText(entries);
+      document.getElementById("debug-count").textContent = entries.length === 1 ? "1 call" : entries.length + " calls";
+    } catch (err) {
+      document.getElementById("debug-count").textContent = "Debug log failed: " + err.message;
+    }
+  }
+
+  function debugSoon() {
+    if (!debugOpen()) return;
+    clearTimeout(debugTimer);
+    debugTimer = setTimeout(loadDebug, 200);
+  }
+
+  document.getElementById("debug-refresh").addEventListener("click", loadDebug);
+
+  document.getElementById("debug-clear").addEventListener("click", async function () {
+    try { await fetch("/api/debug/clear", { method: "POST" }); } catch (err) { /* shown on refresh */ }
+    loadDebug();
+  });
+
+  document.getElementById("debug-copy").addEventListener("click", async function () {
+    var pre = document.getElementById("debug-log");
+    var text = pre.textContent;
+    var count = document.getElementById("debug-count");
+    try {
+      await navigator.clipboard.writeText(text);
+      count.textContent = "Copied.";
+    } catch (err) {
+      var range = document.createRange();
+      range.selectNodeContents(pre);
+      var sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(range);
+      var ok = false;
+      try { ok = document.execCommand("copy"); } catch (copyErr) { ok = false; }
+      count.textContent = ok ? "Copied." : "Selected. Press Ctrl+C or Cmd+C to copy.";
+    }
+  });
+
+  function renderTool(group, tool) {
+    var out = document.getElementById("out-" + group);
+    out.replaceChildren();
+    if (!tool) return;
+    if (tool.error) {
+      var top = document.createElement("p");
+      top.className = "tool-error";
+      top.textContent = tool.error;
+      out.appendChild(top);
+    }
+    (tool.items || []).forEach(function (item) {
+      var box = document.createElement("div");
+      box.className = "tool-item";
+      var head = document.createElement("div");
+      head.className = "tool-head";
+      var name = document.createElement("span");
+      name.className = "call-op";
+      name.textContent = item.operation;
+      var state = document.createElement("span");
+      state.className = item.error ? "call-bad" : "call-ok";
+      state.textContent = item.error ? "Fault" : "OK";
+      head.appendChild(name);
+      head.appendChild(state);
+      box.appendChild(head);
+      if (item.error) {
+        var fault = document.createElement("p");
+        fault.className = "tool-error";
+        fault.textContent = item.error;
+        box.appendChild(fault);
+      }
+      if (item.lines && item.lines.length) {
+        var list = document.createElement("ul");
+        item.lines.forEach(function (line) {
+          var li = document.createElement("li");
+          li.textContent = line;
+          list.appendChild(li);
+        });
+        box.appendChild(list);
+      }
+      out.appendChild(box);
+    });
+  }
+
+  function toolProfile(group) {
+    if (!connected) {
+      setToolNote("Connect a camera first.", "bad");
+      return null;
+    }
+    var profile = selectedProfile();
+    if (!profile && group !== "device" && group !== "network") {
+      setToolNote("Pick a profile first.", "bad");
+      return null;
+    }
+    return profile || { token: "", service: "" };
+  }
+
+  function toolFailed(group, step, err) {
+    var message = failure(step, err);
+    setToolNote(message, "bad");
+    if (group) renderTool(group, { error: message, items: [] });
+    if (err.unauthorized) showStageLogin(message);
+  }
+
+  async function readTool(group, button) {
+    var profile = toolProfile(group);
+    if (!profile) return;
+    button.disabled = true;
+    setToolNote("Reading " + group + "…", "busy");
+    try {
+      var data = await post("/api/tool", { group: group, token: profile.token, service: profile.service });
+      renderTool(group, data.tool);
+      var faults = (data.tool.items || []).filter(function (item) { return item.error; }).length;
+      if (data.tool.error) setToolNote(data.tool.error, "bad");
+      else setToolNote(faults ? "Read with " + faults + " unsupported or failed calls." : "Read.", faults ? "bad" : "ok");
+      if (group === "media") fillEncoder(data.tool.encoder || null);
+      if (data.unauthorized) showStageLogin("A utility call was refused.");
+    } catch (err) {
+      toolFailed(group, "Read " + group, err);
+    } finally {
+      button.disabled = false;
+    }
+  }
+
+  Array.prototype.forEach.call(document.querySelectorAll("[data-read]"), function (button) {
+    button.addEventListener("click", function () { readTool(button.dataset.read, button); });
+  });
+
+  function fillOptions(select, values, current) {
+    select.replaceChildren();
+    var list = (values || []).slice();
+    if (current && list.indexOf(current) === -1) list.unshift(current);
+    list.forEach(function (value) {
+      var option = document.createElement("option");
+      option.value = value;
+      option.textContent = value;
+      select.appendChild(option);
+    });
+    select.value = current || (list[0] || "");
+  }
+
+  function rangeHint(input, min, max) {
+    input.placeholder = max ? min + "–" + max : "";
+  }
+
+  function fillEncoder(enc) {
+    currentEncoder = enc;
+    if (!enc) {
+      encoderForm.hidden = true;
+      return;
+    }
+    document.getElementById("encoder-token").textContent = enc.token;
+    fillOptions(document.getElementById("enc-encoding"), enc.encodings, enc.encoding);
+    fillOptions(document.getElementById("enc-resolution"), enc.resolutions, enc.width && enc.height ? enc.width + "x" + enc.height : "");
+    var fps = document.getElementById("enc-fps");
+    var bitrate = document.getElementById("enc-bitrate");
+    var gov = document.getElementById("enc-gov");
+    fps.value = enc.frameRate || "";
+    bitrate.value = enc.bitrate || "";
+    gov.value = enc.govLength || "";
+    rangeHint(fps, enc.frameRateMin, enc.frameRateMax);
+    rangeHint(bitrate, enc.bitrateMin, enc.bitrateMax);
+    rangeHint(gov, enc.govLengthMin, enc.govLengthMax);
+    encoderForm.hidden = false;
+  }
+
+  function indexOfProfile(token, service) {
+    for (var i = 0; i < profiles.length; i++) {
+      if (profiles[i].token === token && (!service || profiles[i].service === service)) return i;
+    }
+    return -1;
+  }
+
+  encoderForm.addEventListener("submit", async function (event) {
+    event.preventDefault();
+    var profile = toolProfile("media");
+    if (!profile || !currentEncoder) return;
+    var size = (document.getElementById("enc-resolution").value || "x").split("x");
+    var wasLive = live;
+    var apply = document.getElementById("enc-apply");
+    apply.disabled = true;
+    setToolNote("Sending the encoder change…", "busy");
+    try {
+      var data = await post("/api/encoder", {
+        token: profile.token,
+        service: profile.service,
+        encoding: document.getElementById("enc-encoding").value,
+        width: Number(size[0]) || 0,
+        height: Number(size[1]) || 0,
+        frameRate: Number(document.getElementById("enc-fps").value) || 0,
+        bitrate: Number(document.getElementById("enc-bitrate").value) || 0,
+        govLength: Number(document.getElementById("enc-gov").value) || 0
+      });
+      renderTool("media", data.tool);
+      renderProfiles(data.profiles || []);
+      var index = indexOfProfile(profile.token, profile.service);
+      if (index < 0) {
+        await stopPlayback();
+        setPlay("stopped");
+        stageNote("The profile is gone after the encoder change. Pick a profile.", false);
+        setToolNote("Encoder changed. The profile is no longer listed.", "bad");
+        return;
+      }
+      profileSelect.value = String(index);
+      showProfile();
+      setToolNote("Encoder changed. Profiles refreshed.", "ok");
+      if (wasLive) play();
+    } catch (err) {
+      toolFailed("media", "SetVideoEncoderConfiguration", err);
+    } finally {
+      apply.disabled = false;
+    }
+  });
+
+  Array.prototype.forEach.call(document.querySelectorAll("[data-move]"), function (button) {
+    button.addEventListener("click", async function () {
+      var profile = toolProfile("ptz");
+      if (!profile) return;
+      var command = button.dataset.move;
+      try {
+        var data = await post("/api/ptz", { token: profile.token, service: profile.service, command: command });
+        var item = (data.tool.items || [])[0] || {};
+        setToolNote(item.error ? item.operation + " " + command + " failed: " + item.error : button.textContent + ": OK", item.error ? "bad" : "ok");
+        if (data.unauthorized) showStageLogin("PTZ was refused.");
+      } catch (err) {
+        toolFailed("", "PTZ " + command, err);
+      }
+    });
+  });
+
+  document.getElementById("create-profile").addEventListener("submit", async function (event) {
+    event.preventDefault();
+    if (!toolProfile("network")) return;
+    var input = document.getElementById("new-profile");
+    var name = input.value.trim();
+    if (!name) {
+      setToolNote("Type a name for the new profile.", "bad");
+      input.focus();
+      return;
+    }
+    try {
+      var data = await post("/api/profile/create", { name: name, service: profiles.length ? profiles[0].service : "" });
+      renderTool("profiles", data.tool);
+      renderProfiles(data.profiles || []);
+      var index = indexOfProfile(data.created, "");
+      if (index >= 0) {
+        profileSelect.value = String(index);
+        showProfile();
+      }
+      await stopPlayback();
+      setPlay("stopped");
+      stageNote("Profile " + name + " created and selected. It may need configurations before it plays. Press Play to try it.", false);
+      setToolNote("Created " + name + ".", "ok");
+      input.value = "";
+    } catch (err) {
+      toolFailed("profiles", "CreateProfile", err);
+    }
+  });
+
+  document.getElementById("delete-profile").addEventListener("click", async function () {
+    var profile = toolProfile("profiles");
+    if (!profile) return;
+    var label = profile.name || profile.token;
+    if (!window.confirm("Delete profile " + label + "? The camera removes it for every client.")) {
+      setToolNote("Delete cancelled.");
+      return;
+    }
+    try {
+      var data = await post("/api/profile/delete", { token: profile.token, service: profile.service, confirm: true });
+      await stopPlayback();
+      renderTool("profiles", data.tool);
+      renderProfiles(data.profiles || []);
+      if (!profiles.length) {
+        setPlay("empty");
+        stageNote("The camera has no profiles left. Nothing to play.", false);
+      } else {
+        setPlay("stopped");
+        stageNote("Deleted " + label + ". Pick a profile to play.", false);
+      }
+      setToolNote("Deleted " + label + ".", "ok");
+    } catch (err) {
+      toolFailed("profiles", "DeleteProfile", err);
+    }
+  });
 
   var searchEmpty = document.getElementById("search-empty");
   if (searchEmpty) searchEmpty.addEventListener("click", startSearch);
@@ -710,9 +1225,12 @@
     requireLogin(function () { connectAddress(raw, raw); });
   });
 
+  // Choosing a profile is an explicit change, so it plays that profile.
   profileSelect.addEventListener("change", function () {
     showProfile();
     showStream(null);
+    resetTools(true);
+    if (connected && selectedProfile()) play();
   });
 
   playButton.addEventListener("click", function () {

@@ -83,7 +83,7 @@ func (a *app) handleMSE(w http.ResponseWriter, r *http.Request) {
 	client, err := a.dialer()(target, rtspDialTimeout)
 	a.record("RTSPDial", start, err, password)
 	if err != nil {
-		a.write(w, http.StatusBadGateway, &response{Error: err.Error(), Step: "RTSPDial"}, password)
+		a.write(w, http.StatusBadGateway, &response{Error: err.Error(), Step: "RTSPDial", Unauthorized: unauthorized(err)}, password)
 		return
 	}
 	// vdk skips audio tracks when this is set, and still depacketizes H.265.
@@ -105,7 +105,7 @@ func (a *app) handleMSE(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		a.record("RTSPStreams", streamsStart, err, password)
-		a.write(w, http.StatusBadGateway, &response{Error: err.Error(), Step: "RTSPStreams"}, password)
+		a.write(w, http.StatusBadGateway, &response{Error: err.Error(), Step: "RTSPStreams", Unauthorized: unauthorized(err)}, password)
 		return
 	}
 
