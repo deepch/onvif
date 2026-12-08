@@ -2,18 +2,19 @@ package main
 
 import (
 	"encoding/json"
-	"errors"
-	"mime"
+	"net"
 	"net/http"
+	"net/netip"
 	"os"
 	"path/filepath"
+	"strings"
 )
 
 // savedFile is what the program keeps between launches on this machine:
 // the last search results, the last login that a camera accepted, and that
 // camera's address. It lives in the user's config directory, outside any
-// repository, with mode 0600. The password never leaves the server: the
-// page learns only that one is saved and asks the server to use it.
+// repository, with mode 0600. On the next launch the page fills the login
+// fields from it, as if the user had typed them.
 type savedFile struct {
 	Cameras  []cameraView `json:"cameras,omitempty"`
 	Username string       `json:"username,omitempty"`
@@ -21,12 +22,12 @@ type savedFile struct {
 	Endpoint string       `json:"endpoint,omitempty"`
 }
 
-// savedView is the page's view of savedFile. It has no password.
+// savedView is what the page restores into the form.
 type savedView struct {
-	Cameras     []cameraView `json:"cameras"`
-	Username    string       `json:"username,omitempty"`
-	HasPassword bool         `json:"hasPassword,omitempty"`
-	Endpoint    string       `json:"endpoint,omitempty"`
+	Cameras  []cameraView `json:"cameras"`
+	Username string       `json:"username,omitempty"`
+	Password string       `json:"password,omitempty"`
+	Endpoint string       `json:"endpoint,omitempty"`
 }
 
 // defaultSavedPath is <user config dir>/onvif-ui/saved.json, for example
@@ -98,46 +99,44 @@ func (a *app) updateSaved(change func(*savedFile)) error {
 	return os.Chmod(a.savedPath, 0o600)
 }
 
-// savedPassword returns the saved password when it belongs to username
-// and endpoint is the saved camera or one from the saved search. The
-// request must be a JSON request: a browser sends that cross-site only
-// after a CORS preflight, which this server never allows, so another web
-// page cannot make the server send the saved password to its own address.
-func (a *app) savedPassword(r *http.Request, username, endpoint string) (string, bool) {
-	if mt, _, err := mime.ParseMediaType(r.Header.Get("Content-Type")); err != nil || mt != "application/json" {
-		return "", false
+// savedReadAllowed reports whether a request may read the saved login.
+// The page is served from a loopback address, so the Host header must be a
+// loopback host: a DNS-rebinding page carries its own name there. A browser
+// that sends Sec-Fetch-Site must also mark the request as same-origin.
+func savedReadAllowed(r *http.Request) bool {
+	host := r.Host
+	if h, _, err := net.SplitHostPort(host); err == nil {
+		host = h
 	}
-	a.savedMu.Lock()
-	defer a.savedMu.Unlock()
-	s := a.loadSaved()
-	if s.Password == "" || s.Username != username {
-		return "", false
-	}
-	if endpoint == s.Endpoint {
-		return s.Password, true
-	}
-	for _, cam := range s.Cameras {
-		if cam.XAddr != "" && endpoint == cam.XAddr {
-			return s.Password, true
-		}
-		if cam.Address != "" {
-			if e, err := deviceEndpoint(cam.Address); err == nil && e == endpoint {
-				return s.Password, true
-			}
+	if host != "localhost" {
+		ip, err := netip.ParseAddr(strings.Trim(host, "[]"))
+		if err != nil || !ip.IsLoopback() {
+			return false
 		}
 	}
-	return "", false
+	switch r.Header.Get("Sec-Fetch-Site") {
+	case "", "same-origin", "none":
+		return true
+	}
+	return false
 }
 
+// handleSaved returns the last search results and the saved login, so the
+// page can fill in the form the way the user typed it. The password is sent
+// only in this loopback response body, never in a URL or a log.
 func (a *app) handleSaved(w http.ResponseWriter, r *http.Request) {
+	if !savedReadAllowed(r) {
+		http.Error(w, "forbidden", http.StatusForbidden)
+		return
+	}
 	a.savedMu.Lock()
 	s := a.loadSaved()
 	a.savedMu.Unlock()
 	view := savedView{
-		Cameras:     s.Cameras,
-		Username:    s.Username,
-		HasPassword: s.Password != "",
-		Endpoint:    s.Endpoint,
+		Cameras:  s.Cameras,
+		Username: s.Username,
+		Password: s.Password,
+		Endpoint: s.Endpoint,
 	}
 	if view.Cameras == nil {
 		view.Cameras = []cameraView{}
@@ -146,7 +145,3 @@ func (a *app) handleSaved(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	_ = json.NewEncoder(w).Encode(&view)
 }
-
-// errNoSavedPassword is returned when the page asks for the saved
-// password and none is saved for that username.
-var errNoSavedPassword = errors.New("the saved password is kept only for the saved login and its cameras; enter the password")

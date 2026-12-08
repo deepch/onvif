@@ -169,9 +169,6 @@ type connectRequest struct {
 	Username string `json:"username"`
 	Password string `json:"password"`
 	Insecure bool   `json:"insecure"`
-	// SavedPassword asks the server to use the password it saved for
-	// this username. The page never receives that password.
-	SavedPassword bool `json:"savedPassword,omitempty"`
 }
 
 type streamRequest struct {
@@ -251,15 +248,6 @@ func (a *app) handleConnect(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		a.write(w, http.StatusBadRequest, &response{Error: err.Error(), Step: "Address"}, req.Password)
 		return
-	}
-	if req.SavedPassword {
-		// The page shows a saved password without ever holding it.
-		saved, ok := a.savedPassword(r, req.Username, endpoint)
-		if !ok {
-			a.write(w, http.StatusBadRequest, &response{Error: errNoSavedPassword.Error(), Step: "Login"}, "")
-			return
-		}
-		req.Password = saved
 	}
 
 	// Stop playback and unsubscribe events before the new session is

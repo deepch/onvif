@@ -742,8 +742,7 @@
       var data = await post("/api/connect", {
         address: address,
         username: username.value,
-        password: usingSavedPassword() ? "" : password.value,
-        savedPassword: usingSavedPassword() || undefined
+        password: password.value
       });
       if (gen !== connectGen) return;
       connected = true;
@@ -2140,20 +2139,6 @@
   // itself stores nothing in the browser.
   var AUTO_WAITS = [0, 300, 1000, 2500];
 
-  // A saved password stays on the server. The field shows a marker in its
-  // place, and Connect asks the server to use the saved one. Typing in the
-  // field replaces the marker.
-  var SAVED_MARK = "\u2063saved\u2063password\u2063";
-  var savedLogin = false;
-
-  function usingSavedPassword() {
-    return savedLogin && password.value === SAVED_MARK;
-  }
-
-  password.addEventListener("focus", function () {
-    if (usingSavedPassword()) password.select();
-  });
-
   // restoreSaved fills the last search results and the last login a
   // camera accepted, as saved by this program on this computer.
   async function restoreSaved() {
@@ -2171,9 +2156,8 @@
       setSearch("ok", (cams.length === 1 ? "1 camera" : cams.length + " cameras") + " from the last search");
     }
     if (!username.value && saved.username) username.value = saved.username;
-    if (!password.value && saved.hasPassword && username.value === saved.username) {
-      password.value = SAVED_MARK;
-      savedLogin = true;
+    if (!password.value && saved.password && username.value === saved.username) {
+      password.value = saved.password;
     }
     refreshLoginHint();
     return saved;

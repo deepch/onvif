@@ -70,9 +70,8 @@ func TestNewAppSavesNothing(t *testing.T) {
 }
 
 // A login the camera accepts is saved with mode 0600, and a later launch
-// gets the username and the fact that a password is saved, never the
-// password itself.
-func TestConnectSavesLoginWithoutShowingPassword(t *testing.T) {
+// gets it back to fill in the form.
+func TestConnectSavesLogin(t *testing.T) {
 	cam := newFakeCam(t, twoProfiles()...)
 	a, path := savedApp(t)
 	srv := testServer(t, a)
@@ -94,12 +93,9 @@ func TestConnectSavesLoginWithoutShowingPassword(t *testing.T) {
 	b := newApp()
 	b.savedPath = path
 	next := testServer(t, b)
-	v, raw := getSaved(t, next.URL)
-	if strings.Contains(raw, testPassword) {
-		t.Fatalf("/api/saved shows the password: %s", raw)
-	}
-	if v.Username != "admin" || !v.HasPassword || v.Endpoint != cam.endpoint() {
-		t.Fatalf("saved view %+v", v)
+	v, _ := getSaved(t, next.URL)
+	if v.Username != "admin" || v.Password != testPassword || v.Endpoint != cam.endpoint() {
+		t.Fatalf("saved view %+v", savedView{Username: v.Username, Endpoint: v.Endpoint})
 	}
 }
 
@@ -127,9 +123,9 @@ func TestConnectUnauthorizedSavesNothing(t *testing.T) {
 	}
 }
 
-// The page connects with savedPassword, and the server fills in the saved
-// password for the saved camera. The response and debug log never carry it.
-func TestConnectWithSavedPassword(t *testing.T) {
+// The saved login is restored for the page on a loopback host, and a
+// connect with it takes the still. The debug log never has the password.
+func TestSavedLoginRestoresAndConnects(t *testing.T) {
 	cam := newFakeCam(t, twoProfiles()...)
 	cam.snapshot = "jpeg"
 	a, path := savedApp(t)
@@ -140,18 +136,11 @@ func TestConnectWithSavedPassword(t *testing.T) {
 	b.dial = refuseDial(t)
 	b.savedPath = path
 	next := testServer(t, b)
-	res, body := postJSON(t, next.URL+"/api/connect", `{"address":"`+cam.endpoint()+`","username":"admin","password":"","savedPassword":true}`)
-	if res.StatusCode != http.StatusOK {
-		t.Fatalf("status %d body %s", res.StatusCode, body)
+	v, _ := getSaved(t, next.URL)
+	if v.Username != "admin" || v.Password != testPassword || v.Endpoint != cam.endpoint() {
+		t.Fatalf("saved view %+v", savedView{Username: v.Username, Endpoint: v.Endpoint})
 	}
-	if strings.Contains(string(body), testPassword) {
-		t.Fatalf("password leaked: %s", body)
-	}
-	got := decodeBody(t, body)
-	if len(got.Profiles) != 2 {
-		t.Fatalf("profiles %+v", got.Profiles)
-	}
-	// The snapshot is taken with the saved login.
+	connectTo(t, next.URL, cam)
 	shot, err := http.Get(next.URL + "/api/poster")
 	if err != nil {
 		t.Fatal(err)
@@ -171,52 +160,53 @@ func TestConnectWithSavedPassword(t *testing.T) {
 	}
 }
 
-// The saved password goes only to the saved camera or one from the saved
-// search, and only for a JSON request, so another web page cannot send it
-// to an address of its choice.
-func TestSavedPasswordStaysWithSavedCameras(t *testing.T) {
-	cam := newFakeCam(t, twoProfiles()...)
-	other := newFakeCam(t, twoProfiles()...)
-	a, path := savedApp(t)
+// Another web page cannot read the saved login: a rebound host name or a
+// cross-site fetch is refused.
+func TestSavedLoginRefusesOtherSites(t *testing.T) {
+	a, _ := savedApp(t)
+	if err := a.updateSaved(func(s *savedFile) { s.Username, s.Password = "admin", testPassword }); err != nil {
+		t.Fatal(err)
+	}
 	srv := testServer(t, a)
-	connectTo(t, srv.URL, cam)
-
-	b := newApp()
-	b.savedPath = path
-	b.dial = refuseDial(t)
-	opened := 0
-	b.open = func(cfg onvif.Config) (*onvif.Session, error) {
-		opened++
-		return onvif.Open(cfg)
+	for _, tc := range []struct{ host, site string }{
+		{"evil.example", ""},
+		{"evil.example:80", "same-origin"},
+		{"192.0.2.1:8787", ""},
+		{"", "cross-site"},
+		{"", "same-site"},
+	} {
+		req, err := http.NewRequest(http.MethodGet, srv.URL+"/api/saved", nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if tc.host != "" {
+			req.Host = tc.host
+		}
+		if tc.site != "" {
+			req.Header.Set("Sec-Fetch-Site", tc.site)
+		}
+		res, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		body, _ := io.ReadAll(res.Body)
+		res.Body.Close()
+		if res.StatusCode != http.StatusForbidden || strings.Contains(string(body), testPassword) {
+			t.Fatalf("host %q site %q: status %d", tc.host, tc.site, res.StatusCode)
+		}
 	}
-	next := testServer(t, b)
-
-	res, body := postJSON(t, next.URL+"/api/connect", `{"address":"`+other.endpoint()+`","username":"admin","password":"","savedPassword":true}`)
-	if res.StatusCode == http.StatusOK || opened != 0 || other.count("GetSystemDateAndTime") != 0 {
-		t.Fatalf("saved password used for another camera: %d %s", res.StatusCode, body)
-	}
-	res, body = postJSON(t, next.URL+"/api/connect", `{"address":"`+cam.endpoint()+`","username":"someone","password":"","savedPassword":true}`)
-	if res.StatusCode == http.StatusOK || opened != 0 {
-		t.Fatalf("saved password used for another username: %d %s", res.StatusCode, body)
-	}
-	plain, err := http.Post(next.URL+"/api/connect", "text/plain", strings.NewReader(`{"address":"`+cam.endpoint()+`","username":"admin","password":"","savedPassword":true}`))
-	if err != nil {
-		t.Fatal(err)
-	}
-	plain.Body.Close()
-	if plain.StatusCode == http.StatusOK || opened != 0 {
-		t.Fatalf("saved password used for a text/plain request: %d", plain.StatusCode)
-	}
-
-	// A camera from the saved search may use it.
-	if err := b.updateSaved(func(s *savedFile) {
-		s.Cameras = []cameraView{{Name: "Other", Address: "127.0.0.1", XAddr: other.endpoint()}}
-	}); err != nil {
-		t.Fatal(err)
-	}
-	res, body = postJSON(t, next.URL+"/api/connect", `{"address":"`+other.endpoint()+`","username":"admin","password":"","savedPassword":true}`)
-	if res.StatusCode != http.StatusOK || opened != 1 {
-		t.Fatalf("saved camera refused: %d %s", res.StatusCode, body)
+	for _, host := range []string{"localhost:8787", "127.0.0.1:8787", "[::1]:8787"} {
+		req, _ := http.NewRequest(http.MethodGet, srv.URL+"/api/saved", nil)
+		req.Host = host
+		req.Header.Set("Sec-Fetch-Site", "same-origin")
+		res, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		res.Body.Close()
+		if res.StatusCode != http.StatusOK {
+			t.Fatalf("host %q status %d", host, res.StatusCode)
+		}
 	}
 }
 
@@ -236,20 +226,20 @@ func TestDiscoverSavesResults(t *testing.T) {
 		t.Fatal(err)
 	}
 	v, _ := getSaved(t, srv.URL)
-	if len(v.Cameras) != 1 || v.Cameras[0].XAddr != want[0].XAddr || v.HasPassword {
+	if len(v.Cameras) != 1 || v.Cameras[0].XAddr != want[0].XAddr || v.Password != "" {
 		t.Fatalf("saved view %+v", v)
 	}
 }
 
 // The page restores the saved search and login on load and opens the
-// selected camera without a click. It never holds the saved password.
+// selected camera without a click. It stores nothing in the browser.
 func TestPageRestoresSavedAndOpensOnLoad(t *testing.T) {
 	page, err := os.ReadFile("page.html")
 	if err != nil {
 		t.Fatal(err)
 	}
 	s := string(page)
-	for _, needle := range []string{`fetch("/api/saved")`, "savedPassword:", "autoOpen();", `id="stage-still"`, "resumeSession", "loadPoster();"} {
+	for _, needle := range []string{`fetch("/api/saved")`, "password.value = saved.password", "autoOpen();", `id="stage-still"`, "resumeSession", "loadPoster();"} {
 		if !strings.Contains(s, needle) {
 			t.Fatalf("page missing %s", needle)
 		}
