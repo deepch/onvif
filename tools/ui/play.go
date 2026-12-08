@@ -86,6 +86,9 @@ func (a *app) handleMSE(w http.ResponseWriter, r *http.Request) {
 		a.write(w, http.StatusBadGateway, &response{Error: err.Error()}, password)
 		return
 	}
+	// vdk skips audio tracks when this is set, and still depacketizes H.265.
+	// G.711 would otherwise fail the fMP4 muxer and stop the picture.
+	client.DisableAudio = true
 	v.attach(client)
 	defer v.Close()
 

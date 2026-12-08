@@ -188,6 +188,29 @@ func TestMSEBusyViewerDoesNotDial(t *testing.T) {
 	}
 }
 
+func TestMSEDisablesAudio(t *testing.T) {
+	app := newApp()
+	session, err := onvif.Open(onvif.Config{Endpoint: "http://127.0.0.1/onvif/device_service"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	app.session = session
+	app.stream = "rtsp://10.0.0.8/live"
+	client := &rtsp.Client{}
+	app.dial = func(string, time.Duration) (*rtsp.Client, error) {
+		return client, nil
+	}
+	srv := testServer(t, app)
+	res, err := http.Get(srv.URL + "/api/mse")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { res.Body.Close() })
+	if !client.DisableAudio {
+		t.Fatal("DisableAudio was not set")
+	}
+}
+
 func TestMSEDialerGetsCredentialsResponseDoesNot(t *testing.T) {
 	app := newApp()
 	session, err := onvif.Open(onvif.Config{Endpoint: "http://127.0.0.1/onvif/device_service"})
