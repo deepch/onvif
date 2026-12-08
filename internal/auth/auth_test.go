@@ -105,7 +105,7 @@ func TestCreatedFollowsDeviceOffset(t *testing.T) {
 		{"2020-01-02T01:06:35Z", "2020-01-02T01:11:35Z"},
 	}
 	for i, want := range cases {
-		resp, err := client.Do(context.Background(), srv.Client(), newReq(t, http.MethodPost, srv.URL, envelopeWithHeader))
+		resp, err := client.Do(context.Background(), srv.Client(), newReq(t, http.MethodPost, srv.URL, envelopeWithHeader), true)
 		if err != nil {
 			t.Fatalf("call %d: %v", i, err)
 		}
@@ -184,7 +184,7 @@ func TestHTTPDigestChallengePrefersMD5(t *testing.T) {
 	}
 	client.SetRandom(bytes.NewReader(cnonce))
 
-	resp, err := client.Do(context.Background(), srv.Client(), newReq(t, http.MethodGet, srv.URL+"/dir/index.html", original))
+	resp, err := client.Do(context.Background(), srv.Client(), newReq(t, http.MethodGet, srv.URL+"/dir/index.html", original), true)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -239,7 +239,7 @@ func TestPasswordTextIsSeparate(t *testing.T) {
 	if err := client.SetMode(auth.ModePasswordText); err != nil {
 		t.Fatal(err)
 	}
-	resp, err := client.Do(context.Background(), srv.Client(), newReq(t, http.MethodPost, srv.URL, envelopeWithHeader))
+	resp, err := client.Do(context.Background(), srv.Client(), newReq(t, http.MethodPost, srv.URL, envelopeWithHeader), true)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -282,7 +282,7 @@ func TestHTTPBasicIsSeparate(t *testing.T) {
 	if err := client.SetMode(auth.ModeHTTPBasic); err != nil {
 		t.Fatal(err)
 	}
-	resp, err := client.Do(context.Background(), srv.Client(), newReq(t, http.MethodPost, srv.URL, original))
+	resp, err := client.Do(context.Background(), srv.Client(), newReq(t, http.MethodPost, srv.URL, original), true)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -346,7 +346,7 @@ func TestAutoLadderRemembersSuccess(t *testing.T) {
 	defer srv.Close()
 
 	client := auth.New("alice", "userpassword")
-	resp, err := client.Do(context.Background(), srv.Client(), newReq(t, http.MethodPost, srv.URL, envelopeWithHeader))
+	resp, err := client.Do(context.Background(), srv.Client(), newReq(t, http.MethodPost, srv.URL, envelopeWithHeader), true)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -359,7 +359,7 @@ func TestAutoLadderRemembersSuccess(t *testing.T) {
 		t.Fatalf("Remembered = %q", client.Remembered())
 	}
 
-	resp, err = client.Do(context.Background(), srv.Client(), newReq(t, http.MethodPost, srv.URL, envelopeWithHeader))
+	resp, err = client.Do(context.Background(), srv.Client(), newReq(t, http.MethodPost, srv.URL, envelopeWithHeader), true)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -394,7 +394,7 @@ func TestHTTP401AdvancesAndDigestOmitsUsernameToken(t *testing.T) {
 	defer srv.Close()
 
 	client := auth.New("alice", "userpassword")
-	resp, err := client.Do(context.Background(), srv.Client(), newReq(t, http.MethodPost, srv.URL, envelopeWithHeader))
+	resp, err := client.Do(context.Background(), srv.Client(), newReq(t, http.MethodPost, srv.URL, envelopeWithHeader), true)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -406,7 +406,7 @@ func TestHTTP401AdvancesAndDigestOmitsUsernameToken(t *testing.T) {
 		t.Fatalf("Remembered = %q", client.Remembered())
 	}
 
-	resp, err = client.Do(context.Background(), srv.Client(), newReq(t, http.MethodPost, srv.URL, envelopeWithHeader))
+	resp, err = client.Do(context.Background(), srv.Client(), newReq(t, http.MethodPost, srv.URL, envelopeWithHeader), true)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -426,7 +426,7 @@ func TestOtherFaultStopsTheLadder(t *testing.T) {
 	defer srv.Close()
 
 	client := auth.New("alice", "userpassword")
-	resp, err := client.Do(context.Background(), srv.Client(), newReq(t, http.MethodPost, srv.URL, envelopeWithHeader))
+	resp, err := client.Do(context.Background(), srv.Client(), newReq(t, http.MethodPost, srv.URL, envelopeWithHeader), true)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -457,7 +457,7 @@ func TestNotAuthorizedOutsideFaultDoesNotAdvance(t *testing.T) {
 	defer srv.Close()
 
 	client := auth.New("alice", "userpassword")
-	resp, err := client.Do(context.Background(), srv.Client(), newReq(t, http.MethodPost, srv.URL, envelopeWithHeader))
+	resp, err := client.Do(context.Background(), srv.Client(), newReq(t, http.MethodPost, srv.URL, envelopeWithHeader), true)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -489,7 +489,7 @@ func TestLadderExhausted(t *testing.T) {
 	defer srv.Close()
 
 	client := auth.New("alice", "userpassword")
-	resp, err := client.Do(context.Background(), srv.Client(), newReq(t, http.MethodPost, srv.URL, envelopeWithHeader))
+	resp, err := client.Do(context.Background(), srv.Client(), newReq(t, http.MethodPost, srv.URL, envelopeWithHeader), true)
 	if !errors.Is(err, auth.ErrNotAuthorized) {
 		t.Fatalf("err = %v", err)
 	}
@@ -535,7 +535,7 @@ func TestRememberedModeFallsThroughOnce(t *testing.T) {
 	defer srv.Close()
 
 	client := auth.New("alice", "userpassword")
-	resp, err := client.Do(context.Background(), srv.Client(), newReq(t, http.MethodPost, srv.URL, envelopeWithHeader))
+	resp, err := client.Do(context.Background(), srv.Client(), newReq(t, http.MethodPost, srv.URL, envelopeWithHeader), true)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -544,7 +544,7 @@ func TestRememberedModeFallsThroughOnce(t *testing.T) {
 		t.Fatalf("Remembered = %q", client.Remembered())
 	}
 	phase = 1
-	resp, err = client.Do(context.Background(), srv.Client(), newReq(t, http.MethodPost, srv.URL, envelopeWithHeader))
+	resp, err = client.Do(context.Background(), srv.Client(), newReq(t, http.MethodPost, srv.URL, envelopeWithHeader), true)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -588,7 +588,7 @@ func TestDigestStaleNonceRetriesOnce(t *testing.T) {
 	if err := client.SetMode(auth.ModeHTTPDigest); err != nil {
 		t.Fatal(err)
 	}
-	resp, err := client.Do(context.Background(), srv.Client(), newReq(t, http.MethodPost, srv.URL+"/onvif/device_service", envelopeWithHeader))
+	resp, err := client.Do(context.Background(), srv.Client(), newReq(t, http.MethodPost, srv.URL+"/onvif/device_service", envelopeWithHeader), true)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -598,62 +598,6 @@ func TestDigestStaleNonceRetriesOnce(t *testing.T) {
 	}
 	if strings.Join(nonces, ",") != "nonce-a,nonce-b" {
 		t.Fatalf("nonces = %v", nonces)
-	}
-}
-
-func TestSelfClosingHeader(t *testing.T) {
-	const original = `<?xml version="1.0" encoding="UTF-8"?>` +
-		`<s:Envelope xmlns:s="http://www.w3.org/2003/05/soap-envelope">` +
-		`<s:Header />` +
-		`<s:Body><GetSystemDateAndTime/></s:Body>` +
-		`</s:Envelope>`
-	var body string
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		body = readBody(t, r)
-		w.WriteHeader(http.StatusOK)
-	}))
-	defer srv.Close()
-
-	client := auth.New("alice", "userpassword")
-	if err := client.SetMode(auth.ModePasswordText); err != nil {
-		t.Fatal(err)
-	}
-	resp, err := client.Do(context.Background(), srv.Client(), newReq(t, http.MethodPost, srv.URL, original))
-	if err != nil {
-		t.Fatal(err)
-	}
-	resp.Body.Close()
-	if !strings.Contains(body, "<s:Header><Security") || strings.Contains(body, "<s:Header />") || strings.Contains(body, "<s:Header/>") {
-		t.Fatalf("header was not opened: %s", body)
-	}
-	if !strings.Contains(body, "</s:Header><s:Body><GetSystemDateAndTime/></s:Body>") {
-		t.Fatalf("body = %s", body)
-	}
-}
-
-func TestDefaultNamespaceMustUnderstand(t *testing.T) {
-	const original = `<Envelope xmlns="http://www.w3.org/2003/05/soap-envelope"><Body><GetSystemDateAndTime/></Body></Envelope>`
-	var body string
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		body = readBody(t, r)
-		w.WriteHeader(http.StatusOK)
-	}))
-	defer srv.Close()
-
-	client := auth.New("alice", "userpassword")
-	if err := client.SetMode(auth.ModePasswordText); err != nil {
-		t.Fatal(err)
-	}
-	resp, err := client.Do(context.Background(), srv.Client(), newReq(t, http.MethodPost, srv.URL, original))
-	if err != nil {
-		t.Fatal(err)
-	}
-	resp.Body.Close()
-	if !strings.Contains(body, `xmlns:s="http://www.w3.org/2003/05/soap-envelope" s:mustUnderstand="1"`) {
-		t.Fatalf("body = %s", body)
-	}
-	if !strings.Contains(body, "<GetSystemDateAndTime/>") {
-		t.Fatalf("body element missing: %s", body)
 	}
 }
 
@@ -673,7 +617,7 @@ func TestFixedModeDoesNotWalk(t *testing.T) {
 	if err := client.SetMode(auth.ModePasswordText); err != nil {
 		t.Fatal(err)
 	}
-	resp, err := client.Do(context.Background(), srv.Client(), newReq(t, http.MethodPost, srv.URL, envelopeWithHeader))
+	resp, err := client.Do(context.Background(), srv.Client(), newReq(t, http.MethodPost, srv.URL, envelopeWithHeader), true)
 	if !errors.Is(err, auth.ErrNotAuthorized) {
 		t.Fatalf("err = %v", err)
 	}
@@ -695,7 +639,7 @@ func TestTransportErrorStopsTheLadder(t *testing.T) {
 	srv.Close()
 
 	client := auth.New("alice", "userpassword")
-	_, err := client.Do(context.Background(), srv.Client(), newReq(t, http.MethodPost, srv.URL, envelopeWithHeader))
+	_, err := client.Do(context.Background(), srv.Client(), newReq(t, http.MethodPost, srv.URL, envelopeWithHeader), true)
 	if err == nil || errors.Is(err, auth.ErrNotAuthorized) {
 		t.Fatalf("err = %v", err)
 	}
@@ -719,14 +663,28 @@ type seen struct {
 	body  string
 }
 
-func newReq(t *testing.T, method, url, body string) *http.Request {
-	t.Helper()
-	req, err := http.NewRequest(method, url, strings.NewReader(body))
+// exchange stands in for the SOAP encoder: it places the security block
+// first in the SOAP header, as the encoder does.
+type exchange struct {
+	method, url, body string
+}
+
+func (e exchange) HTTP(ctx context.Context, security string) (*http.Request, error) {
+	body := e.body
+	if security != "" {
+		body = strings.Replace(body, "<s:Header>", "<s:Header>"+security, 1)
+	}
+	req, err := http.NewRequestWithContext(ctx, e.method, e.url, strings.NewReader(body))
 	if err != nil {
-		t.Fatal(err)
+		return nil, err
 	}
 	req.Header.Set("Content-Type", `application/soap+xml; charset=utf-8`)
-	return req
+	return req, nil
+}
+
+func newReq(t *testing.T, method, url, body string) exchange {
+	t.Helper()
+	return exchange{method: method, url: url, body: body}
 }
 
 func readBody(t *testing.T, r *http.Request) string {
@@ -844,7 +802,7 @@ func TestSlowCallDoesNotBlockAnother(t *testing.T) {
 	client := auth.New("alice", "userpassword")
 	slowDone := make(chan error, 1)
 	go func() {
-		resp, err := client.Do(context.Background(), srv.Client(), newReq(t, http.MethodPost, srv.URL+"/slow", envelopeWithHeader))
+		resp, err := client.Do(context.Background(), srv.Client(), newReq(t, http.MethodPost, srv.URL+"/slow", envelopeWithHeader), true)
 		if resp != nil {
 			resp.Body.Close()
 		}
@@ -857,7 +815,7 @@ func TestSlowCallDoesNotBlockAnother(t *testing.T) {
 	// the slow call fails here instead of hanging the test.
 	fastDone := make(chan error, 1)
 	go func() {
-		resp, err := client.Do(context.Background(), srv.Client(), newReq(t, http.MethodPost, srv.URL+"/fast", envelopeWithHeader))
+		resp, err := client.Do(context.Background(), srv.Client(), newReq(t, http.MethodPost, srv.URL+"/fast", envelopeWithHeader), true)
 		if resp != nil {
 			resp.Body.Close()
 		}
@@ -875,5 +833,150 @@ func TestSlowCallDoesNotBlockAnother(t *testing.T) {
 	case err := <-slowDone:
 		t.Fatalf("slow call ended early: %v", err)
 	default:
+	}
+}
+
+// Over plain HTTP the automatic ladder stops after the two modes that do
+// not send the password in the clear.
+func TestPlainHTTPNeverFallsToCleartext(t *testing.T) {
+	var kinds []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		kinds = append(kinds, classify(r.Header.Get("Authorization"), readBody(t, r)))
+		w.Header().Set("WWW-Authenticate", `Digest realm="onvif", nonce="n1", qop="auth"`)
+		w.WriteHeader(http.StatusUnauthorized)
+	}))
+	defer srv.Close()
+
+	client := auth.New("alice", "userpassword")
+	resp, err := client.Do(context.Background(), srv.Client(), newReq(t, http.MethodPost, srv.URL, envelopeWithHeader), false)
+	if !errors.Is(err, auth.ErrNotAuthorized) {
+		t.Fatalf("err = %v", err)
+	}
+	resp.Body.Close()
+	for _, k := range kinds {
+		if k == "password-text" || k == "http-basic" {
+			t.Fatalf("cleartext mode %s over plain HTTP; sequence %v", k, kinds)
+		}
+	}
+	if len(kinds) == 0 || kinds[0] != "password-digest" {
+		t.Fatalf("sequence = %v", kinds)
+	}
+}
+
+// PasswordText and HTTP Basic stay available over plain HTTP when the
+// caller selects them.
+func TestExplicitCleartextOverPlainHTTP(t *testing.T) {
+	for _, mode := range []auth.Mode{auth.ModePasswordText, auth.ModeHTTPBasic} {
+		var kind string
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			kind = classify(r.Header.Get("Authorization"), readBody(t, r))
+			_, _ = io.WriteString(w, okEnvelope)
+		}))
+		client := auth.New("alice", "userpassword")
+		if err := client.SetMode(mode); err != nil {
+			t.Fatal(err)
+		}
+		resp, err := client.Do(context.Background(), srv.Client(), newReq(t, http.MethodPost, srv.URL, envelopeWithHeader), false)
+		srv.Close()
+		if err != nil {
+			t.Fatalf("%s: %v", mode, err)
+		}
+		resp.Body.Close()
+		if kind != string(mode) {
+			t.Fatalf("%s: sent %s", mode, kind)
+		}
+	}
+}
+
+// A mode remembered while the device clock was unknown is dropped when
+// the clock arrives, so the next call tries PasswordDigest again.
+func TestFallbackClimbsBack(t *testing.T) {
+	digestOK := false
+	var kinds []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		kind := classify(r.Header.Get("Authorization"), readBody(t, r))
+		kinds = append(kinds, kind)
+		switch kind {
+		case "password-digest":
+			if digestOK {
+				_, _ = io.WriteString(w, okEnvelope)
+				return
+			}
+			w.WriteHeader(http.StatusUnauthorized)
+		case "http-digest":
+			_, _ = io.WriteString(w, okEnvelope)
+		default:
+			w.Header().Set("WWW-Authenticate", `Digest realm="onvif", nonce="n1", qop="auth"`)
+			w.WriteHeader(http.StatusUnauthorized)
+		}
+	}))
+	defer srv.Close()
+
+	now := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+	client := auth.New("alice", "userpassword")
+	client.SetClock(func() time.Time { return now })
+	resp, err := client.Do(context.Background(), srv.Client(), newReq(t, http.MethodPost, srv.URL, envelopeWithHeader), false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp.Body.Close()
+	if client.Remembered() != auth.ModeHTTPDigest {
+		t.Fatalf("Remembered = %q", client.Remembered())
+	}
+
+	digestOK = true
+	client.SetDeviceTime(now, now)
+	kinds = nil
+	resp, err = client.Do(context.Background(), srv.Client(), newReq(t, http.MethodPost, srv.URL, envelopeWithHeader), false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp.Body.Close()
+	if len(kinds) != 1 || kinds[0] != "password-digest" || client.Remembered() != auth.ModePasswordDigest {
+		t.Fatalf("after the clock: sequence %v, remembered %q", kinds, client.Remembered())
+	}
+}
+
+// Without a new clock, a fallback mode is retried from the top after a
+// while.
+func TestFallbackClimbsBackAfterAWhile(t *testing.T) {
+	digestOK := false
+	var kinds []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		kind := classify(r.Header.Get("Authorization"), readBody(t, r))
+		kinds = append(kinds, kind)
+		switch {
+		case kind == "password-digest" && digestOK, kind == "http-digest":
+			_, _ = io.WriteString(w, okEnvelope)
+		default:
+			w.Header().Set("WWW-Authenticate", `Digest realm="onvif", nonce="n1", qop="auth"`)
+			w.WriteHeader(http.StatusUnauthorized)
+		}
+	}))
+	defer srv.Close()
+
+	now := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+	client := auth.New("alice", "userpassword")
+	client.SetClock(func() time.Time { return now })
+	do := func() {
+		t.Helper()
+		resp, err := client.Do(context.Background(), srv.Client(), newReq(t, http.MethodPost, srv.URL, envelopeWithHeader), false)
+		if err != nil {
+			t.Fatal(err)
+		}
+		resp.Body.Close()
+	}
+	do()
+	digestOK = true
+	kinds = nil
+	do()
+	if len(kinds) != 1 || kinds[0] != "http-digest" {
+		t.Fatalf("within the window: %v", kinds)
+	}
+	now = now.Add(6 * time.Minute)
+	kinds = nil
+	do()
+	if len(kinds) != 1 || kinds[0] != "password-digest" {
+		t.Fatalf("after the window: %v", kinds)
 	}
 }

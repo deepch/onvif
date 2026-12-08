@@ -1,9 +1,19 @@
 // Package auth is the ONVIF authentication ladder.
 //
 // auto tries one mode at a time: UsernameToken PasswordDigest, then HTTP
-// Digest, then PasswordText, then HTTP Basic. The mode that succeeds is
+// Digest, and, only over HTTPS, PasswordText and then HTTP Basic. Over
+// plain HTTP the ladder never falls through to a mode that sends the
+// password in the clear; PasswordText and HTTP Basic are used there only
+// when the caller selects them with SetMode. The mode that succeeds is
 // remembered and used on the next call. HTTP 401 or a SOAP NotAuthorized
 // fault tries the next mode once. Any other result stops the ladder.
+//
+// A remembered mode below PasswordDigest is not permanent. A new device
+// time, or five minutes, sends the next call from the top of the ladder
+// again, so a path that fell back while the clock was unknown climbs back.
+//
+// The request is built per attempt by the Exchange, so the WS-Security
+// header is written by the SOAP encoder rather than spliced into a body.
 //
 // A request never sends HTTP Digest and a UsernameToken together.
 // HTTP Digest selects MD5 before any other algorithm.
@@ -72,11 +82,22 @@ type Client struct {
 	offset time.Duration
 	random io.Reader
 
-	mu         sync.Mutex
-	remembered Mode
-	digest     *digestChallenge
-	nc         uint32
+	mu           sync.Mutex
+	remembered   Mode
+	rememberedAt time.Time
+	digest       *digestChallenge
+	nc           uint32
 }
+
+// Exchange builds one HTTP request. security is a complete WS-Security
+// header block to place first in the SOAP header, or empty.
+type Exchange interface {
+	HTTP(ctx context.Context, security string) (*http.Request, error)
+}
+
+// climbAfter is how long a remembered mode below PasswordDigest is kept
+// before the ladder starts from the top again.
+const climbAfter = 5 * time.Minute
 
 // New returns a client that uses ModeAuto.
 // username and password are sent only as the selected mode requires.
@@ -117,9 +138,15 @@ func (c *Client) SetClock(now func() time.Time) {
 // sampledLocal is the local clock at the moment that device time was read.
 // The offset is deviceUTC minus sampledLocal. Created is the injected
 // clock plus that offset, written in UTC.
+//
+// A remembered mode below PasswordDigest is dropped, so the next call
+// tries PasswordDigest again with the new Created.
 func (c *Client) SetDeviceTime(deviceUTC, sampledLocal time.Time) {
 	c.mu.Lock()
 	c.offset = deviceUTC.Sub(sampledLocal)
+	if c.remembered != "" && c.remembered != ModePasswordDigest {
+		c.remembered = ""
+	}
 	c.mu.Unlock()
 }
 
@@ -148,14 +175,16 @@ const (
 	decisionStop
 )
 
-// Do sends req with the configured mode.
+// Do sends one request built by ex with the configured mode. secure says
+// whether the request goes over TLS; the ladder uses PasswordText and
+// HTTP Basic only then.
 //
-// ModeAuto tries PasswordDigest, HTTP Digest, PasswordText, and HTTP
-// Basic. Each mode is tried once. HTTP 401 or a SOAP NotAuthorized fault
-// tries the next mode. A 2xx result, or a SOAP fault other than
-// NotAuthorized, stops the ladder. The successful mode is remembered and
-// the next Do starts there. A later 401 or NotAuthorized continues with
-// the modes after the remembered one.
+// ModeAuto tries PasswordDigest and HTTP Digest, then, when secure,
+// PasswordText and HTTP Basic. Each mode is tried once. HTTP 401 or a
+// SOAP NotAuthorized fault tries the next mode. A 2xx result, or a SOAP
+// fault other than NotAuthorized, stops the ladder. The successful mode
+// is remembered and the next Do starts there. A later 401 or
+// NotAuthorized continues with the modes after the remembered one.
 //
 // HTTP Digest answers a 401 challenge. That challenge request carries no
 // UsernameToken. MD5 is chosen before SHA-256 and SHA-512-256.
@@ -167,28 +196,24 @@ const (
 // rejected it returns ErrNotAuthorized and the last response. The caller
 // closes a non-nil response body in both cases. A transport error stops
 // the ladder and returns that error.
-func (c *Client) Do(ctx context.Context, client *http.Client, req *http.Request) (*http.Response, error) {
-	if req == nil {
+func (c *Client) Do(ctx context.Context, client *http.Client, ex Exchange, secure bool) (*http.Response, error) {
+	if ex == nil {
 		return nil, errors.New("auth: nil request")
 	}
 	if ctx == nil {
-		ctx = req.Context()
+		ctx = context.Background()
 	}
 	if client == nil {
 		client = &http.Client{}
 	}
-	body, err := readRequestBody(req)
-	if err != nil {
-		return nil, err
-	}
 
 	c.mu.Lock()
-	modes := c.modes()
+	modes := c.modes(secure)
 	c.mu.Unlock()
 
 	var last *http.Response
 	for _, mode := range modes {
-		resp, dec, err := c.attempt(ctx, client, req, body, mode)
+		resp, dec, err := c.attempt(ctx, client, ex, mode)
 		if err != nil {
 			if last != nil && last.Body != nil {
 				last.Body.Close()
@@ -203,6 +228,9 @@ func (c *Client) Do(ctx context.Context, client *http.Client, req *http.Request)
 		case decisionSuccess:
 			c.mu.Lock()
 			if c.mode == ModeAuto || c.mode == "" {
+				if c.remembered != mode {
+					c.rememberedAt = c.now()
+				}
 				c.remembered = mode
 			}
 			c.mu.Unlock()
@@ -214,12 +242,29 @@ func (c *Client) Do(ctx context.Context, client *http.Client, req *http.Request)
 	return last, ErrNotAuthorized
 }
 
-func (c *Client) modes() []Mode {
-	order := []Mode{ModePasswordDigest, ModeHTTPDigest, ModePasswordText, ModeHTTPBasic}
+func (c *Client) now() time.Time {
+	if c.clock != nil {
+		return c.clock()
+	}
+	return time.Now()
+}
+
+// modes is the order Do tries. The cleartext modes are on the automatic
+// ladder only over TLS.
+func (c *Client) modes(secure bool) []Mode {
 	if c.mode != ModeAuto && c.mode != "" {
 		return []Mode{c.mode}
 	}
+	order := []Mode{ModePasswordDigest, ModeHTTPDigest}
+	if secure {
+		order = append(order, ModePasswordText, ModeHTTPBasic)
+	}
 	if c.remembered == "" {
+		return order
+	}
+	if c.remembered != ModePasswordDigest && c.now().Sub(c.rememberedAt) >= climbAfter {
+		// Try the stronger modes again.
+		c.remembered = ""
 		return order
 	}
 	for i, mode := range order {
@@ -230,29 +275,29 @@ func (c *Client) modes() []Mode {
 	return order
 }
 
-func (c *Client) attempt(ctx context.Context, client *http.Client, req *http.Request, body []byte, mode Mode) (*http.Response, decision, error) {
+func (c *Client) attempt(ctx context.Context, client *http.Client, ex Exchange, mode Mode) (*http.Response, decision, error) {
 	switch mode {
 	case ModePasswordDigest:
-		return c.attemptSOAP(ctx, client, req, body, true)
+		return c.attemptSOAP(ctx, client, ex, true)
 	case ModePasswordText:
-		return c.attemptSOAP(ctx, client, req, body, false)
+		return c.attemptSOAP(ctx, client, ex, false)
 	case ModeHTTPDigest:
-		return c.attemptDigest(ctx, client, req, body)
+		return c.attemptDigest(ctx, client, ex)
 	case ModeHTTPBasic:
-		return c.attemptBasic(ctx, client, req, body)
+		return c.attemptBasic(ctx, client, ex)
 	default:
 		return nil, decisionStop, fmt.Errorf("auth: unknown mode %q", mode)
 	}
 }
 
-func (c *Client) attemptSOAP(ctx context.Context, client *http.Client, req *http.Request, body []byte, digest bool) (*http.Response, decision, error) {
+func (c *Client) attemptSOAP(ctx context.Context, client *http.Client, ex Exchange, digest bool) (*http.Response, decision, error) {
 	c.mu.Lock()
-	secured, err := c.secureBody(body, digest)
+	security, err := c.securityHeader(digest)
 	c.mu.Unlock()
 	if err != nil {
 		return nil, decisionStop, err
 	}
-	resp, respBody, err := c.send(ctx, client, req, secured, "")
+	resp, respBody, err := c.send(ctx, client, ex, security, nil)
 	if err != nil {
 		return nil, decisionStop, err
 	}
@@ -262,20 +307,21 @@ func (c *Client) attemptSOAP(ctx context.Context, client *http.Client, req *http
 	return resp, decide(resp.StatusCode, respBody), nil
 }
 
-func (c *Client) attemptBasic(ctx context.Context, client *http.Client, req *http.Request, body []byte) (*http.Response, decision, error) {
-	resp, respBody, err := c.send(ctx, client, req, body, basicValue(c.username, c.password))
+func (c *Client) attemptBasic(ctx context.Context, client *http.Client, ex Exchange) (*http.Response, decision, error) {
+	value := basicValue(c.username, c.password)
+	resp, respBody, err := c.send(ctx, client, ex, "", func(*http.Request) (string, error) { return value, nil })
 	if err != nil {
 		return nil, decisionStop, err
 	}
 	return resp, decide(resp.StatusCode, respBody), nil
 }
 
-func (c *Client) attemptDigest(ctx context.Context, client *http.Client, req *http.Request, body []byte) (*http.Response, decision, error) {
+func (c *Client) attemptDigest(ctx context.Context, client *http.Client, ex Exchange) (*http.Response, decision, error) {
 	c.mu.Lock()
 	known := c.digest != nil
 	c.mu.Unlock()
 	if !known {
-		resp, respBody, err := c.send(ctx, client, req, body, "")
+		resp, respBody, err := c.send(ctx, client, ex, "", nil)
 		if err != nil {
 			return nil, decisionStop, err
 		}
@@ -291,17 +337,16 @@ func (c *Client) attemptDigest(ctx context.Context, client *http.Client, req *ht
 		c.mu.Unlock()
 		resp.Body.Close()
 	}
-	return c.sendDigest(ctx, client, req, body, false)
+	return c.sendDigest(ctx, client, ex, false)
 }
 
-func (c *Client) sendDigest(ctx context.Context, client *http.Client, req *http.Request, body []byte, retried bool) (*http.Response, decision, error) {
-	c.mu.Lock()
-	header, err := c.digestHeader(req)
-	c.mu.Unlock()
-	if err != nil {
-		return nil, decisionStop, err
+func (c *Client) sendDigest(ctx context.Context, client *http.Client, ex Exchange, retried bool) (*http.Response, decision, error) {
+	header := func(req *http.Request) (string, error) {
+		c.mu.Lock()
+		defer c.mu.Unlock()
+		return c.digestHeader(req)
 	}
-	resp, respBody, err := c.send(ctx, client, req, body, header)
+	resp, respBody, err := c.send(ctx, client, ex, "", header)
 	if err != nil {
 		return nil, decisionStop, err
 	}
@@ -311,30 +356,35 @@ func (c *Client) sendDigest(ctx context.Context, client *http.Client, req *http.
 			c.keepChallenge(next)
 			c.mu.Unlock()
 			resp.Body.Close()
-			return c.sendDigest(ctx, client, req, body, true)
+			return c.sendDigest(ctx, client, ex, true)
 		}
 	}
 	return resp, decide(resp.StatusCode, respBody), nil
 }
 
-func (c *Client) secureBody(body []byte, digest bool) ([]byte, error) {
-	env, ns, err := findEnvelope(string(body))
-	if err != nil {
-		return nil, err
-	}
+// SecurityHeader returns a WS-Security header block for a SOAP 1.2
+// envelope whose prefix is s. digest selects PasswordDigest; otherwise the
+// block carries PasswordText.
+func (c *Client) SecurityHeader(digest bool) (string, error) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.securityHeader(digest)
+}
+
+func (c *Client) securityHeader(digest bool) (string, error) {
 	var nonce []byte
 	var created, expires string
 	if digest {
+		var err error
 		nonce, err = c.readRandom(nonceSize)
 		if err != nil {
-			return nil, err
+			return "", err
 		}
 		now := c.deviceNow()
 		created = formatTime(now)
 		expires = formatTime(now.Add(timestampTTL))
 	}
-	block := usernameToken(env.prefix, ns, c.username, c.password, digest, nonce, created, expires)
-	return insertSecurity(string(body), env, block)
+	return usernameToken("s", soap12NS, c.username, c.password, digest, nonce, created, expires), nil
 }
 
 // timestampTTL is the gap between wsu:Timestamp Created and Expires. The
@@ -384,18 +434,21 @@ func (c *Client) keepChallenge(ch *digestChallenge) {
 	c.digest = ch
 }
 
-func (c *Client) send(ctx context.Context, client *http.Client, orig *http.Request, body []byte, authorization string) (*http.Response, []byte, error) {
-	req := orig.Clone(ctx)
-	req.Body = io.NopCloser(bytes.NewReader(body))
-	req.ContentLength = int64(len(body))
-	req.TransferEncoding = nil
-	req.GetBody = func() (io.ReadCloser, error) {
-		return io.NopCloser(bytes.NewReader(body)), nil
+// send builds the request with security in the SOAP header and, when
+// authorization is not nil, the Authorization header it returns. The
+// response body is read and kept so the caller can read it again.
+func (c *Client) send(ctx context.Context, client *http.Client, ex Exchange, security string, authorization func(*http.Request) (string, error)) (*http.Response, []byte, error) {
+	req, err := ex.HTTP(ctx, security)
+	if err != nil {
+		return nil, nil, err
 	}
-	if authorization == "" {
-		req.Header.Del("Authorization")
-	} else {
-		req.Header.Set("Authorization", authorization)
+	req.Header.Del("Authorization")
+	if authorization != nil {
+		value, err := authorization(req)
+		if err != nil {
+			return nil, nil, err
+		}
+		req.Header.Set("Authorization", value)
 	}
 	resp, err := client.Do(req)
 	if err != nil {
@@ -409,24 +462,6 @@ func (c *Client) send(ctx context.Context, client *http.Client, orig *http.Reque
 	resp.Body = io.NopCloser(bytes.NewReader(respBody))
 	resp.ContentLength = int64(len(respBody))
 	return resp, respBody, nil
-}
-
-func readRequestBody(req *http.Request) ([]byte, error) {
-	if req.Body == nil {
-		return nil, nil
-	}
-	body, err := io.ReadAll(req.Body)
-	req.Body.Close()
-	if err != nil {
-		return nil, err
-	}
-	req.Body = io.NopCloser(bytes.NewReader(body))
-	req.ContentLength = int64(len(body))
-	req.TransferEncoding = nil
-	req.GetBody = func() (io.ReadCloser, error) {
-		return io.NopCloser(bytes.NewReader(body)), nil
-	}
-	return body, nil
 }
 
 func decide(status int, body []byte) decision {
