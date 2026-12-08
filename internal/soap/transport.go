@@ -38,11 +38,14 @@ func (e *StatusError) Error() string {
 }
 
 // FaultError is a SOAP fault. Status is the HTTP status, which may be 200.
+// Detail is the inner XML of the SOAP Detail element, or empty when the
+// fault has none. PullMessagesFault puts MaxTimeout and MaxMessageLimit there.
 type FaultError struct {
 	Status   int
 	Code     string
 	Subcodes []string
 	Reason   string
+	Detail   string
 }
 
 func (e *FaultError) Error() string {
@@ -266,6 +269,9 @@ func parseFault(data []byte) (*FaultError, error) {
 		Reason struct {
 			Text string `xml:"Text"`
 		} `xml:"Reason"`
+		Detail struct {
+			Inner []byte `xml:",innerxml"`
+		} `xml:"Detail"`
 	}
 	if err := xml.Unmarshal(data, &raw); err != nil {
 		return nil, fmt.Errorf("soap: fault: %w", err)
@@ -274,6 +280,7 @@ func parseFault(data []byte) (*FaultError, error) {
 		Code:     strings.TrimSpace(raw.Code.Value),
 		Subcodes: faultSubcodes(raw.Code.Subcode),
 		Reason:   strings.TrimSpace(raw.Reason.Text),
+		Detail:   strings.TrimSpace(string(raw.Detail.Inner)),
 	}, nil
 }
 

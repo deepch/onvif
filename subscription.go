@@ -2,9 +2,11 @@ package onvif
 
 import (
 	"context"
+	"encoding/xml"
 	"errors"
 	"fmt"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -26,6 +28,13 @@ const (
 	httpTimeoutMargin = 10 * time.Second
 
 	defaultMessageLimit = 10
+
+	// fallbackPullTimeout and fallbackMessageLimit are tried when a
+	// device rejects the asked timeout or limit and does not say what
+	// it allows. shortPullTimeout is the try after that.
+	fallbackPullTimeout  = 5 * time.Second
+	shortPullTimeout     = time.Second
+	fallbackMessageLimit = 1
 
 	// xsDateTimeLayout is UTC xs:dateTime with a Z suffix. Some devices
 	// reject a numeric zone offset on Renew.
@@ -66,7 +75,9 @@ type SubscriptionConfig struct {
 // Create, Pull, Renew, and Unsubscribe talk to the device. Connect does
 // not subscribe. The PullMessages timeout is stored, and the HTTP client
 // timeout beside it is longer, so the long poll stays up while the device
-// holds it. When the device shortens a relative termination to less than
+// holds it. When the device rejects that timeout or the message limit,
+// Pull tries the same pull point again and stores the values that
+// succeed. When the device shortens a relative termination to less than
 // half of the lifetime that was asked, the next Renew sends an absolute
 // time. A failed pull followed by a new subscription reports the gap.
 type Subscription struct {
@@ -196,8 +207,19 @@ func (s *Subscription) Create(ctx context.Context) (CreateResult, error) {
 	}, nil
 }
 
-// Pull reads notifications from the pull point. The call context deadline
-// is the stored HTTP timeout, which is longer than the Timeout element.
+// Pull reads notifications from the pull point. Each attempt's context
+// deadline is the stored HTTP timeout, which is longer than the Timeout
+// element.
+//
+// A device that cannot honor the timeout or the message limit is supposed
+// to return PullMessagesFault with MaxTimeout and MaxMessageLimit. Some
+// cameras return InvalidParameter instead, with no limits. Either fault
+// is retried on the same pull point. Limits in the fault are used when
+// they are present, capped to the timeout and limit that were asked.
+// Otherwise the next tries are five seconds and one message, then one
+// second and one message. The pair that succeeds is stored and used for
+// later pulls. A pull the device accepts is not retried. Any other fault
+// is returned. Pull does not create a new subscription.
 func (s *Subscription) Pull(ctx context.Context) (PullResult, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -210,23 +232,77 @@ func (s *Subscription) Pull(ctx context.Context) (PullResult, error) {
 	if s.pullEndpoint == "" {
 		return PullResult{}, errNoPullPoint
 	}
-	if s.httpTimeout <= s.pullTimeout {
-		s.httpTimeout = s.pullTimeout + httpTimeoutMargin
+	timeout := s.pullTimeout
+	limit := s.limit
+	step := 0
+	resp, err := s.pullCall(ctx, timeout, limit)
+	for err != nil && retryablePullFault(err) {
+		nextTimeout, nextLimit, nextStep, ok := s.nextPull(err, timeout, limit, step)
+		if !ok {
+			break
+		}
+		timeout, limit, step = nextTimeout, nextLimit, nextStep
+		resp, err = s.pullCall(ctx, timeout, limit)
 	}
-	req := event.PullMessagesRequest{
-		Timeout:      formatDuration(s.pullTimeout),
-		MessageLimit: s.limit,
-	}
-	callCtx, cancel := context.WithTimeout(ctx, s.httpTimeout)
-	defer cancel()
-	resp, err := event.PullMessages(callCtx, endpointCaller{
-		next:     s.caller,
-		endpoint: s.pullEndpoint,
-	}, req)
 	if err != nil {
 		s.pullFailed = true
 		return PullResult{}, fmt.Errorf("onvif: pull messages: %w", err)
 	}
+	if timeout != s.pullTimeout || limit != s.limit {
+		s.pullTimeout = timeout
+		s.limit = limit
+		if s.httpTimeout <= s.pullTimeout {
+			s.httpTimeout = s.pullTimeout + httpTimeoutMargin
+		}
+	}
+	return s.finishPull(resp), nil
+}
+
+func (s *Subscription) pullCall(ctx context.Context, timeout time.Duration, limit int) (*event.PullMessagesResponse, error) {
+	if s.httpTimeout <= timeout {
+		s.httpTimeout = timeout + httpTimeoutMargin
+	}
+	callCtx, cancel := context.WithTimeout(ctx, s.httpTimeout)
+	defer cancel()
+	req := event.PullMessagesRequest{
+		Timeout:      formatDuration(timeout),
+		MessageLimit: limit,
+	}
+	return event.PullMessages(callCtx, endpointCaller{
+		next:     s.caller,
+		endpoint: s.pullEndpoint,
+	}, req)
+}
+
+// nextPull chooses the next Timeout and MessageLimit after a retryable
+// fault. tried is the pair that just failed. step is how far the fixed
+// fallback list has been walked.
+func (s *Subscription) nextPull(err error, tried time.Duration, triedLimit, step int) (time.Duration, int, int, bool) {
+	if maxTimeout, maxLimit, ok := faultPullLimits(err); ok {
+		timeout := capDuration(s.pullTimeout, maxTimeout)
+		limit := capLimit(s.limit, maxLimit)
+		if timeout <= 0 || limit <= 0 || (timeout == tried && limit == triedLimit) {
+			return 0, 0, step, false
+		}
+		return timeout, limit, step, true
+	}
+	fallbacks := [...]struct {
+		timeout time.Duration
+		limit   int
+	}{
+		{fallbackPullTimeout, fallbackMessageLimit},
+		{shortPullTimeout, fallbackMessageLimit},
+	}
+	for i := step; i < len(fallbacks); i++ {
+		if fallbacks[i].timeout == tried && fallbacks[i].limit == triedLimit {
+			continue
+		}
+		return fallbacks[i].timeout, fallbacks[i].limit, i + 1, true
+	}
+	return 0, 0, step, false
+}
+
+func (s *Subscription) finishPull(resp *event.PullMessagesResponse) PullResult {
 	if t, ok := parseDateTime(resp.CurrentTime); ok {
 		s.deviceCurrent = t.UTC()
 	}
@@ -241,7 +317,7 @@ func (s *Subscription) Pull(ctx context.Context) (PullResult, error) {
 		CurrentTime:     parseDeviceTime(resp.CurrentTime),
 		TerminationTime: parseDeviceTime(resp.TerminationTime),
 		Gap:             gap,
-	}, nil
+	}
 }
 
 // Renew extends the pull point. After a relative termination comes back
@@ -383,5 +459,221 @@ func (e endpointCaller) Call(ctx context.Context, endpoint, action string, reque
 	if endpoint == "" {
 		endpoint = e.endpoint
 	}
+	// The pull-point address is used as the request URL. A literal percent
+	// in that address must survive the HTTP client's percent-decoding.
+	endpoint = preserveLiteralPercent(endpoint)
 	return e.next.Call(ctx, endpoint, action, request, response)
+}
+
+// preserveLiteralPercent keeps a literal percent sign in a pull-point
+// address. Cameras return addresses such as
+// PullSubManager_2026-12-08%14:43:55_4, where %14 is three characters and
+// not a percent-encoded control character. Encoding each percent as %25
+// makes the device, after one decode, see the percent it sent.
+func preserveLiteralPercent(raw string) string {
+	if !strings.Contains(raw, "%") {
+		return raw
+	}
+	scheme := strings.Index(raw, "://")
+	if scheme < 0 {
+		return strings.ReplaceAll(raw, "%", "%25")
+	}
+	rest := raw[scheme+3:]
+	slash := strings.IndexByte(rest, '/')
+	if slash < 0 {
+		return raw
+	}
+	path := rest[slash:]
+	return raw[:scheme+3+slash] + strings.ReplaceAll(path, "%", "%25")
+}
+
+func retryablePullFault(err error) bool {
+	var fault *soap.FaultError
+	if !errors.As(err, &fault) {
+		return false
+	}
+	if faultHas(fault, "InvalidParameter") ||
+		faultHas(fault, "PullMessagesFault") ||
+		faultHas(fault, "PullMessagesFaultResponse") {
+		return true
+	}
+	return detailLocal(fault.Detail) == "PullMessagesFaultResponse"
+}
+
+func faultHas(fault *soap.FaultError, local string) bool {
+	if fault == nil {
+		return false
+	}
+	if codeLocal(fault.Code) == local {
+		return true
+	}
+	for _, sub := range fault.Subcodes {
+		if codeLocal(sub) == local {
+			return true
+		}
+	}
+	return false
+}
+
+func codeLocal(qname string) string {
+	qname = strings.TrimSpace(qname)
+	if i := strings.LastIndex(qname, ":"); i >= 0 {
+		return qname[i+1:]
+	}
+	return qname
+}
+
+func detailLocal(detail string) string {
+	dec := xml.NewDecoder(strings.NewReader(detail))
+	for {
+		tok, err := dec.Token()
+		if err != nil {
+			return ""
+		}
+		start, ok := tok.(xml.StartElement)
+		if ok {
+			return start.Name.Local
+		}
+	}
+}
+
+// faultPullLimits reads MaxTimeout and MaxMessageLimit from a
+// PullMessagesFault detail. Both must be present and positive.
+func faultPullLimits(err error) (time.Duration, int, bool) {
+	var fault *soap.FaultError
+	if !errors.As(err, &fault) || strings.TrimSpace(fault.Detail) == "" {
+		return 0, 0, false
+	}
+	var timeout, limit string
+	dec := xml.NewDecoder(strings.NewReader(fault.Detail))
+	var capture string
+	for {
+		tok, err := dec.Token()
+		if err != nil {
+			break
+		}
+		switch t := tok.(type) {
+		case xml.StartElement:
+			switch t.Name.Local {
+			case "MaxTimeout", "MaxMessageLimit":
+				capture = t.Name.Local
+			default:
+				capture = ""
+			}
+		case xml.EndElement:
+			capture = ""
+		case xml.CharData:
+			text := strings.TrimSpace(string(t))
+			if text == "" || capture == "" {
+				continue
+			}
+			switch capture {
+			case "MaxTimeout":
+				if timeout == "" {
+					timeout = text
+				}
+			case "MaxMessageLimit":
+				if limit == "" {
+					limit = text
+				}
+			}
+		}
+	}
+	if timeout == "" || limit == "" {
+		return 0, 0, false
+	}
+	d, ok := parseXSDuration(timeout)
+	if !ok || d <= 0 {
+		return 0, 0, false
+	}
+	n, nerr := strconv.Atoi(limit)
+	if nerr != nil || n <= 0 {
+		return 0, 0, false
+	}
+	return d, n, true
+}
+
+func capDuration(asked, max time.Duration) time.Duration {
+	if max < asked {
+		return max
+	}
+	return asked
+}
+
+func capLimit(asked, max int) int {
+	if max < asked {
+		return max
+	}
+	return asked
+}
+
+// parseXSDuration reads an xs:duration used as a pull timeout.
+// Years and months are rejected because they are not a fixed length.
+func parseXSDuration(raw string) (time.Duration, bool) {
+	s := strings.TrimSpace(raw)
+	if len(s) < 3 || s[0] != 'P' {
+		return 0, false
+	}
+	s = s[1:]
+	var total time.Duration
+	saw := false
+	inTime := false
+	for len(s) > 0 {
+		if s[0] == 'T' {
+			if inTime {
+				return 0, false
+			}
+			inTime = true
+			s = s[1:]
+			if s == "" {
+				return 0, false
+			}
+			continue
+		}
+		i := 0
+		for i < len(s) && (s[i] == '.' || (s[i] >= '0' && s[i] <= '9')) {
+			i++
+		}
+		if i == 0 || i == len(s) {
+			return 0, false
+		}
+		num := s[:i]
+		unit := s[i]
+		s = s[i+1:]
+		n, err := strconv.ParseFloat(num, 64)
+		if err != nil || n < 0 {
+			return 0, false
+		}
+		var unitDur time.Duration
+		switch unit {
+		case 'D':
+			if inTime {
+				return 0, false
+			}
+			unitDur = 24 * time.Hour
+		case 'H':
+			if !inTime {
+				return 0, false
+			}
+			unitDur = time.Hour
+		case 'M':
+			if !inTime {
+				return 0, false
+			}
+			unitDur = time.Minute
+		case 'S':
+			if !inTime {
+				return 0, false
+			}
+			unitDur = time.Second
+		default:
+			return 0, false
+		}
+		total += time.Duration(n * float64(unitDur))
+		saw = true
+	}
+	if !saw {
+		return 0, false
+	}
+	return total, true
 }
