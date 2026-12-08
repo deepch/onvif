@@ -354,7 +354,8 @@ func TestPageIsOneScreen(t *testing.T) {
 	s := string(page)
 	for _, needle := range []string{
 		`class="fit"`,
-		`id="endpoints"`,
+		`id="poster"`,
+		`id="sections-slot"`,
 		`id="top-debug"`,
 		`id="top-full"`,
 		`id="profile-seg"`,
@@ -369,6 +370,10 @@ func TestPageIsOneScreen(t *testing.T) {
 	}
 	if strings.Contains(s, "password12") || strings.Contains(s, `type="password" value=`) {
 		t.Fatal("page has a default password")
+	}
+	// The row of endpoint tiles is gone. Services are sections now.
+	if strings.Contains(s, `id="endpoints"`) || strings.Contains(s, "renderEndpoints") {
+		t.Fatal("page still has the endpoint tiles")
 	}
 	css, err := os.ReadFile("app.css")
 	if err != nil {

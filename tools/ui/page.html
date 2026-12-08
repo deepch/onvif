@@ -33,7 +33,6 @@
     </div>
   </header>
   <main class="fitmain" id="live-grid">
-    <div class="eps" id="endpoints" hidden></div>
     <aside class="panel col side">
       <div class="side-head">
         <span class="side-title">Devices</span>
@@ -50,6 +49,16 @@
       <nav id="cameras" class="cameras" aria-label="Cameras">
         <button class="empty" type="button" id="search-empty">Search the local network.</button>
       </nav>
+      <figure class="poster" id="poster" data-state="idle">
+        <div class="poster-frame">
+          <img id="poster-img" alt="" hidden>
+          <p class="poster-empty" id="poster-empty">Connect a camera to see a still of its main profile.</p>
+        </div>
+        <figcaption class="poster-cap">
+          <span class="poster-label" id="poster-label">Main profile still</span>
+          <button class="quiet xs" type="button" id="poster-refresh" disabled>Refresh</button>
+        </figcaption>
+      </figure>
       <form class="manual" id="manual" method="post" action="/api/connect">
         <label for="address">Address</label>
         <div class="manual-row">
@@ -112,20 +121,21 @@
       <div class="grow"></div>
     </section>
     <div class="panel col events-col">
+      <div class="sections-slot" id="sections-slot"></div>
       <div class="events-slot grow" id="events-slot"></div>
       <div class="events-wait" id="events-wait">
-        <div class="panel-h">Events <span class="sub">newest first</span></div>
-        <p class="ph">Events appear here when the camera offers an event service.</p>
+        <div class="panel-h">Sections</div>
+        <p class="ph" id="sections-wait">Connect a camera. Each service it returns becomes a section you can open here.</p>
       </div>
     </div>
   </main>
   <div class="drawer" id="drawer" hidden>
     <div class="drawer-head">
-      <h2>Camera tools</h2>
+      <h2 id="drawer-title">Section</h2>
       <button class="quiet sm" type="button" id="drawer-close">Close</button>
     </div>
     <div class="tools-slot" id="tools-slot">
-      <p class="tools-empty" id="tools-empty">Connect a camera to see what it offers.</p>
+      <p class="tools-empty" id="tools-empty">Connect a camera to see its sections.</p>
     </div>
     <section class="card calls">
       <h3>Calls</h3>
@@ -172,6 +182,7 @@
   var profileSelect = document.getElementById("profile");
   var cameraName = document.getElementById("camera-name");
   var lastError = document.getElementById("last-error");
+  var drawer = document.getElementById("drawer");
 
   function text(id, value) {
     var node = document.getElementById(id);
@@ -249,7 +260,6 @@
     }
     playButton.disabled = !(connected && profiles.length) && !live;
     updateFullButton();
-    renderEndpoints();
   }
 
   // Playback status on the stage: idle, dialing, playing, stopped, or the error.
@@ -271,7 +281,6 @@
     badge.textContent = word[1];
     setChip("chip-play", word[0], word[1]);
     stage.className = "stage is-" + (state === "playing" ? "playing" : state === "error" ? "error" : "idle");
-    renderEndpoints();
     if (state === "playing") loadPresets();
   }
 
@@ -356,6 +365,7 @@
       profileSelect.appendChild(empty);
       profileSelect.disabled = true;
       showProfile();
+      fillMediaProfiles();
       return;
     }
     profiles.forEach(function (profile, index) {
@@ -366,6 +376,7 @@
     });
     profileSelect.disabled = false;
     showProfile();
+    fillMediaProfiles();
   }
 
   function renderProfileButtons() {
@@ -408,7 +419,6 @@
     if (profile.name && profile.token && profile.name !== profile.token) label += " (" + profile.token + ")";
     text("profile-shown", label);
     renderProfileButtons();
-    renderEndpoints();
   }
 
   function showStream(stream) {
@@ -626,6 +636,81 @@
     try { await post("/api/stop", {}); } catch (err) { /* already stopped */ }
   }
 
+  // The poster is a still of the main profile, the first in the list,
+  // from its snapshot URI. A failed still shows why, never a broken image.
+  var posterGen = 0;
+  var posterURL = "";
+  var posterImg = document.getElementById("poster-img");
+  var posterRefresh = document.getElementById("poster-refresh");
+
+  function setPoster(state, message, label) {
+    var box = document.getElementById("poster");
+    box.dataset.state = state;
+    var empty = document.getElementById("poster-empty");
+    empty.textContent = message || "";
+    empty.hidden = state === "ok";
+    posterImg.hidden = state !== "ok";
+    if (state !== "ok") {
+      posterImg.removeAttribute("src");
+      if (posterURL) {
+        URL.revokeObjectURL(posterURL);
+        posterURL = "";
+      }
+    }
+    if (label !== undefined) document.getElementById("poster-label").textContent = label;
+    posterRefresh.disabled = !connected || state === "loading";
+  }
+
+  function mainLabel() {
+    var main = profiles[0];
+    if (!main) return "Main profile still";
+    return "Main profile · " + (main.name || main.token) + (main.name && main.name !== main.token ? " (" + main.token + ")" : "");
+  }
+
+  async function loadPoster() {
+    var gen = ++posterGen;
+    if (!connected) {
+      setPoster("idle", "Connect a camera to see a still of its main profile.", "Main profile still");
+      return;
+    }
+    if (!profiles.length) {
+      setPoster("empty", "No still: the camera returned no profiles.", "Main profile still");
+      return;
+    }
+    setPoster("loading", "Taking a still from the snapshot URI…", mainLabel());
+    try {
+      var res = await fetch("/api/poster");
+      if (gen !== posterGen) return;
+      if (!res.ok) {
+        var data = {};
+        try { data = await res.json(); } catch (err) { data = {}; }
+        if (data && data.log) renderDetails(data);
+        throw new Error((data.step ? data.step + " failed: " : "") + (data.error || ("HTTP " + res.status)));
+      }
+      var blob = await res.blob();
+      if (gen !== posterGen) return;
+      var url = URL.createObjectURL(blob);
+      posterImg.onload = function () {
+        if (gen !== posterGen) return;
+        setPoster("ok", "", mainLabel());
+      };
+      posterImg.onerror = function () {
+        if (gen !== posterGen) return;
+        setPoster("empty", "No still: the snapshot could not be shown as an image.", mainLabel());
+      };
+      if (posterURL) URL.revokeObjectURL(posterURL);
+      posterURL = url;
+      posterImg.src = url;
+    } catch (err) {
+      if (gen !== posterGen) return;
+      setPoster("empty", "No still. " + err.message, mainLabel());
+    } finally {
+      debugSoon();
+    }
+  }
+
+  posterRefresh.addEventListener("click", loadPoster);
+
   async function connectAddress(address, label) {
     var gen = ++connectGen;
     retryAction = function () { connectAddress(address, label); };
@@ -633,9 +718,10 @@
     hideStageLogin();
     plan = null;
     services = [];
-    renderEndpoints();
     toolsPlaceholder("Connecting…");
     connected = false;
+    posterGen += 1;
+    setPoster("loading", "Connecting…", "Main profile still");
     setCameraName(label || address || "");
     clearFacts();
     renderProfiles([]);
@@ -658,7 +744,6 @@
       text("firmware", data.firmware);
       services = data.services || [];
       renderProfiles(data.profiles || []);
-      renderEndpoints();
       if (data.unauthorized) {
         var refused = (data.step || "Profiles") + " refused the username or password.";
         setDevice("unauthorized", data.step || "Profiles");
@@ -666,18 +751,20 @@
         stageNote(refused + " Check the camera login on the left, then retry.", true);
         loginHint("bad", "The camera refused this login.", false);
         showStageLogin(refused);
+        setPoster("empty", "No still: the camera refused the login.", "Main profile still");
         return;
       }
       setDevice("connected");
       showLastError("");
       autoplay(data);
+      loadPoster();
     } catch (err) {
       if (gen !== connectGen) return;
       var message = failure("Connect", err);
       text("device-address", "");
       services = [];
-      renderEndpoints();
-      toolsPlaceholder("Connect a camera to see what it offers.");
+      toolsPlaceholder("Connect a camera to see its sections.");
+      setPoster("empty", "No still: the camera did not connect.", "Main profile still");
       if (err.unauthorized) {
         setDevice("unauthorized", err.step || "Connect");
         message = (err.step || "Connect") + " refused the username or password.";
@@ -948,153 +1035,16 @@
     }
   });
 
-  // Endpoint tiles are one per service the camera returned. A service
-  // that was not in GetServices has no tile, and PTZ controls appear
-  // only when that pad was rendered.
-  var nsDevice = "http://www.onvif.org/ver10/device/wsdl";
-  var nsMedia = "http://www.onvif.org/ver10/media/wsdl";
-  var nsMedia2 = "http://www.onvif.org/ver20/media/wsdl";
-  var nsEvents = "http://www.onvif.org/ver10/events/wsdl";
-  var nsPTZ = "http://www.onvif.org/ver20/ptz/wsdl";
-  var nsImaging = "http://www.onvif.org/ver20/imaging/wsdl";
-  var nsDeviceIO = "http://www.onvif.org/ver10/deviceIO/wsdl";
-  var serviceOrder = [nsDevice, nsMedia2, nsMedia, nsEvents, nsImaging, nsPTZ, nsDeviceIO];
-  var serviceNames = {};
-  serviceNames[nsDevice] = "Device";
-  serviceNames[nsMedia] = "Media";
-  serviceNames[nsMedia2] = "Media2";
-  serviceNames[nsEvents] = "Events";
-  serviceNames[nsPTZ] = "PTZ";
-  serviceNames[nsImaging] = "Imaging";
-  serviceNames[nsDeviceIO] = "Device I/O";
-
-  function serviceTitle(ns) {
-    if (serviceNames[ns]) return serviceNames[ns];
-    var match = String(ns || "").match(/\/([^/]+)\/wsdl\/?$/i);
-    if (!match) return "Service";
-    var word = match[1];
-    return word.charAt(0).toUpperCase() + word.slice(1);
-  }
-
-  function orderedServices(list) {
-    var rest = (list || []).slice();
-    var out = [];
-    serviceOrder.forEach(function (ns) {
-      for (var i = 0; i < rest.length; i++) {
-        if (rest[i].namespace === ns) {
-          out.push(rest[i]);
-          rest.splice(i, 1);
-          i -= 1;
-        }
-      }
-    });
-    return out.concat(rest);
-  }
-
-  function factText(id) {
-    var node = document.getElementById(id);
-    var value = node ? node.textContent : "";
-    if (!value || value === "—") return "";
-    return value;
-  }
-
-  function endpointState(tone, label) {
-    return { tone: tone, label: label };
-  }
-
-  function describeService(svc) {
-    var ns = svc.namespace;
-    if (ns === nsDevice) {
-      var word = deviceWords[deviceState] || deviceWords.disconnected;
-      var model = factText("model");
-      var firmware = factText("firmware");
-      var line = [model, firmware].filter(Boolean).join(" · ");
-      return { state: endpointState(word[0], word[1]), line: line || "No device information yet" };
-    }
-    if (ns === nsMedia || ns === nsMedia2) {
-      var mine = profiles.filter(function (profile) { return profile.service === ns; });
-      var selected = selectedProfile();
-      var playing = selected && selected.service === ns && (playState === "playing" || playState === "dialing");
-      var count = mine.length === 1 ? "1 profile" : mine.length + " profiles";
-      var line = count;
-      if (playing) line += " · " + (selected.name || selected.token || "Profile") + " playing";
-      else if (!mine.length) line = "No profiles";
-      var state = endpointState("idle", mine.length ? "OK" : "No profiles");
-      if (playing && playState === "playing") state = endpointState("ok", "Playing");
-      else if (playing) state = endpointState("busy", "Dialing…");
-      else if (mine.length) state = endpointState("ok", "OK");
-      return { state: state, line: line };
-    }
-    if (ns === nsEvents) {
-      var snap = lastEvents;
-      var ev = eventWords[(snap && snap.state) || "off"] || eventWords.off;
-      var n = snap && snap.items ? snap.items.length : 0;
-      var detail = n === 1 ? "Pull point · 1 event" : "Pull point · " + n + " events";
-      if (!snap || snap.state === "off") detail = "Not subscribed";
-      else if (snap.state === "subscribing") detail = "Pull point";
-      else if (snap.error) detail = snap.error;
-      return { state: endpointState(ev[0], ev[1]), line: detail };
-    }
-    if (ns === nsPTZ) {
-      var shown = document.getElementById("ptz-slot");
-      var ready = shown && shown.childElementCount > 0;
-      return { state: endpointState("ok", "Present"), line: ready ? "Controls on the picture" : "Returned by the camera" };
-    }
-    if (ns === nsImaging) {
-      return { state: endpointState("ok", "Present"), line: "Settings are in Camera tools" };
-    }
-    if (ns === nsDeviceIO) {
-      return { state: endpointState("ok", "Present"), line: "Inputs and outputs are in Camera tools" };
-    }
-    return { state: endpointState("ok", "Present"), line: "Returned by the camera" };
-  }
-
-  function renderEndpoints() {
-    var root = document.getElementById("endpoints");
-    if (!root) return;
-    var list = orderedServices(services);
-    root.replaceChildren();
-    if (!list.length) {
-      root.hidden = true;
-      root.style.removeProperty("--n");
-      return;
-    }
-    root.hidden = false;
-    root.style.setProperty("--n", String(list.length));
-    list.forEach(function (svc) {
-      var described = describeService(svc);
-      var tile = document.createElement("div");
-      tile.className = "ep";
-      var head = document.createElement("div");
-      head.className = "eh";
-      var name = document.createElement("span");
-      name.textContent = serviceTitle(svc.namespace);
-      var state = document.createElement("span");
-      state.dataset.tone = described.state.tone;
-      state.textContent = described.state.label;
-      head.appendChild(name);
-      head.appendChild(state);
-      var url = document.createElement("div");
-      url.className = "eu";
-      url.textContent = svc.xaddr || "";
-      url.title = svc.xaddr || "";
-      var line = document.createElement("div");
-      line.className = "ed";
-      line.textContent = described.line;
-      tile.appendChild(head);
-      tile.appendChild(url);
-      tile.appendChild(line);
-      root.appendChild(tile);
-    });
-  }
-
-  // Camera tools and the event pane come from /api/workspace. The server
-  // renders only the sections whose service the camera returned, so a
-  // camera without PTZ has no PTZ button at all.
+  // The section list, the sections, and the event pane come from
+  // /api/workspace. The server renders one section per service the camera
+  // returned, so a camera without PTZ has no PTZ section at all.
   var plan = null;
   var currentEncoder = null;
   var toolsSlot = document.getElementById("tools-slot");
   var eventsSlot = document.getElementById("events-slot");
+  var sectionsSlot = document.getElementById("sections-slot");
+  var openSectionID = "";
+  var sectionLoaded = {};
   var liveGrid = document.getElementById("live-grid");
   var workspaceGen = 0;
 
@@ -1114,6 +1064,12 @@
   function toolsPlaceholder(message) {
     workspaceGen += 1;
     eventsSlot.replaceChildren();
+    sectionsSlot.replaceChildren();
+    liveGrid.classList.remove("has-sections");
+    var wait = el("sections-wait");
+    if (wait) wait.textContent = message === "Connecting…" ? "Connecting…" : "Connect a camera. Each service it returns becomes a section you can open here.";
+    sectionLoaded = {};
+    if (openSectionID && openSectionID !== "debug") setDrawer(false);
     liveGrid.classList.remove("has-events");
     var note = document.createElement("p");
     note.className = "tools-empty";
@@ -1159,6 +1115,11 @@
     var events = tpl.content.querySelector('[data-slot="events"]');
     var tools = tpl.content.querySelector('[data-slot="tools"]');
     var overlay = tpl.content.querySelector('[data-slot="ptz"]');
+    var sections = tpl.content.querySelector('[data-slot="sections"]');
+    sectionsSlot.replaceChildren();
+    if (sections) sectionsSlot.appendChild(sections);
+    liveGrid.classList.toggle("has-sections", !!sections);
+    sectionLoaded = {};
     eventsSlot.replaceChildren();
     if (events) eventsSlot.appendChild(events);
     liveGrid.classList.toggle("has-events", !!events);
@@ -1167,7 +1128,8 @@
     placePTZ(overlay);
     wireWorkspace();
     renderEvents(lastEvents);
-    renderEndpoints();
+    if (openSectionID === "debug") showSection("debug");
+    else if (openSectionID) setDrawer(false);
   }
 
   // Events arrive as server-sent snapshots. The server pulls the camera
@@ -1233,7 +1195,6 @@
       row.appendChild(topic);
       list.appendChild(row);
     });
-    renderEndpoints();
   }
 
   if (window.EventSource) {
@@ -1243,36 +1204,120 @@
     };
   }
 
-  // resetTools clears the results. keepDevice keeps the device results
-  // when only the profile changed.
-  function resetTools(keepDevice) {
-    ["media", "imaging", "ptz", "profiles", "deviceio"].concat(keepDevice ? [] : ["device", "network"]).forEach(function (group) {
-      var out = el("out-" + group);
-      if (out) out.replaceChildren();
+  // resetTools clears the results. profileOnly is set when only the
+  // playing profile changed: the sections that read that profile, PTZ and
+  // Imaging, read again. Media keeps its own profile list.
+  function resetTools(profileOnly) {
+    if (profileOnly) {
+      ["ptz", "imaging"].forEach(function (id) {
+        var out = el("out-" + id);
+        if (out) out.replaceChildren();
+        sectionLoaded[id] = false;
+      });
+      if ((openSectionID === "ptz" || openSectionID === "imaging") && !drawer.hidden) loadSection(openSectionID, null);
+      return;
+    }
+    Array.prototype.forEach.call(document.querySelectorAll("#tools-slot .tool-out"), function (out) {
+      out.replaceChildren();
     });
+    sectionLoaded = {};
     var form = el("encoder");
     if (form) form.hidden = true;
     currentEncoder = null;
-    setToolNote(connected ? "Open a tool. Tools that need a profile use the one selected above." : "");
+    setToolNote("");
   }
 
-  // Each button opens only its own section. Pressing the open one closes it.
-  function wireTabs() {
-    var tabs = document.querySelectorAll(".tool-tabs .tab");
-    Array.prototype.forEach.call(tabs, function (tab) {
-      tab.addEventListener("click", function () {
-        var open = tab.classList.contains("is-on") ? "" : tab.dataset.tab;
-        Array.prototype.forEach.call(tabs, function (other) {
-          var on = other.dataset.tab === open;
-          other.classList.toggle("is-on", on);
-          other.setAttribute("aria-selected", on ? "true" : "false");
-        });
-        Array.prototype.forEach.call(document.querySelectorAll(".tool-pane"), function (pane) {
-          pane.hidden = pane.dataset.pane !== open;
-        });
-        if (open === "debug") loadDebug();
+  // Each row opens its own section in the panel. Pressing the open row
+  // closes it. A section reads its data the first time it opens.
+  function wireSections() {
+    Array.prototype.forEach.call(document.querySelectorAll(".section-row"), function (row) {
+      row.addEventListener("click", function () {
+        var id = row.dataset.section;
+        if (openSectionID === id && !drawer.hidden) {
+          setDrawer(false);
+          return;
+        }
+        showSection(id);
       });
     });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-refresh]"), function (button) {
+      button.addEventListener("click", function () { loadSection(button.dataset.refresh, button); });
+    });
+  }
+
+  // showSection opens one section in the panel and hides the others.
+  function showSection(id) {
+    var pane = el("pane-" + id);
+    if (!pane) return;
+    openSectionID = id;
+    Array.prototype.forEach.call(document.querySelectorAll(".tool-pane"), function (other) {
+      other.hidden = other !== pane;
+    });
+    Array.prototype.forEach.call(document.querySelectorAll(".section-row"), function (row) {
+      var on = row.dataset.section === id;
+      row.classList.toggle("is-on", on);
+      row.setAttribute("aria-expanded", on ? "true" : "false");
+    });
+    var title = pane.getAttribute("aria-label") || "Section";
+    el("drawer-title").textContent = id === "debug" ? "Debug" : title + " section";
+    setDrawer(true);
+    setToolNote("");
+    if (id === "debug") {
+      loadDebug();
+      return;
+    }
+    if (!sectionLoaded[id]) loadSection(id, null);
+  }
+
+  // loadSection reads the data of one section. Each kind has its own read.
+  function loadSection(id, button) {
+    var pane = el("pane-" + id);
+    if (!pane) return;
+    var kind = pane.dataset.kind;
+    sectionLoaded[id] = true;
+    if (kind === "media") {
+      fillMediaProfiles();
+      readTool("media", button);
+      return;
+    }
+    if (kind === "events" || kind === "service") {
+      readTool("service", button, { namespace: pane.dataset.namespace, out: "out-" + id, label: pane.getAttribute("aria-label") });
+      return;
+    }
+    if (kind === "device" || kind === "ptz" || kind === "imaging" || kind === "analytics" || kind === "deviceio") {
+      readTool(kind, button);
+    }
+  }
+
+  // The media section reads the profile picked in its own list. It starts
+  // on the profile that is playing.
+  function fillMediaProfiles() {
+    var select = el("media-profile");
+    if (!select) return;
+    var keep = select.value;
+    select.replaceChildren();
+    profiles.forEach(function (profile, index) {
+      var option = document.createElement("option");
+      option.value = String(index);
+      option.textContent = (profile.name || profile.token) + " (" + profile.token + ")" + (index === 0 ? " · main" : "");
+      select.appendChild(option);
+    });
+    if (!profiles.length) {
+      var none = document.createElement("option");
+      none.value = "";
+      none.textContent = "No profiles";
+      select.appendChild(none);
+      return;
+    }
+    if (keep && profiles[Number(keep)]) select.value = keep;
+    else if (profileSelect.value !== "" && profiles[Number(profileSelect.value)]) select.value = profileSelect.value;
+    else select.value = "0";
+  }
+
+  function mediaProfile() {
+    var select = el("media-profile");
+    if (!select || select.value === "") return selectedProfile();
+    return profiles[Number(select.value)] || null;
   }
 
   // Debug shows every SOAP request and response the camera saw, newest
@@ -1445,8 +1490,10 @@
     });
   }
 
-  function renderTool(group, tool) {
-    var out = el("out-" + group);
+  // renderTool shows each call as a card. A "Path: value" line is a row
+  // of a two column table, so the data reads as fields, not as text.
+  function renderTool(group, tool, outID) {
+    var out = el(outID || ("out-" + group));
     if (!out) return;
     out.replaceChildren();
     if (!tool) return;
@@ -1457,16 +1504,18 @@
       out.appendChild(top);
     }
     (tool.items || []).forEach(function (item) {
-      var box = document.createElement("div");
+      var box = document.createElement("details");
       box.className = "tool-item";
-      var head = document.createElement("div");
+      box.open = !item.error;
+      var head = document.createElement("summary");
       head.className = "tool-head";
       var name = document.createElement("span");
       name.className = "call-op";
       name.textContent = item.operation;
       var state = document.createElement("span");
-      state.className = item.error ? "call-bad" : "call-ok";
-      state.textContent = item.error ? "Fault" : "OK";
+      var skipped = !item.error && item.lines && item.lines.length === 1 && /^Skipped: /.test(item.lines[0]);
+      state.className = item.error ? "call-bad" : (skipped ? "call-skip" : "call-ok");
+      state.textContent = item.error ? "Fault" : (skipped ? "Skipped" : "OK");
       head.appendChild(name);
       head.appendChild(state);
       box.appendChild(head);
@@ -1477,26 +1526,43 @@
         box.appendChild(fault);
       }
       if (item.lines && item.lines.length) {
-        var list = document.createElement("ul");
+        var table = document.createElement("table");
+        table.className = "kv";
+        var body = document.createElement("tbody");
         item.lines.forEach(function (line) {
-          var li = document.createElement("li");
-          li.textContent = line;
-          list.appendChild(li);
+          var tr = document.createElement("tr");
+          var cut = line.indexOf(": ");
+          if (cut > 0) {
+            var th = document.createElement("th");
+            th.textContent = line.slice(0, cut);
+            th.title = line.slice(0, cut);
+            var td = document.createElement("td");
+            td.textContent = line.slice(cut + 2);
+            tr.appendChild(th);
+            tr.appendChild(td);
+          } else {
+            var all = document.createElement("td");
+            all.colSpan = 2;
+            all.textContent = line;
+            tr.appendChild(all);
+          }
+          body.appendChild(tr);
         });
-        box.appendChild(list);
+        table.appendChild(body);
+        box.appendChild(table);
       }
       out.appendChild(box);
     });
   }
 
-  var profileFree = { device: true, network: true, deviceio: true };
+  var profileFree = { device: true, network: true, deviceio: true, analytics: true, service: true };
 
   function toolProfile(group) {
     if (!connected) {
       setToolNote("Connect a camera first.", "bad");
       return null;
     }
-    var profile = selectedProfile();
+    var profile = group === "media" || group === "profiles" ? mediaProfile() : selectedProfile();
     if (!profile && !profileFree[group]) {
       setToolNote("Pick a profile first.", "bad");
       return null;
@@ -1504,30 +1570,42 @@
     return profile || { token: "", service: "" };
   }
 
-  function toolFailed(group, step, err) {
+  function toolFailed(group, step, err, outID) {
     var message = failure(step, err);
     setToolNote(message, "bad");
-    if (group) renderTool(group, { error: message, items: [] });
+    if (group) renderTool(group, { error: message, items: [] }, outID);
     if (err.unauthorized) showStageLogin(message);
   }
 
-  async function readTool(group, button) {
+  async function readTool(group, button, extra) {
+    extra = extra || {};
     var profile = toolProfile(group);
     if (!profile) return;
-    button.disabled = true;
-    setToolNote("Reading " + group + "…", "busy");
+    var outID = extra.out || ("out-" + group);
+    var label = extra.label || group;
+    if (button) button.disabled = true;
+    var out = el(outID);
+    if (out && !out.childElementCount) {
+      var wait = document.createElement("p");
+      wait.className = "tool-wait";
+      wait.textContent = "Reading…";
+      out.appendChild(wait);
+    }
+    setToolNote("Reading " + label + "…", "busy");
+    var payload = { group: group, token: profile.token, service: profile.service };
+    if (extra.namespace) payload.namespace = extra.namespace;
     try {
-      var data = await post("/api/tool", { group: group, token: profile.token, service: profile.service });
-      renderTool(group, data.tool);
+      var data = await post("/api/tool", payload);
+      renderTool(group, data.tool, outID);
       var faults = (data.tool.items || []).filter(function (item) { return item.error; }).length;
       if (data.tool.error) setToolNote(data.tool.error, "bad");
-      else setToolNote(faults ? "Read with " + faults + " unsupported or failed calls." : "Read.", faults ? "bad" : "ok");
+      else setToolNote(faults ? faults + " calls were unsupported or failed. They are marked Fault." : "", faults ? "bad" : "ok");
       if (group === "media") fillEncoder(data.tool.encoder || null);
-      if (data.unauthorized) showStageLogin("A tool call was refused.");
+      if (data.unauthorized) showStageLogin("A section call was refused.");
     } catch (err) {
-      toolFailed(group, "Read " + group, err);
+      toolFailed(group, "Read " + label, err, outID);
     } finally {
-      button.disabled = false;
+      if (button) button.disabled = false;
     }
   }
 
@@ -1579,12 +1657,15 @@
   }
 
   function wireProfiles() {
+    el("media-profile").addEventListener("change", function () { readTool("media", null); });
     el("encoder").addEventListener("submit", async function (event) {
       event.preventDefault();
       var profile = toolProfile("media");
       if (!profile || !currentEncoder) return;
       var size = (el("enc-resolution").value || "x").split("x");
       var wasLive = live;
+      var playing = selectedProfile();
+      var samePlaying = !!playing && playing.token === profile.token && playing.service === profile.service;
       var apply = el("enc-apply");
       apply.disabled = true;
       setToolNote("Sending the encoder change…", "busy");
@@ -1602,6 +1683,17 @@
         renderTool("media", data.tool);
         renderProfiles(data.profiles || []);
         var index = indexOfProfile(profile.token, profile.service);
+        if (index >= 0) el("media-profile").value = String(index);
+        if (!samePlaying) {
+          var still = playing ? indexOfProfile(playing.token, playing.service) : -1;
+          if (still >= 0) {
+            profileSelect.value = String(still);
+            showProfile();
+          }
+          setToolNote(index < 0 ? "Encoder changed. The profile is no longer listed." : "Encoder changed. Profiles refreshed.", index < 0 ? "bad" : "ok");
+          if (index >= 0) readTool("media", null);
+          return;
+        }
         if (index < 0) {
           await stopPlayback();
           setPlay("stopped");
@@ -1612,6 +1704,7 @@
         profileSelect.value = String(index);
         showProfile();
         setToolNote("Encoder changed. Profiles refreshed.", "ok");
+        readTool("media", null);
         if (wasLive) play();
       } catch (err) {
         toolFailed("media", "SetVideoEncoderConfiguration", err);
@@ -1885,11 +1978,11 @@
   // wireWorkspace attaches the handlers of the sections the server
   // rendered. A section that is absent has no element and no handler.
   function wireWorkspace() {
-    wireTabs();
+    wireSections();
     Array.prototype.forEach.call(document.querySelectorAll("[data-read]"), function (button) {
       button.addEventListener("click", function () { readTool(button.dataset.read, button); });
     });
-    if (el("pane-profiles")) wireProfiles();
+    if (el("encoder")) wireProfiles();
     if (el("ptz-overlay")) {
       wirePTZ();
       wirePresets();
@@ -1981,25 +2074,33 @@
 
   document.getElementById("camera-filter").addEventListener("input", paintCameras);
 
-  var drawer = document.getElementById("drawer");
-
   function setDrawer(open) {
     drawer.hidden = !open;
+    if (!open) {
+      openSectionID = "";
+      Array.prototype.forEach.call(document.querySelectorAll(".section-row"), function (row) {
+        row.classList.remove("is-on");
+        row.setAttribute("aria-expanded", "false");
+      });
+    }
+    var debugOn = open && openSectionID === "debug";
     var button = document.getElementById("top-debug");
-    button.classList.toggle("is-on", open);
-    button.setAttribute("aria-pressed", open ? "true" : "false");
+    button.classList.toggle("is-on", debugOn);
+    button.setAttribute("aria-pressed", debugOn ? "true" : "false");
   }
 
   function openDebug() {
+    if (el("pane-debug")) {
+      showSection("debug");
+      return;
+    }
+    openSectionID = "debug";
+    el("drawer-title").textContent = "Debug";
     setDrawer(true);
-    var tabs = document.querySelectorAll(".tool-tabs .tab");
-    Array.prototype.forEach.call(tabs, function (tab) {
-      if (tab.getAttribute("data-tab") === "debug" && !tab.classList.contains("is-on")) tab.click();
-    });
   }
 
   document.getElementById("top-debug").addEventListener("click", function () {
-    if (!drawer.hidden) setDrawer(false);
+    if (!drawer.hidden && openSectionID === "debug") setDrawer(false);
     else openDebug();
   });
 

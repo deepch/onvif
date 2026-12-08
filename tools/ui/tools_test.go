@@ -404,7 +404,7 @@ func TestPageHasSectionsDebugAndStageLogin(t *testing.T) {
 	s := string(page)
 	// The page itself has no section buttons. The server renders them
 	// for the connected camera.
-	if strings.Contains(s, `data-tab="`) || strings.Contains(s, `id="pane-`) {
+	if strings.Contains(s, `data-section="`) || strings.Contains(s, `id="pane-`) {
 		t.Fatal("page has a fixed row of sections")
 	}
 	for _, needle := range []string{`id="stage-login"`, `id="stage-password"`, "/api/debug", "/api/workspace", "/api/events", "autoplay(data)", `window.confirm(`, `id="tools-slot"`, `id="events-slot"`} {
@@ -433,19 +433,22 @@ func TestPageHasSectionsDebugAndStageLogin(t *testing.T) {
 		t.Fatal(err)
 	}
 	w := string(ws)
-	for _, tab := range []struct{ id, label string }{{"profiles", "Profiles"}, {"ptz", "PTZ"}, {"imaging", "Imaging"}, {"deviceio", "Device I/O"}, {"device", "Device"}, {"debug", "Debug"}} {
-		if !strings.Contains(w, `data-tab="`+tab.id+`">`+tab.label+`</button>`) {
-			t.Fatalf("section button %s is missing", tab.label)
+	for _, tab := range []struct{ id, label string }{{"media2", "Media2"}, {"ptz", "PTZ"}, {"imaging", "Imaging"}, {"deviceio", "Device I/O"}, {"device", "Device"}, {"events", "Events"}} {
+		if !strings.Contains(w, `data-section="`+tab.id+`"`) || !strings.Contains(w, `<span class="sr-name">`+tab.label+`</span>`) {
+			t.Fatalf("section %s is missing", tab.label)
 		}
 	}
-	if strings.Contains(w, `data-tab="network"`) {
+	if strings.Contains(w, `data-section="debug"`) {
+		t.Fatal("Debug is not a camera service; it is not in the section list")
+	}
+	if strings.Contains(w, `data-section="network"`) {
 		t.Fatal("Network is its own button; it belongs in Device")
 	}
 	device := w[strings.Index(w, `id="pane-device"`):strings.Index(w, `id="pane-debug"`)]
 	if !strings.Contains(device, `data-read="network"`) {
 		t.Fatal("network settings are not part of Device")
 	}
-	if strings.Index(w, `id="events"`) < 0 || strings.Index(w, `id="events"`) > strings.Index(w, `class="card tools"`) {
+	if strings.Index(w, `id="events"`) < 0 || strings.Index(w, `id="events"`) > strings.Index(w, `class="tools"`) {
 		t.Fatal("event pane missing or below the tools")
 	}
 }

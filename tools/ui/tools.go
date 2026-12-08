@@ -28,7 +28,7 @@ const (
 )
 
 // toolLineLimit keeps one utility result readable on the page.
-const toolLineLimit = 60
+const toolLineLimit = 400
 
 // ptzSpeed is the velocity a move button sends, as a fraction of full speed.
 const ptzSpeed = 0.5
@@ -104,6 +104,8 @@ type toolRequest struct {
 	Group   string `json:"group"`
 	Token   string `json:"token"`
 	Service string `json:"service"`
+	// Namespace names the service a "service" read lists.
+	Namespace string `json:"namespace,omitempty"`
 }
 
 type ptzRequest struct {
@@ -220,6 +222,10 @@ func (a *app) handleTool(w http.ResponseWriter, r *http.Request) {
 		a.readPTZ(ctx, session, run, req.Token, req.Service)
 	case "deviceio":
 		a.readDeviceIO(ctx, session, run)
+	case "analytics":
+		a.readAnalytics(ctx, session, run)
+	case "service":
+		a.readService(ctx, session, run, req.Namespace)
 	default:
 		a.write(w, http.StatusBadRequest, &response{Error: errUnknownGroup.Error()}, "")
 		return
@@ -242,6 +248,9 @@ func (a *app) readDevice(ctx context.Context, session *onvif.Session, run *toolR
 	})
 	run.do("GetSystemDateAndTime", func() ([]string, error) {
 		return flat(device.GetSystemDateAndTime(ctx, c, device.GetSystemDateAndTimeRequest{}))
+	})
+	run.do("GetCapabilities", func() ([]string, error) {
+		return flat(device.GetCapabilities(ctx, c, device.GetCapabilitiesRequest{Category: []schema.CapabilityCategory{"All"}}))
 	})
 	run.do("GetScopes", func() ([]string, error) {
 		resp, err := device.GetScopes(ctx, c, device.GetScopesRequest{})
@@ -371,6 +380,7 @@ func (a *app) readMedia(ctx context.Context, session *onvif.Session, run *toolRu
 	if !ok {
 		return
 	}
+	a.readProfileData(ctx, run, c, profile)
 	var enc *encoderView
 	if profile.Service == onvif.NamespaceMedia2 {
 		run.do("GetVideoSourceConfigurations", func() ([]string, error) {
@@ -536,6 +546,12 @@ func (a *app) readPTZ(ctx context.Context, session *onvif.Session, run *toolRun,
 			lines = append(lines, string(p.Name)+" ("+string(p.Token)+")")
 		}
 		return orNone(lines, "no presets"), nil
+	})
+	run.do("GetNodes", func() ([]string, error) {
+		return flat(ptz.GetNodes(ctx, c, ptz.GetNodesRequest{}))
+	})
+	run.do("GetConfigurations", func() ([]string, error) {
+		return flat(ptz.GetConfigurations(ctx, c, ptz.GetConfigurationsRequest{}))
 	})
 }
 
