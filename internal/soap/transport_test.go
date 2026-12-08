@@ -167,6 +167,40 @@ func TestCallFault(t *testing.T) {
 	if len(fault.Subcodes) != 2 || fault.Reason != "Sender not Authorized" {
 		t.Fatalf("fault = %+v", fault)
 	}
+	if fault.Detail != "" {
+		t.Fatalf("detail = %q", fault.Detail)
+	}
+}
+
+func TestCallFaultDetail(t *testing.T) {
+	const detail = `<tev:PullMessagesFaultResponse xmlns:tev="http://www.onvif.org/ver10/events/wsdl">` +
+		`<tev:MaxTimeout>PT10S</tev:MaxTimeout>` +
+		`<tev:MaxMessageLimit>4</tev:MaxMessageLimit>` +
+		`</tev:PullMessagesFaultResponse>`
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusInternalServerError)
+		_, _ = io.WriteString(w, `<?xml version="1.0"?>`+
+			`<s:Envelope xmlns:s="http://www.w3.org/2003/05/soap-envelope"><s:Body>`+
+			`<s:Fault><s:Code><s:Value>env:Sender</s:Value><s:Subcode>`+
+			`<s:Value>ter:InvalidArgVal</s:Value><s:Subcode><s:Value>ter:InvalidParameter</s:Value></s:Subcode>`+
+			`</s:Subcode></s:Code><s:Reason><s:Text xml:lang="en">the parameter value is illegal</s:Text></s:Reason>`+
+			`<s:Detail>`+detail+`</s:Detail>`+
+			`</s:Fault></s:Body></s:Envelope>`)
+	}))
+	defer srv.Close()
+
+	var got sampleResponse
+	err := new(soap.Transport).Call(context.Background(), srv.URL, sampleAction, sampleRequest{}, &got)
+	var fault *soap.FaultError
+	if !errors.As(err, &fault) {
+		t.Fatalf("error = %v", err)
+	}
+	if fault.Status != http.StatusInternalServerError || fault.Reason != "the parameter value is illegal" {
+		t.Fatalf("fault = %+v", fault)
+	}
+	if !strings.Contains(fault.Detail, "MaxTimeout") || !strings.Contains(fault.Detail, "PT10S") || !strings.Contains(fault.Detail, "MaxMessageLimit") {
+		t.Fatalf("detail = %q", fault.Detail)
+	}
 }
 
 func TestCallUnauthorizedStatus(t *testing.T) {

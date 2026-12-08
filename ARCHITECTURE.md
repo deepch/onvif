@@ -79,6 +79,10 @@ When the device shortens a relative termination, the client switches that subscr
 
 The HTTP client timeout is longer than the pull timeout, so the long poll is not cancelled by the client while the device is still holding it.
 
+A PullMessages fault for an illegal timeout or message limit is retried on the same pull point. PullMessagesFault carries MaxTimeout and MaxMessageLimit; those are used, capped to the timeout and limit that were asked. A camera that returns InvalidParameter and no limits is tried at five seconds and one message, then one second and one message. The pair that succeeds is stored. A pull the device accepts is not retried. Pull does not open a new subscription. Any other fault is returned.
+
+A pull-point address that contains a literal percent sign is sent so the device still sees that percent. `%14` in `PullSubManager_2026-12-08%14:43:55` is not turned into a control character.
+
 The SOAP body element is the WSDL input element. The Content-Type action stays the full action URI. `CreatePullPointSubscription` and `PullMessages` are elements in `http://www.onvif.org/ver10/events/wsdl`. `Renew` and `Unsubscribe` are elements in `http://docs.oasis-open.org/wsn/b-2`. An action that contains `EventPortType` or `PullPointSubscription` routes to the bound events address for that events namespace.
 
 ## Discovery
