@@ -1,8 +1,55 @@
 # onvif
 
+[English](../../README.md) | [简体中文](../zh/README.md) | [हिन्दी](../hi/README.md) | [Español](../es/README.md) | [Français](../fr/README.md) | [العربية](../ar/README.md) | **বাংলা** | [Português (Brasil)](../pt/README.md) | [Русский](../ru/README.md) | [اردو](../ur/README.md)
+
+Go-এর জন্য একটি ONVIF ক্লায়েন্ট, সঙ্গে একটি ছোট লোকাল প্রোগ্রাম যা ক্যামেরা খোঁজে, ব্রাউজারে লাইভ ছবি চালায়, PTZ নাড়ায়, এবং ক্যামেরা যে সব সার্ভিস জানায় তার প্রতিটি খোলে।
+
+<p align="center">
+  <img src="../../doc/img/devices.png" alt="onvif-ui 10.0.0.20-এ ক্যামেরা Lobby খুঁজে পেয়েছে, ডিভাইস তালিকায় তার স্থির ছবি, আর লাইভ ছবি চলছে" width="96%">
+</p>
+<p align="center">
+  <img src="../../doc/img/live.png" alt="লাইভ ছবির উপর চৌকো PTZ বোতাম, জুম বোতাম, এবং Door ও Gate প্রিসেট" width="48%">
+  &nbsp;
+  <img src="../../doc/img/section.png" alt="খোলা Media2 সেকশন, Main প্রোফাইলের ভিডিও এনকোডার ও GetProfiles ডেটা সহ" width="48%">
+</p>
+
+স্ক্রিনশটগুলো একটি নকল ক্যামেরা দেখায়: Lobby, ঠিকানা 10.0.0.20, ব্যবহারকারী operator খুলেছেন। ছবিটি একটি তৈরি করা টেস্ট প্যাটার্ন।
+
 `github.com/deepch/onvif` Go-এর জন্য একটি ONVIF ক্লায়েন্ট। এটি Go 1.26.0 প্রয়োজন। লাইসেন্স MIT।
 
 তৈরি করা বাইন্ডিং ONVIF 26.06-এর WSDL সেট কভার করে: 614টি সার্ভিস অপারেশন এবং 13টি নোটিফিকেশন অপারেশন, সাথে হাতে লেখা একটি রানটাইম। প্রোফাইল সামঞ্জস্য এই পৃষ্ঠের একটি অংশ। নকশা আছে [ARCHITECTURE.md](../../ARCHITECTURE.md)-এ।
+
+## দ্রুত শুরু
+
+### প্রোগ্রাম চালান
+
+[Releases](https://github.com/deepch/onvif/releases) থেকে আপনার সিস্টেমের আর্কাইভ ডাউনলোড করুন, খুলুন, এবং চালান।
+
+```
+./onvif-ui
+http://127.0.0.1:8787
+```
+
+ছাপা ঠিকানাটি খুলুন। ক্যামেরার লগইন দিন, **Search** চাপুন, এবং একটি ক্যামেরা বেছে নিন। ঠিকানা দিয়ে ক্যামেরা খুলতে ঠিকানা লিখুন, যেমন `10.0.0.20`, তারপর **Open** চাপুন। প্রোগ্রাম শুধু loopback-এ শোনে। `-addr` অন্য একটি loopback পোর্ট বেছে নেয়। Ctrl+C এটি থামায়।
+
+macOS-এ ডাউনলোড করা বাইনারি quarantine-এ থাকতে পারে। `xattr -d com.apple.quarantine onvif-ui` তা সরায়।
+
+### সোর্স থেকে চালান
+
+Go 1.26.0 বা নতুন।
+
+```
+git clone https://github.com/deepch/onvif
+cd onvif/tools/ui
+go run .
+```
+
+একটি স্ট্যাটিক বাইনারি:
+
+```
+cd tools/ui
+CGO_ENABLED=0 go build -o onvif-ui .
+```
 
 ## ইনস্টল
 

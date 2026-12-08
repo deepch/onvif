@@ -1,14 +1,82 @@
 # onvif
 
-`github.com/deepch/onvif` is an ONVIF client for Go. It requires Go 1.26.0. The license is MIT.
+**English** | [简体中文](docs/zh/README.md) | [हिन्दी](docs/hi/README.md) | [Español](docs/es/README.md) | [Français](docs/fr/README.md) | [العربية](docs/ar/README.md) | [বাংলা](docs/bn/README.md) | [Português (Brasil)](docs/pt/README.md) | [Русский](docs/ru/README.md) | [اردو](docs/ur/README.md)
 
-Generated bindings cover the ONVIF 26.06 WSDL set: 614 service operations plus 13 notification operations, together with a hand-written runtime. Profile conformance is a slice of that surface. The design is in [ARCHITECTURE.md](ARCHITECTURE.md).
+An ONVIF client for Go, with a small local program that finds cameras, plays the live picture in the browser, moves PTZ, and opens every service the camera reports.
 
-## Install
+<p align="center">
+  <img src="doc/img/devices.png" alt="onvif-ui with the camera Lobby at 10.0.0.20 found, its still in the device list, and the live picture playing" width="96%">
+</p>
+<p align="center">
+  <img src="doc/img/live.png" alt="Live picture with the square PTZ pad, zoom buttons, and the Door and Gate presets" width="48%">
+  &nbsp;
+  <img src="doc/img/section.png" alt="The Media2 section open, with the video encoder and the GetProfiles data of the Main profile" width="48%">
+</p>
+
+The screenshots show a fake camera, Lobby at 10.0.0.20, opened by the user operator. The picture is a generated test pattern.
+
+- Generated bindings for the ONVIF 26.06 WSDL set: 614 service operations and 13 notification operations.
+- One session: `Open`, `Connect`, cached profiles, stream URIs, Media2 with a Media fallback.
+- WS-Discovery on a socket you pass in, and pull-point events.
+- `onvif-ui`: a local program in [`tools/ui`](tools/ui) for macOS, Windows, and Linux.
+  - Search the local network, or open a host by address.
+  - A still of the main profile next to the device list.
+  - Live H.264 and H.265 in the browser. Audio stays off.
+  - Square PTZ buttons, zoom, and the camera's presets on the picture.
+  - One section per service from `GetServices`, with profile data and the video encoder.
+  - Live events, a debug log of the SOAP calls, and a full test with a report.
+- Pure Go. The release builds use `CGO_ENABLED=0`.
+
+| Guide | Library | Design |
+|---|---|---|
+| [Quick start](#quick-start) | [Session](#session) · [Profiles](#profiles) · [Discovery](#discovery) · [Events](#events) | [ARCHITECTURE.md](ARCHITECTURE.md) |
+
+## Quick start
+
+### Run the program
+
+Download the archive for your system from [Releases](https://github.com/deepch/onvif/releases), unpack it, and run it.
+
+| System | Archive |
+|---|---|
+| macOS, Apple silicon | `onvif-ui_<version>_darwin_arm64.tar.gz` |
+| macOS, Intel | `onvif-ui_<version>_darwin_amd64.tar.gz` |
+| Linux | `onvif-ui_<version>_linux_amd64.tar.gz`, `_linux_arm64`, `_linux_arm` |
+| Windows | `onvif-ui_<version>_windows_amd64.zip`, `_windows_arm64.zip` |
+
+```
+./onvif-ui
+http://127.0.0.1:8787
+```
+
+Open the printed address. Enter the camera login, press **Search**, and pick a camera. To open a camera by address, type it, for example `10.0.0.20`, and press **Open**. The program listens on loopback only. `-addr` picks another loopback port. Ctrl+C stops it.
+
+On macOS, a downloaded binary may be quarantined. `xattr -d com.apple.quarantine onvif-ui` clears it.
+
+### Run from source
+
+Go 1.26.0 or newer.
+
+```
+git clone https://github.com/deepch/onvif
+cd onvif/tools/ui
+go run .
+```
+
+A static binary:
+
+```
+cd tools/ui
+CGO_ENABLED=0 go build -o onvif-ui .
+```
+
+### Use the library
 
 ```
 go get github.com/deepch/onvif
 ```
+
+The license is MIT.
 
 ## Session
 
@@ -78,10 +146,6 @@ if err := sub.Unsubscribe(ctx); err != nil {
 ```
 
 `examples/events` runs that sequence on a connected session.
-
-## tools/ui
-
-[`tools/ui`](tools/ui) is a local program for Windows and Mac. It is a separate module. It is not an example.
 
 ## Translations
 

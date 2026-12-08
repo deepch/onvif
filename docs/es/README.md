@@ -1,8 +1,55 @@
 # onvif
 
+[English](../../README.md) | [简体中文](../zh/README.md) | [हिन्दी](../hi/README.md) | **Español** | [Français](../fr/README.md) | [العربية](../ar/README.md) | [বাংলা](../bn/README.md) | [Português (Brasil)](../pt/README.md) | [Русский](../ru/README.md) | [اردو](../ur/README.md)
+
+Un cliente ONVIF para Go, con un pequeño programa local que encuentra cámaras, reproduce la imagen en vivo en el navegador, mueve el PTZ y abre cada servicio que la cámara informa.
+
+<p align="center">
+  <img src="../../doc/img/devices.png" alt="onvif-ui con la cámara Lobby en 10.0.0.20 encontrada, su imagen fija en la lista de dispositivos y la imagen en vivo reproduciéndose" width="96%">
+</p>
+<p align="center">
+  <img src="../../doc/img/live.png" alt="Imagen en vivo con el pad PTZ de botones cuadrados, los botones de zoom y los presets Door y Gate" width="48%">
+  &nbsp;
+  <img src="../../doc/img/section.png" alt="La sección Media2 abierta, con el codificador de video y los datos de GetProfiles del perfil Main" width="48%">
+</p>
+
+Las capturas muestran una cámara falsa, Lobby en 10.0.0.20, abierta por el usuario operator. La imagen es un patrón de prueba generado.
+
 `github.com/deepch/onvif` es un cliente ONVIF para Go. Requiere Go 1.26.0. La licencia es MIT.
 
 Los bindings generados cubren el conjunto WSDL de ONVIF 26.06: 614 operaciones de servicio más 13 operaciones de notificación, junto con un runtime escrito a mano. La conformidad de Profile es un fragmento de esa superficie. El diseño está en [ARCHITECTURE.md](../../ARCHITECTURE.md).
+
+## Inicio rápido
+
+### Ejecutar el programa
+
+Descarga el archivo de tu sistema desde [Releases](https://github.com/deepch/onvif/releases), descomprímelo y ejecútalo.
+
+```
+./onvif-ui
+http://127.0.0.1:8787
+```
+
+Abre la dirección impresa. Escribe el inicio de sesión de la cámara, pulsa **Search** y elige una cámara. Para abrir una cámara por dirección, escríbela, por ejemplo `10.0.0.20`, y pulsa **Open**. El programa solo escucha en loopback. `-addr` elige otro puerto de loopback. Ctrl+C lo detiene.
+
+En macOS, un binario descargado puede quedar en cuarentena. `xattr -d com.apple.quarantine onvif-ui` la quita.
+
+### Ejecutar desde el código fuente
+
+Go 1.26.0 o posterior.
+
+```
+git clone https://github.com/deepch/onvif
+cd onvif/tools/ui
+go run .
+```
+
+Un binario estático:
+
+```
+cd tools/ui
+CGO_ENABLED=0 go build -o onvif-ui .
+```
 
 ## Instalación
 

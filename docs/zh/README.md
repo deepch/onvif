@@ -1,8 +1,55 @@
 # onvif
 
+[English](../../README.md) | **简体中文** | [हिन्दी](../hi/README.md) | [Español](../es/README.md) | [Français](../fr/README.md) | [العربية](../ar/README.md) | [বাংলা](../bn/README.md) | [Português (Brasil)](../pt/README.md) | [Русский](../ru/README.md) | [اردو](../ur/README.md)
+
+一个 Go 语言的 ONVIF 客户端，附带一个小型本地程序：查找摄像机、在浏览器中播放实时画面、控制 PTZ，并打开摄像机报告的每个服务。
+
+<p align="center">
+  <img src="../../doc/img/devices.png" alt="onvif-ui 找到了 10.0.0.20 上的摄像机 Lobby，设备列表中显示其静态画面，实时画面正在播放" width="96%">
+</p>
+<p align="center">
+  <img src="../../doc/img/live.png" alt="实时画面上的方形 PTZ 按钮、变焦按钮以及 Door 和 Gate 预置位" width="48%">
+  &nbsp;
+  <img src="../../doc/img/section.png" alt="已打开的 Media2 部分，显示 Main 配置文件的视频编码器和 GetProfiles 数据" width="48%">
+</p>
+
+截图展示的是一台假摄像机：Lobby，地址 10.0.0.20，由用户 operator 打开。画面是生成的测试图案。
+
 `github.com/deepch/onvif` 是一个用于 Go 的 ONVIF 客户端。它需要 Go 1.26.0。许可证是 MIT。
 
 生成的绑定覆盖 ONVIF 26.06 WSDL 集合：614 个服务操作加上 13 个通知操作，并配有手写的运行时。Profile 符合性是该表面的一部分。设计见 [ARCHITECTURE.md](../../ARCHITECTURE.md)。
+
+## 快速开始
+
+### 运行程序
+
+从 [Releases](https://github.com/deepch/onvif/releases) 下载适合你系统的压缩包，解压后运行。
+
+```
+./onvif-ui
+http://127.0.0.1:8787
+```
+
+打开打印出的地址。输入摄像机登录信息，按 **Search**，然后选择一台摄像机。要按地址打开摄像机，请输入地址，例如 `10.0.0.20`，然后按 **Open**。程序只监听回环地址。`-addr` 可选择另一个回环端口。Ctrl+C 停止程序。
+
+在 macOS 上，下载的二进制文件可能被隔离。`xattr -d com.apple.quarantine onvif-ui` 可解除隔离。
+
+### 从源码运行
+
+需要 Go 1.26.0 或更新版本。
+
+```
+git clone https://github.com/deepch/onvif
+cd onvif/tools/ui
+go run .
+```
+
+静态二进制文件：
+
+```
+cd tools/ui
+CGO_ENABLED=0 go build -o onvif-ui .
+```
 
 ## 安装
 
