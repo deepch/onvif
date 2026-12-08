@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/deepch/onvif/internal/soap"
+	"github.com/deepch/onvif/schema"
 	"github.com/deepch/onvif/svc/media2"
 )
 
@@ -70,6 +71,115 @@ func TestAnySimpleTypeRequiresStringField(t *testing.T) {
 	var got item
 	err := soap.Decode([]byte(`<SimpleItem Value="false"/>`), &got)
 	if err == nil || !strings.Contains(err.Error(), "xs:anySimpleType requires a string field") {
+		t.Fatalf("Decode: %v", err)
+	}
+}
+
+func TestAnyTypeKeepsLexicalText(t *testing.T) {
+	type doc struct {
+		soap.Issues
+		Color schema.ColorDescriptor `soap:"ColorDescriptor"`
+	}
+	const raw = "not-a-type"
+	var got doc
+	err := soap.Decode([]byte(`<Appearance><ColorDescriptor><Extension>`+raw+`</Extension></ColorDescriptor></Appearance>`), &got)
+	if err != nil {
+		t.Fatalf("Decode: %v", err)
+	}
+	if issues := got.DecodeIssues(); len(issues) != 0 {
+		t.Fatalf("DecodeIssues = %+v", issues)
+	}
+	if got.Color.Extension != raw {
+		t.Fatalf("Extension = %q", got.Color.Extension)
+	}
+}
+
+func TestDurationKeepsLexicalText(t *testing.T) {
+	type doc struct {
+		soap.Issues
+		Video schema.VideoEncoderConfiguration `soap:"VideoEncoderConfiguration"`
+	}
+	const raw = "not-a-duration"
+	var got doc
+	err := soap.Decode([]byte(`<Profile><VideoEncoderConfiguration><SessionTimeout>`+raw+`</SessionTimeout></VideoEncoderConfiguration></Profile>`), &got)
+	if err != nil {
+		t.Fatalf("Decode: %v", err)
+	}
+	if issues := got.DecodeIssues(); len(issues) != 0 {
+		t.Fatalf("DecodeIssues = %+v", issues)
+	}
+	if got.Video.SessionTimeout != raw {
+		t.Fatalf("SessionTimeout = %q", got.Video.SessionTimeout)
+	}
+}
+
+func TestHexBinaryKeepsLexicalText(t *testing.T) {
+	type doc struct {
+		soap.Issues
+		Net schema.Dot11AvailableNetworks `soap:"Dot11AvailableNetworks"`
+	}
+	const raw = "zz"
+	var got doc
+	err := soap.Decode([]byte(`<Wifi><Dot11AvailableNetworks><SSID>`+raw+`</SSID></Dot11AvailableNetworks></Wifi>`), &got)
+	if err != nil {
+		t.Fatalf("Decode: %v", err)
+	}
+	if issues := got.DecodeIssues(); len(issues) != 0 {
+		t.Fatalf("DecodeIssues = %+v", issues)
+	}
+	if got.Net.SSID != raw {
+		t.Fatalf("SSID = %q", got.Net.SSID)
+	}
+}
+
+func TestBase64BinaryKeepsLexicalText(t *testing.T) {
+	type doc struct {
+		soap.Issues
+		Motion schema.MotionInCells `soap:"MotionInCells"`
+	}
+	const raw = "!!!!"
+	var got doc
+	err := soap.Decode([]byte(`<Frame><MotionInCells Cells="`+raw+`"/></Frame>`), &got)
+	if err != nil {
+		t.Fatalf("Decode: %v", err)
+	}
+	if issues := got.DecodeIssues(); len(issues) != 0 {
+		t.Fatalf("DecodeIssues = %+v", issues)
+	}
+	if got.Motion.Cells != raw {
+		t.Fatalf("Cells = %q", got.Motion.Cells)
+	}
+}
+
+func TestXSDLexicalAliases(t *testing.T) {
+	type doc struct {
+		soap.Issues
+		Any string `soap:"Any,xsd:anyType"`
+		Dur string `soap:"Dur,xsd:duration"`
+		Hex string `soap:"Hex,xsd:hexBinary"`
+		B64 string `soap:"B64,attr,xsd:base64Binary"`
+	}
+	var got doc
+	const docXML = `<Box B64="!!!!"><Any>not-a-type</Any><Dur>not-a-duration</Dur><Hex>zz</Hex></Box>`
+	if err := soap.Decode([]byte(docXML), &got); err != nil {
+		t.Fatalf("Decode: %v", err)
+	}
+	if issues := got.DecodeIssues(); len(issues) != 0 {
+		t.Fatalf("DecodeIssues = %+v", issues)
+	}
+	if got.Any != "not-a-type" || got.Dur != "not-a-duration" || got.Hex != "zz" || got.B64 != "!!!!" {
+		t.Fatalf("decoded %+v", got)
+	}
+}
+
+func TestDurationRequiresStringField(t *testing.T) {
+	type doc struct {
+		soap.Issues
+		SessionTimeout int `soap:"SessionTimeout,xs:duration"`
+	}
+	var got doc
+	err := soap.Decode([]byte(`<VideoEncoderConfiguration><SessionTimeout>PT1H</SessionTimeout></VideoEncoderConfiguration>`), &got)
+	if err == nil || !strings.Contains(err.Error(), "xs:duration requires a string field") {
 		t.Fatalf("Decode: %v", err)
 	}
 }
