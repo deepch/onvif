@@ -46,6 +46,11 @@ type eventItem struct {
 	// Raw is the NotificationMessage XML with passwords and RTSP
 	// userinfo redacted.
 	Raw string `json:"raw,omitempty"`
+	// Alarm is "active" or "clear" when the topic is an alarm topic and
+	// the message carries a boolean state item, and empty otherwise.
+	// AlarmItem names that state item, so the page can mark it.
+	Alarm     string `json:"alarm,omitempty"`
+	AlarmItem string `json:"alarmItem,omitempty"`
 }
 
 // eventPair is one Source, Key, or Data item.
@@ -61,6 +66,12 @@ type eventSnapshot struct {
 	Error string      `json:"error,omitempty"`
 	Gap   bool        `json:"gap,omitempty"`
 	Items []eventItem `json:"items"`
+	// Alarm is true while at least one alarm topic is active. The page
+	// draws the red frame around the player from it.
+	Alarm bool `json:"alarm"`
+	// active is the latest state per alarm topic and source, applied
+	// oldest message first. A new snapshot starts with none.
+	active map[string]bool
 }
 
 // eventFeed is one subscription and the goroutine that pulls it.
@@ -241,6 +252,7 @@ func (a *app) pullEvents(ctx context.Context, feed *eventFeed) {
 				s.State = "live"
 				s.Error = ""
 				s.Gap = s.Gap || res.Gap
+				applyAlarms(s, items)
 				s.Items = append(items, s.Items...)
 				if len(s.Items) > eventKeep {
 					s.Items = s.Items[:eventKeep]
@@ -260,6 +272,7 @@ func (a *app) eventFailed(ctx context.Context, feed *eventFeed, message string, 
 	a.events.update(feed, func(s *eventSnapshot) {
 		s.State = "retrying"
 		s.Error = message
+		clearAlarms(s)
 	})
 	wait(ctx, retryDelay(a.events.retry, failures))
 }
@@ -356,6 +369,7 @@ func (a *app) stopEvents(pause bool) {
 		h.setLocked(func(s *eventSnapshot) {
 			s.State = "stopped"
 			s.Error = ""
+			clearAlarms(s)
 		})
 	}
 	h.mu.Unlock()

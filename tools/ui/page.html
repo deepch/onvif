@@ -1144,6 +1144,7 @@
   // toolsPlaceholder removes the tools and the event pane.
   function toolsPlaceholder(message) {
     workspaceGen += 1;
+    setAlarm(false);
     eventsSlot.replaceChildren();
     sectionsSlot.replaceChildren();
     liveGrid.classList.remove("has-sections");
@@ -1227,23 +1228,9 @@
     stopped: ["idle", "Stopped"]
   };
 
-  function clock(iso) {
-    var d = new Date(iso);
-    if (isNaN(d.getTime())) return iso || "";
-    return d.toLocaleTimeString([], { hour12: false });
-  }
-
-  // shortTopic drops the namespace prefixes, so
-  // tns1:RuleEngine/CellMotionDetector/Motion reads RuleEngine/CellMotionDetector/Motion.
-  function shortTopic(topic) {
-    return String(topic || "").split("/").map(function (part) {
-      var i = part.indexOf(":");
-      return i >= 0 ? part.slice(i + 1) : part;
-    }).join("/");
-  }
-
   function renderEvents(snap) {
     lastEvents = snap;
+    setAlarm(snap && snap.alarm);
     var list = el("event-list");
     if (!list || !snap) return;
     var word = eventWords[snap.state] || eventWords.off;
@@ -1266,29 +1253,55 @@
     var kept = {};
     items.forEach(function (item, index) {
       kept[item.id] = true;
-      list.appendChild(eventRow(item, index === 0));
+      list.appendChild(eventRow(item, index === 0, eventUI(item)));
     });
     Object.keys(eventOpen).forEach(function (id) { if (!kept[id]) delete eventOpen[id]; });
     Object.keys(eventRawOpen).forEach(function (id) { if (!kept[id]) delete eventRawOpen[id]; });
   }
 
-  function eventGroups(item) {
-    return [["Source", item.source], ["Key", item.key], ["Data", item.data]];
+  // eventUI wires a card to the open state kept across snapshots.
+  function eventUI(item) {
+    var open = !!eventOpen[item.id];
+    var rawOpen = !!eventRawOpen[item.id];
+    return {
+      open: open,
+      rawOpen: rawOpen,
+      toggleOpen: function () { eventOpen[item.id] = !open; renderEvents(lastEvents); },
+      toggleRaw: function () { eventRawOpen[item.id] = !rawOpen; renderEvents(lastEvents); },
+      copy: copyText
+    };
   }
 
-  // eventSummary is the collapsed line: Data first, then Source and Key,
-  // at most three values.
-  function eventSummary(item) {
-    var parts = [];
-    [item.data, item.source, item.key].forEach(function (group) {
-      (group || []).forEach(function (pair) { parts.push(pair.name + "=" + pair.value); });
-    });
-    var shown = parts.slice(0, 3).map(function (part) {
-      return part.length > 60 ? part.slice(0, 59) + "…" : part;
-    });
-    if (parts.length > 3) shown.push("+" + (parts.length - 3) + " more");
-    if (item.operation) shown.unshift(item.operation);
-    return shown.join(" · ");
+  // setAlarm draws the red frame around the player while an alarm topic
+  // is active. The class sits on the stage box because the stage itself
+  // has its class rewritten by playback.
+  var stageBox = document.querySelector(".stagebox");
+  function setAlarm(on) {
+    if (stageBox) stageBox.classList.toggle("is-alarm", !!on);
+  }
+
+  // event-card:begin
+  // The block up to event-card:end uses only document.createElement and
+  // plain properties, so a test can render a card without a browser.
+  function clock(iso) {
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return iso || "";
+    return d.toLocaleTimeString([], { hour12: false });
+  }
+
+  // shortTopic drops the namespace prefixes, so
+  // tns1:RuleEngine/CellMotionDetector/Motion reads RuleEngine/CellMotionDetector/Motion.
+  function shortTopic(topic) {
+    return String(topic || "").split("/").map(function (part) {
+      var i = part.indexOf(":");
+      return i >= 0 ? part.slice(i + 1) : part;
+    }).join("/");
+  }
+
+  var EVENT_VALUE_MAX = 80;
+
+  function eventGroups(item) {
+    return [["Source", item.source], ["Key", item.key], ["Data", item.data]];
   }
 
   function eventButton(label, pressed, onClick) {
@@ -1301,77 +1314,81 @@
     return button;
   }
 
-  function eventRow(item, newest) {
+  function eventPart(tag, className, text) {
+    var node = document.createElement(tag);
+    node.className = className;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+
+  // eventRow renders one notification as a card: a header with the time
+  // and the property operation, the topic, then each simple item as a
+  // name and value row under Source, Key, and Data. ui holds the open
+  // state of More and XML and their handlers.
+  function eventRow(item, newest, ui) {
     var row = document.createElement("li");
-    if (newest) row.className = "event-new";
-    var when = document.createElement("time");
-    when.className = "event-time";
+    var active = item.alarm === "active";
+    row.className = "event-card" + (newest ? " event-new" : "") + (active ? " is-alarm" : "");
+    var head = eventPart("div", "event-head");
+    var when = eventPart("time", "event-time", clock(item.time));
     when.dateTime = item.time;
-    when.textContent = clock(item.time);
     when.title = item.time + (item.device ? " (camera clock)" : " (received)");
-    var topic = document.createElement("span");
-    topic.className = "event-topic";
-    topic.textContent = shortTopic(item.topic);
+    head.appendChild(when);
+    if (item.operation) head.appendChild(eventPart("span", "event-op", item.operation));
+    row.appendChild(head);
+    var topic = eventPart("div", "event-topic", shortTopic(item.topic));
     topic.title = item.topic;
-    row.appendChild(when);
     row.appendChild(topic);
-    var summary = eventSummary(item);
-    if (summary) {
-      var line = document.createElement("span");
-      line.className = "sub event-summary";
-      line.style.overflowWrap = "anywhere";
-      line.textContent = summary;
-      row.appendChild(line);
-    }
+    eventGroups(item).forEach(function (group) {
+      var pairs = group[1] || [];
+      if (!pairs.length) return;
+      var box = eventPart("div", "event-group");
+      box.appendChild(eventPart("div", "event-group-h", group[0]));
+      var list = eventPart("dl", "event-pairs");
+      pairs.forEach(function (pair) {
+        var line = eventPart("div", "event-pair");
+        line.appendChild(eventPart("dt", "event-name", pair.name));
+        var value = String(pair.value);
+        var shown = value.length > EVENT_VALUE_MAX ? value.slice(0, EVENT_VALUE_MAX - 1) + "…" : value;
+        var mark = active && group[0] === "Data" && pair.name === item.alarmItem;
+        var dd = eventPart("dd", "event-value" + (mark ? " event-on" : ""), shown);
+        if (shown !== value) dd.title = value;
+        line.appendChild(dd);
+        list.appendChild(line);
+      });
+      box.appendChild(list);
+      row.appendChild(box);
+    });
     var hasItems = eventGroups(item).some(function (g) { return g[1] && g[1].length; }) || !!item.operation;
-    var open = !!eventOpen[item.id];
-    var rawOpen = !!eventRawOpen[item.id];
-    var actions = document.createElement("div");
-    actions.className = "event-actions";
-    actions.style.cssText = "display:flex;gap:6px;margin-top:4px";
+    var actions = eventPart("div", "event-actions");
     if (hasItems) {
-      actions.appendChild(eventButton(open ? "Less" : "More", open, function () {
-        eventOpen[item.id] = !open;
-        renderEvents(lastEvents);
-      }));
+      var more = eventButton(ui.open ? "Less" : "More", ui.open, ui.toggleOpen);
+      more.title = "Full time and untruncated values";
+      actions.appendChild(more);
     }
     if (item.raw) {
-      var rawButton = eventButton("XML", rawOpen, function () {
-        eventRawOpen[item.id] = !rawOpen;
-        renderEvents(lastEvents);
-      });
+      var rawButton = eventButton("XML", ui.rawOpen, ui.toggleRaw);
       rawButton.title = "Raw XML of this notification";
       actions.appendChild(rawButton);
     }
     if (actions.childNodes.length) row.appendChild(actions);
-    if (open && hasItems) {
-      var detail = document.createElement("div");
-      detail.className = "detail-log event-items";
-      if (item.operation) {
-        var op = document.createElement("div");
-        op.textContent = "PropertyOperation: " + item.operation;
-        detail.appendChild(op);
-      }
-      detail.appendChild(eventTimeLine(item));
+    if (ui.open && hasItems) {
+      var detail = eventPart("div", "detail-log event-items");
+      if (item.operation) detail.appendChild(eventPart("div", "", "PropertyOperation: " + item.operation));
+      detail.appendChild(eventPart("div", "", "Time: " + item.time + (item.device ? " (camera clock)" : " (received)")));
       eventGroups(item).forEach(function (group) {
         (group[1] || []).forEach(function (pair) {
-          var lineEl = document.createElement("div");
-          lineEl.textContent = group[0] + "  " + pair.name + " = " + pair.value;
-          detail.appendChild(lineEl);
+          detail.appendChild(eventPart("div", "", group[0] + "  " + pair.name + " = " + pair.value));
         });
       });
       row.appendChild(detail);
     }
-    if (rawOpen && item.raw) {
-      var pre = document.createElement("pre");
-      pre.className = "debug-log event-raw";
-      pre.textContent = item.raw;
-      var note = document.createElement("span");
-      note.className = "sub";
-      var copy = eventButton("Copy XML", false, function () { copyText(pre, note); });
+    if (ui.rawOpen && item.raw) {
+      var pre = eventPart("pre", "debug-log event-raw", item.raw);
+      var note = eventPart("span", "sub");
+      var copy = eventButton("Copy XML", false, function () { ui.copy(pre, note); });
       copy.removeAttribute("aria-expanded");
-      var bar = document.createElement("div");
-      bar.style.cssText = "display:flex;gap:6px;align-items:center;margin-top:4px";
+      var bar = eventPart("div", "event-actions");
       bar.appendChild(copy);
       bar.appendChild(note);
       row.appendChild(pre);
@@ -1379,12 +1396,7 @@
     }
     return row;
   }
-
-  function eventTimeLine(item) {
-    var line = document.createElement("div");
-    line.textContent = "Time: " + item.time + (item.device ? " (camera clock)" : " (received)");
-    return line;
-  }
+  // event-card:end
 
   // copyText copies the text of pre and says so in note. Without the
   // clipboard API it selects the text for the person to copy.
@@ -1409,6 +1421,8 @@
     eventSource.onmessage = function (message) {
       try { renderEvents(JSON.parse(message.data)); } catch (err) { /* next snapshot replaces it */ }
     };
+    // Without the stream the alarm state is unknown, so the frame goes off.
+    eventSource.onerror = function () { setAlarm(false); };
   }
 
   // resetTools clears the results. profileOnly is set when only the

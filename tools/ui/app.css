@@ -573,6 +573,20 @@ button.camera.is-selected {
 
 .stage:not(.is-playing) video { display: none; }
 
+/* Alarm frame. While an alarm topic is active the stage box carries
+   is-alarm and the picture gets a translucent red inset outline. It sits
+   above the video and lets the pointer through, so the PTZ buttons stay
+   usable. The stage is black in both themes, so one red reads in both. */
+.stagebox.is-alarm .stage::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 4px rgb(239 68 68 / 72%);
+  pointer-events: none;
+}
+
 .stage-still {
   position: absolute;
   inset: 0;
@@ -893,13 +907,19 @@ button.quiet.xs {
 .event-list li {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 4px;
   padding: 10px 0;
   border-top: 1px solid var(--line);
   font-size: 13px;
 }
 
 .event-list li:first-child { border-top: 0; }
+
+.event-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
 
 .event-time {
   color: var(--muted);
@@ -918,13 +938,62 @@ button.quiet.xs {
   font-weight: 700;
 }
 
+.event-op {
+  margin-left: auto;
+  padding: 0 6px;
+  border: 1px solid var(--line2);
+  border-radius: 4px;
+  color: var(--text2);
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 16px;
+}
+
 .event-topic {
-  color: var(--text3);
+  color: var(--text);
   font-family: var(--mono);
   font-size: 12px;
-  font-weight: 500;
+  font-weight: 600;
   overflow-wrap: anywhere;
 }
+
+.event-group { display: flex; flex-direction: column; gap: 1px; }
+
+.event-group-h {
+  color: var(--faint);
+  font-size: 10.5px;
+  font-weight: 650;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.event-pairs { margin: 0; }
+
+.event-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 11em) minmax(0, 1fr);
+  gap: 8px;
+  padding-left: 10px;
+}
+
+.event-pair dt {
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.event-pair dd {
+  margin: 0;
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+/* An active alarm state reads in the error color with a small dot. */
+.event-pair dd.event-on { color: var(--err); font-weight: 700; }
+.event-pair dd.event-on::before { content: "● "; font-size: 9px; vertical-align: 1px; }
+
+.event-actions { display: flex; gap: 6px; align-items: center; margin-top: 2px; }
 
 .event-list li.event-none {
   display: block;
