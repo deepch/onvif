@@ -108,6 +108,8 @@ if err := session.Connect(ctx); err != nil {
 }
 ```
 
+Runnable `Example` functions in `example_test.go` show `Connect`, `GetDeviceInformation` through the session, profiles and a snapshot, one pulled event, and PTZ status and presets. `go test` runs them against a scripted camera on loopback. They do not dial a camera and do not bind UDP 3702.
+
 `examples/connect` reads `-addr`, `-username`, and `-password`, calls `Open` and `Connect`, and prints the bound services, the cached profiles, and one stream URI.
 
 ## Profiles
