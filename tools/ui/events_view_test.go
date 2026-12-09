@@ -56,7 +56,7 @@ func TestEventsShowItemsAndRawXML(t *testing.T) {
 
 	// The page renders the items, the summary, and a copyable raw view.
 	page := fetchIndex(t, srv.URL)
-	for _, needle := range []string{"function eventRow(", "eventSummary(item)", "item.raw", `"Copy XML"`, "PropertyOperation: "} {
+	for _, needle := range []string{"function eventRow(", "event-pairs", "item.raw", `"Copy XML"`, "PropertyOperation: "} {
 		if !strings.Contains(page, needle) {
 			t.Fatalf("page missing %s", needle)
 		}
