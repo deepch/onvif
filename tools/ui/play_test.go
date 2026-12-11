@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"errors"
 	"io"
+	"strings"
 	"testing"
 	"time"
 
@@ -109,7 +110,8 @@ func lastLog(t *testing.T, a *app, operation string) logEntry {
 // TestPlayReadError is the play loop after the MSE header has been sent.
 //
 // A codec-data error must call HandleCodecDataChange and keep reading the
-// client that call returns. The same init segment must not be sent again.
+// client that call returns. The fragmenter already created for that header
+// is the one whose init changes. An unchanged init is not sent again.
 // Any other ReadPacket error stops the loop and must not ask for a new client.
 func TestPlayReadError(t *testing.T) {
 	hevc := testHEVC(t)
@@ -125,14 +127,25 @@ func TestPlayReadError(t *testing.T) {
 	if bytes.Equal(hevcInit, avcInit) || hevcCodec == avcCodec {
 		t.Fatal("fixture inits do not differ")
 	}
-	again, _, againInit, err := newLiveMuxer([]av.CodecData{hevc})
+	probe, _, probeInit, err := newLiveMuxer([]av.CodecData{hevc})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !bytes.Equal(hevcInit, againInit) {
+	if !bytes.Equal(probeInit, hevcInit) {
 		t.Fatal("same codec data produced a different init")
 	}
-	_ = again
+	if err := probe.frag.SetCodecData([]av.CodecData{hevc}); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, same := probe.frag.MovieHeader(); !bytes.Equal(same, hevcInit) {
+		t.Fatal("SetCodecData rebuilt an identical init")
+	}
+	if err := probe.frag.SetCodecData([]av.CodecData{avc}); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, switched := probe.frag.MovieHeader(); bytes.Equal(switched, hevcInit) || !bytes.Equal(switched, avcInit) {
+		t.Fatal("SetCodecData did not replace the init with the new codec")
+	}
 
 	t.Run("codec change reads the returned client", func(t *testing.T) {
 		const marker = "NEWFRAME"
@@ -162,8 +175,9 @@ func TestPlayReadError(t *testing.T) {
 		app.password = testPassword
 		v := newViewer()
 		v.attach(firstRaw)
+		mux := playingMux(t, hevc, hevcInit)
 		var buf bytes.Buffer
-		app.playPackets(v, first, &buf, again, append([]byte(nil), hevcInit...), testPassword, time.Now())
+		app.playPackets(v, first, &buf, mux, append([]byte(nil), hevcInit...), testPassword, time.Now())
 
 		if first.reads != 1 || first.changes != 1 {
 			t.Fatalf("first client reads=%d changes=%d", first.reads, first.changes)
@@ -181,8 +195,12 @@ func TestPlayReadError(t *testing.T) {
 		if frames[0].Header.OpCode != ws.OpText || string(frames[0].Payload) != avcCodec {
 			t.Fatalf("first frame %+v %q", frames[0].Header.OpCode, frames[0].Payload)
 		}
-		if frames[1].Header.OpCode != ws.OpBinary || !bytes.Equal(frames[1].Payload, avcInit) {
-			t.Fatal("second frame is not the new init")
+		_, _, got := mux.frag.MovieHeader()
+		if bytes.Equal(got, hevcInit) {
+			t.Fatal("existing fragmenter kept the init already sent")
+		}
+		if frames[1].Header.OpCode != ws.OpBinary || !bytes.Equal(frames[1].Payload, got) {
+			t.Fatal("second frame is not the fragmenter's new init")
 		}
 		if !bytes.Contains(frames[2].Payload, []byte(marker)) {
 			t.Fatal("fragment does not carry the returned client's key frame")
@@ -213,8 +231,9 @@ func TestPlayReadError(t *testing.T) {
 		app.password = testPassword
 		v := newViewer()
 		v.attach(firstRaw)
+		mux := playingMux(t, hevc, hevcInit)
 		var buf bytes.Buffer
-		app.playPackets(v, first, &buf, again, append([]byte(nil), hevcInit...), testPassword, time.Now())
+		app.playPackets(v, first, &buf, mux, append([]byte(nil), hevcInit...), testPassword, time.Now())
 
 		if first.changes != 1 {
 			t.Fatalf("HandleCodecDataChange calls=%d", first.changes)
@@ -252,8 +271,9 @@ func TestPlayReadError(t *testing.T) {
 		app.password = testPassword
 		v := newViewer()
 		v.attach(firstRaw)
+		mux := playingMux(t, hevc, hevcInit)
 		var buf bytes.Buffer
-		app.playPackets(v, first, &buf, again, append([]byte(nil), hevcInit...), testPassword, time.Now())
+		app.playPackets(v, first, &buf, mux, append([]byte(nil), hevcInit...), testPassword, time.Now())
 
 		if first.changes != 1 || next.reads != 0 {
 			t.Fatalf("changes=%d next reads=%d", first.changes, next.reads)
@@ -263,6 +283,9 @@ func TestPlayReadError(t *testing.T) {
 		}
 		if v.client != firstRaw {
 			t.Fatal("viewer attached a client after HandleCodecDataChange failed")
+		}
+		if _, _, got := mux.frag.MovieHeader(); !bytes.Equal(got, hevcInit) {
+			t.Fatal("fragmenter init changed after HandleCodecDataChange failed")
 		}
 		last := lastLog(t, app, "RTSPRead")
 		if last.Error != changeErr.Error() {
@@ -287,8 +310,9 @@ func TestPlayReadError(t *testing.T) {
 		app.password = testPassword
 		v := newViewer()
 		v.attach(firstRaw)
+		mux := playingMux(t, hevc, hevcInit)
 		var buf bytes.Buffer
-		app.playPackets(v, first, &buf, again, append([]byte(nil), hevcInit...), testPassword, time.Now())
+		app.playPackets(v, first, &buf, mux, append([]byte(nil), hevcInit...), testPassword, time.Now())
 
 		if first.reads != 1 || first.changes != 0 {
 			t.Fatalf("reads=%d changes=%d", first.reads, first.changes)
@@ -302,9 +326,64 @@ func TestPlayReadError(t *testing.T) {
 		if v.client != firstRaw {
 			t.Fatal("viewer replaced the client")
 		}
+		if _, _, got := mux.frag.MovieHeader(); !bytes.Equal(got, hevcInit) {
+			t.Fatal("fragmenter init changed on a different read error")
+		}
 		last := lastLog(t, app, "RTSPRead")
 		if last.Error != readErr.Error() {
 			t.Fatalf("RTSPRead error %q", last.Error)
 		}
 	})
+
+	t.Run("codec data count error stops", func(t *testing.T) {
+		nextRaw := &rtsp.Client{}
+		next := &scriptClient{
+			raw:     nextRaw,
+			streams: []av.CodecData{avc, hevc},
+			packets: []av.Packet{{Idx: 0, IsKeyFrame: true, Time: time.Second, Data: []byte("NEWFRAME")}},
+		}
+		firstRaw := &rtsp.Client{}
+		first := &scriptClient{
+			raw:     firstRaw,
+			readErr: rtsp.ErrCodecDataChange,
+			next:    next,
+		}
+		app := newApp()
+		app.password = testPassword
+		v := newViewer()
+		v.attach(firstRaw)
+		mux := playingMux(t, hevc, hevcInit)
+		var buf bytes.Buffer
+		app.playPackets(v, first, &buf, mux, append([]byte(nil), hevcInit...), testPassword, time.Now())
+
+		if first.changes != 1 || next.reads != 0 {
+			t.Fatalf("changes=%d next reads=%d", first.changes, next.reads)
+		}
+		if buf.Len() != 0 {
+			t.Fatal("wrote a frame after SetCodecData failed")
+		}
+		if v.client != nextRaw {
+			t.Fatal("viewer did not attach the replacement client")
+		}
+		if _, _, got := mux.frag.MovieHeader(); !bytes.Equal(got, hevcInit) {
+			t.Fatal("failed SetCodecData changed the init")
+		}
+		last := lastLog(t, app, "RTSPRead")
+		if !strings.Contains(last.Error, "fmp4:") {
+			t.Fatalf("RTSPRead error %q", last.Error)
+		}
+	})
+}
+
+// playingMux is the fragmenter the MSE header was already built from.
+func playingMux(t *testing.T, cd av.CodecData, sent []byte) *liveMuxer {
+	t.Helper()
+	mux, _, init, err := newLiveMuxer([]av.CodecData{cd})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(init, sent) {
+		t.Fatal("muxer init does not match the header already sent")
+	}
+	return mux
 }

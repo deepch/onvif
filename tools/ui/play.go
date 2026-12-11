@@ -185,7 +185,8 @@ func (a *app) playPackets(v *viewer, src playClient, conn io.Writer, mux *liveMu
 		if err != nil {
 			// RTP parameter sets replaced the SDP ones. The change flags
 			// are cleared only on the copy, so the next read must use that
-			// copy. DESCRIBE and SETUP are not repeated.
+			// copy. DESCRIBE and SETUP are not repeated. The init segment
+			// is rebuilt by the fragmenter already sent to the page.
 			if errors.Is(err, rtsp.ErrCodecDataChange) && !v.stopping() {
 				next, herr := src.HandleCodecDataChange()
 				if herr != nil {
@@ -202,11 +203,23 @@ func (a *app) playPackets(v *viewer, src playClient, conn io.Writer, mux *liveMu
 					a.record("RTSPRead", playStart, serr, password)
 					return
 				}
-				newMux, newCodec, newInit, merr := newLiveMuxer(streams)
-				if merr != nil {
-					a.record("RTSPRead", playStart, merr, password)
+				if serr = mux.frag.SetCodecData(streams); serr != nil {
+					a.record("RTSPRead", playStart, serr, password)
 					return
 				}
+				newCodec := ""
+				for _, cd := range streams {
+					codec, ok := codecString(cd)
+					if ok {
+						newCodec = codec
+						break
+					}
+				}
+				if newCodec == "" {
+					a.record("RTSPRead", playStart, errNoVideo, password)
+					return
+				}
+				_, _, newInit := mux.frag.MovieHeader()
 				if bytes.Equal(newInit, init) {
 					a.record("RTSPRead", playStart, err, password)
 					return
@@ -220,7 +233,6 @@ func (a *app) playPackets(v *viewer, src playClient, conn io.Writer, mux *liveMu
 					return
 				}
 				src = next
-				mux = newMux
 				init = newInit
 				continue
 			}
