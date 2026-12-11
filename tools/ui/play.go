@@ -1,12 +1,15 @@
 package main
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"sync"
 	"time"
 
+	"github.com/deepch/vdk/av"
 	"github.com/deepch/vdk/format/rtsp"
 	"github.com/gobwas/ws"
 	"github.com/gobwas/ws/wsutil"
@@ -14,8 +17,10 @@ import (
 
 const rtspDialTimeout = 5 * time.Second
 
-// viewer is the one RTSP client this process plays. Stop, a dropped
-// websocket, and a ReadPacket error all close that client.
+// viewer is the RTSP client this process plays. Stop and a dropped
+// websocket close it. A ReadPacket error closes it too, except a codec
+// data change, which attaches the replacement client instead. The old
+// client is left open: Close would close the connection they share.
 type viewer struct {
 	mu       sync.Mutex
 	client   *rtsp.Client
@@ -147,10 +152,90 @@ func (a *app) handleMSE(w http.ResponseWriter, r *http.Request) {
 	a.record("RTSPStreams", streamsStart, nil, password)
 
 	// RTSPRead and MSEWrite durations cover the whole time the picture played.
-	playStart := time.Now()
+	a.playPackets(v, rtspPlay{client}, conn, mux, init, password, time.Now())
+}
+
+// playClient is the RTSP client the play loop reads. *rtsp.Client is the
+// production one. HandleCodecDataChange returns the copy whose parameter
+// sets were rebuilt; the flags on the client that raised the error stay set.
+type playClient interface {
+	ReadPacket() (av.Packet, error)
+	Streams() ([]av.CodecData, error)
+	HandleCodecDataChange() (playClient, error)
+	rtsp() *rtsp.Client
+}
+
+// rtspPlay is the dialed *rtsp.Client. The outer HandleCodecDataChange
+// hides the promoted method so the loop receives the copy as a playClient.
+type rtspPlay struct{ *rtsp.Client }
+
+func (p rtspPlay) HandleCodecDataChange() (playClient, error) {
+	next, err := p.Client.HandleCodecDataChange()
+	if err != nil || next == nil {
+		return nil, err
+	}
+	return rtspPlay{next}, nil
+}
+
+func (p rtspPlay) rtsp() *rtsp.Client { return p.Client }
+
+func (a *app) playPackets(v *viewer, src playClient, conn io.Writer, mux *liveMuxer, init []byte, password string, playStart time.Time) {
 	for {
-		pkt, err := client.ReadPacket()
+		pkt, err := src.ReadPacket()
 		if err != nil {
+			// RTP parameter sets replaced the SDP ones. The change flags
+			// are cleared only on the copy, so the next read must use that
+			// copy. DESCRIBE and SETUP are not repeated. The init segment
+			// is rebuilt by the fragmenter already sent to the page.
+			if errors.Is(err, rtsp.ErrCodecDataChange) && !v.stopping() {
+				next, herr := src.HandleCodecDataChange()
+				if herr != nil {
+					a.record("RTSPRead", playStart, herr, password)
+					return
+				}
+				if next == nil {
+					a.record("RTSPRead", playStart, err, password)
+					return
+				}
+				v.attach(next.rtsp())
+				streams, serr := next.Streams()
+				if serr != nil {
+					a.record("RTSPRead", playStart, serr, password)
+					return
+				}
+				if serr = mux.frag.SetCodecData(streams); serr != nil {
+					a.record("RTSPRead", playStart, serr, password)
+					return
+				}
+				newCodec := ""
+				for _, cd := range streams {
+					codec, ok := codecString(cd)
+					if ok {
+						newCodec = codec
+						break
+					}
+				}
+				if newCodec == "" {
+					a.record("RTSPRead", playStart, errNoVideo, password)
+					return
+				}
+				_, _, newInit := mux.frag.MovieHeader()
+				if bytes.Equal(newInit, init) {
+					a.record("RTSPRead", playStart, err, password)
+					return
+				}
+				if werr := wsutil.WriteServerText(conn, []byte(newCodec)); werr != nil {
+					a.record("MSEHeader", playStart, werr, password)
+					return
+				}
+				if werr := wsutil.WriteServerBinary(conn, newInit); werr != nil {
+					a.record("MSEHeader", playStart, werr, password)
+					return
+				}
+				src = next
+				init = newInit
+				continue
+			}
 			if !v.stopping() {
 				a.record("RTSPRead", playStart, err, password)
 			}
