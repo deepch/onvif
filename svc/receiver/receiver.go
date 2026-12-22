@@ -119,12 +119,14 @@ type SetReceiverModeResponse struct {
 // ActionGetServiceCapabilities is the SOAP action for GetServiceCapabilities, as the WSDL binding writes it.
 const ActionGetServiceCapabilities = "http://www.onvif.org/ver10/receiver/wsdl/GetServiceCapabilities"
 
-// OpGetServiceCapabilities describes GetServiceCapabilities. The body element is the WSDL input element.
+// OpGetServiceCapabilities describes GetServiceCapabilities. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetServiceCapabilities = soap.Operation{
 	Service: "http://www.onvif.org/ver10/receiver/wsdl",
 	Name:    "GetServiceCapabilities",
 	Action:  ActionGetServiceCapabilities,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/receiver/wsdl", Local: "GetServiceCapabilities"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/receiver/wsdl", Local: "GetServiceCapabilitiesResponse"},
 }
 
 // GetServiceCapabilities is a service portType operation.
@@ -140,12 +142,14 @@ func GetServiceCapabilities(ctx context.Context, caller soap.Caller, req GetServ
 // ActionGetReceivers is the SOAP action for GetReceivers, as the WSDL binding writes it.
 const ActionGetReceivers = "http://www.onvif.org/ver10/receiver/wsdl/GetReceivers"
 
-// OpGetReceivers describes GetReceivers. The body element is the WSDL input element.
+// OpGetReceivers describes GetReceivers. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetReceivers = soap.Operation{
 	Service: "http://www.onvif.org/ver10/receiver/wsdl",
 	Name:    "GetReceivers",
 	Action:  ActionGetReceivers,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/receiver/wsdl", Local: "GetReceivers"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/receiver/wsdl", Local: "GetReceiversResponse"},
 }
 
 // GetReceivers is a service portType operation.
@@ -161,12 +165,14 @@ func GetReceivers(ctx context.Context, caller soap.Caller, req GetReceiversReque
 // ActionGetReceiver is the SOAP action for GetReceiver, as the WSDL binding writes it.
 const ActionGetReceiver = "http://www.onvif.org/ver10/receiver/wsdl/GetReceiver"
 
-// OpGetReceiver describes GetReceiver. The body element is the WSDL input element.
+// OpGetReceiver describes GetReceiver. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetReceiver = soap.Operation{
 	Service: "http://www.onvif.org/ver10/receiver/wsdl",
 	Name:    "GetReceiver",
 	Action:  ActionGetReceiver,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/receiver/wsdl", Local: "GetReceiver"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/receiver/wsdl", Local: "GetReceiverResponse"},
 }
 
 // GetReceiver is a service portType operation.
@@ -182,12 +188,14 @@ func GetReceiver(ctx context.Context, caller soap.Caller, req GetReceiverRequest
 // ActionCreateReceiver is the SOAP action for CreateReceiver, as the WSDL binding writes it.
 const ActionCreateReceiver = "http://www.onvif.org/ver10/receiver/wsdl/CreateReceiver"
 
-// OpCreateReceiver describes CreateReceiver. The body element is the WSDL input element.
+// OpCreateReceiver describes CreateReceiver. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpCreateReceiver = soap.Operation{
 	Service: "http://www.onvif.org/ver10/receiver/wsdl",
 	Name:    "CreateReceiver",
 	Action:  ActionCreateReceiver,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/receiver/wsdl", Local: "CreateReceiver"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/receiver/wsdl", Local: "CreateReceiverResponse"},
 }
 
 // CreateReceiver is a service portType operation.
@@ -203,12 +211,14 @@ func CreateReceiver(ctx context.Context, caller soap.Caller, req CreateReceiverR
 // ActionDeleteReceiver is the SOAP action for DeleteReceiver, as the WSDL binding writes it.
 const ActionDeleteReceiver = "http://www.onvif.org/ver10/receiver/wsdl/DeleteReceiver"
 
-// OpDeleteReceiver describes DeleteReceiver. The body element is the WSDL input element.
+// OpDeleteReceiver describes DeleteReceiver. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpDeleteReceiver = soap.Operation{
 	Service: "http://www.onvif.org/ver10/receiver/wsdl",
 	Name:    "DeleteReceiver",
 	Action:  ActionDeleteReceiver,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/receiver/wsdl", Local: "DeleteReceiver"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/receiver/wsdl", Local: "DeleteReceiverResponse"},
 }
 
 // DeleteReceiver is a service portType operation.
@@ -224,12 +234,14 @@ func DeleteReceiver(ctx context.Context, caller soap.Caller, req DeleteReceiverR
 // ActionConfigureReceiver is the SOAP action for ConfigureReceiver, as the WSDL binding writes it.
 const ActionConfigureReceiver = "http://www.onvif.org/ver10/receiver/wsdl/ConfigureReceiver"
 
-// OpConfigureReceiver describes ConfigureReceiver. The body element is the WSDL input element.
+// OpConfigureReceiver describes ConfigureReceiver. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpConfigureReceiver = soap.Operation{
 	Service: "http://www.onvif.org/ver10/receiver/wsdl",
 	Name:    "ConfigureReceiver",
 	Action:  ActionConfigureReceiver,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/receiver/wsdl", Local: "ConfigureReceiver"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/receiver/wsdl", Local: "ConfigureReceiverResponse"},
 }
 
 // ConfigureReceiver is a service portType operation.
@@ -245,12 +257,14 @@ func ConfigureReceiver(ctx context.Context, caller soap.Caller, req ConfigureRec
 // ActionSetReceiverMode is the SOAP action for SetReceiverMode, as the WSDL binding writes it.
 const ActionSetReceiverMode = "http://www.onvif.org/ver10/receiver/wsdl/SetReceiverMode"
 
-// OpSetReceiverMode describes SetReceiverMode. The body element is the WSDL input element.
+// OpSetReceiverMode describes SetReceiverMode. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpSetReceiverMode = soap.Operation{
 	Service: "http://www.onvif.org/ver10/receiver/wsdl",
 	Name:    "SetReceiverMode",
 	Action:  ActionSetReceiverMode,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/receiver/wsdl", Local: "SetReceiverMode"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/receiver/wsdl", Local: "SetReceiverModeResponse"},
 }
 
 // SetReceiverMode is a service portType operation.
@@ -266,12 +280,14 @@ func SetReceiverMode(ctx context.Context, caller soap.Caller, req SetReceiverMod
 // ActionGetReceiverState is the SOAP action for GetReceiverState, as the WSDL binding writes it.
 const ActionGetReceiverState = "http://www.onvif.org/ver10/receiver/wsdl/GetReceiverState"
 
-// OpGetReceiverState describes GetReceiverState. The body element is the WSDL input element.
+// OpGetReceiverState describes GetReceiverState. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetReceiverState = soap.Operation{
 	Service: "http://www.onvif.org/ver10/receiver/wsdl",
 	Name:    "GetReceiverState",
 	Action:  ActionGetReceiverState,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/receiver/wsdl", Local: "GetReceiverState"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/receiver/wsdl", Local: "GetReceiverStateResponse"},
 }
 
 // GetReceiverState is a service portType operation.

@@ -257,12 +257,14 @@ type SetRadiometryConfigurationResponse struct {
 // ActionGetServiceCapabilities is the SOAP action for GetServiceCapabilities, as the WSDL binding writes it.
 const ActionGetServiceCapabilities = "http://www.onvif.org/ver10/thermal/wsdl/GetServiceCapabilities"
 
-// OpGetServiceCapabilities describes GetServiceCapabilities. The body element is the WSDL input element.
+// OpGetServiceCapabilities describes GetServiceCapabilities. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetServiceCapabilities = soap.Operation{
 	Service: "http://www.onvif.org/ver10/thermal/wsdl",
 	Name:    "GetServiceCapabilities",
 	Action:  ActionGetServiceCapabilities,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/thermal/wsdl", Local: "GetServiceCapabilities"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/thermal/wsdl", Local: "GetServiceCapabilitiesResponse"},
 }
 
 // GetServiceCapabilities is a service portType operation.
@@ -278,12 +280,14 @@ func GetServiceCapabilities(ctx context.Context, caller soap.Caller, req GetServ
 // ActionGetConfigurationOptions is the SOAP action for GetConfigurationOptions, as the WSDL binding writes it.
 const ActionGetConfigurationOptions = "http://www.onvif.org/ver10/thermal/wsdl/GetConfigurationOptions"
 
-// OpGetConfigurationOptions describes GetConfigurationOptions. The body element is the WSDL input element.
+// OpGetConfigurationOptions describes GetConfigurationOptions. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetConfigurationOptions = soap.Operation{
 	Service: "http://www.onvif.org/ver10/thermal/wsdl",
 	Name:    "GetConfigurationOptions",
 	Action:  ActionGetConfigurationOptions,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/thermal/wsdl", Local: "GetConfigurationOptions"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/thermal/wsdl", Local: "GetConfigurationOptionsResponse"},
 }
 
 // GetConfigurationOptions is a service portType operation.
@@ -299,12 +303,14 @@ func GetConfigurationOptions(ctx context.Context, caller soap.Caller, req GetCon
 // ActionGetConfiguration is the SOAP action for GetConfiguration, as the WSDL binding writes it.
 const ActionGetConfiguration = "http://www.onvif.org/ver10/thermal/wsdl/GetConfiguration"
 
-// OpGetConfiguration describes GetConfiguration. The body element is the WSDL input element.
+// OpGetConfiguration describes GetConfiguration. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetConfiguration = soap.Operation{
 	Service: "http://www.onvif.org/ver10/thermal/wsdl",
 	Name:    "GetConfiguration",
 	Action:  ActionGetConfiguration,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/thermal/wsdl", Local: "GetConfiguration"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/thermal/wsdl", Local: "GetConfigurationResponse"},
 }
 
 // GetConfiguration is a service portType operation.
@@ -320,12 +326,14 @@ func GetConfiguration(ctx context.Context, caller soap.Caller, req GetConfigurat
 // ActionGetConfigurations is the SOAP action for GetConfigurations, as the WSDL binding writes it.
 const ActionGetConfigurations = "http://www.onvif.org/ver10/thermal/wsdl/GetConfigurations"
 
-// OpGetConfigurations describes GetConfigurations. The body element is the WSDL input element.
+// OpGetConfigurations describes GetConfigurations. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetConfigurations = soap.Operation{
 	Service: "http://www.onvif.org/ver10/thermal/wsdl",
 	Name:    "GetConfigurations",
 	Action:  ActionGetConfigurations,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/thermal/wsdl", Local: "GetConfigurations"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/thermal/wsdl", Local: "GetConfigurationsResponse"},
 }
 
 // GetConfigurations is a service portType operation.
@@ -341,12 +349,14 @@ func GetConfigurations(ctx context.Context, caller soap.Caller, req GetConfigura
 // ActionSetConfiguration is the SOAP action for SetConfiguration, as the WSDL binding writes it.
 const ActionSetConfiguration = "http://www.onvif.org/ver10/thermal/wsdl/SetConfiguration"
 
-// OpSetConfiguration describes SetConfiguration. The body element is the WSDL input element.
+// OpSetConfiguration describes SetConfiguration. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpSetConfiguration = soap.Operation{
 	Service: "http://www.onvif.org/ver10/thermal/wsdl",
 	Name:    "SetConfiguration",
 	Action:  ActionSetConfiguration,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/thermal/wsdl", Local: "SetConfiguration"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/thermal/wsdl", Local: "SetConfigurationResponse"},
 }
 
 // SetConfiguration is a service portType operation.
@@ -362,12 +372,14 @@ func SetConfiguration(ctx context.Context, caller soap.Caller, req SetConfigurat
 // ActionGetRadiometryConfigurationOptions is the SOAP action for GetRadiometryConfigurationOptions, as the WSDL binding writes it.
 const ActionGetRadiometryConfigurationOptions = "http://www.onvif.org/ver10/thermal/wsdl/GetRadiometryConfigurationOptions"
 
-// OpGetRadiometryConfigurationOptions describes GetRadiometryConfigurationOptions. The body element is the WSDL input element.
+// OpGetRadiometryConfigurationOptions describes GetRadiometryConfigurationOptions. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetRadiometryConfigurationOptions = soap.Operation{
 	Service: "http://www.onvif.org/ver10/thermal/wsdl",
 	Name:    "GetRadiometryConfigurationOptions",
 	Action:  ActionGetRadiometryConfigurationOptions,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/thermal/wsdl", Local: "GetRadiometryConfigurationOptions"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/thermal/wsdl", Local: "GetRadiometryConfigurationOptionsResponse"},
 }
 
 // GetRadiometryConfigurationOptions is a service portType operation.
@@ -383,12 +395,14 @@ func GetRadiometryConfigurationOptions(ctx context.Context, caller soap.Caller, 
 // ActionGetRadiometryConfiguration is the SOAP action for GetRadiometryConfiguration, as the WSDL binding writes it.
 const ActionGetRadiometryConfiguration = "http://www.onvif.org/ver10/thermal/wsdl/GetRadiometryConfiguration"
 
-// OpGetRadiometryConfiguration describes GetRadiometryConfiguration. The body element is the WSDL input element.
+// OpGetRadiometryConfiguration describes GetRadiometryConfiguration. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetRadiometryConfiguration = soap.Operation{
 	Service: "http://www.onvif.org/ver10/thermal/wsdl",
 	Name:    "GetRadiometryConfiguration",
 	Action:  ActionGetRadiometryConfiguration,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/thermal/wsdl", Local: "GetRadiometryConfiguration"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/thermal/wsdl", Local: "GetRadiometryConfigurationResponse"},
 }
 
 // GetRadiometryConfiguration is a service portType operation.
@@ -404,12 +418,14 @@ func GetRadiometryConfiguration(ctx context.Context, caller soap.Caller, req Get
 // ActionSetRadiometryConfiguration is the SOAP action for SetRadiometryConfiguration, as the WSDL binding writes it.
 const ActionSetRadiometryConfiguration = "http://www.onvif.org/ver10/thermal/wsdl/SetRadiometryConfiguration"
 
-// OpSetRadiometryConfiguration describes SetRadiometryConfiguration. The body element is the WSDL input element.
+// OpSetRadiometryConfiguration describes SetRadiometryConfiguration. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpSetRadiometryConfiguration = soap.Operation{
 	Service: "http://www.onvif.org/ver10/thermal/wsdl",
 	Name:    "SetRadiometryConfiguration",
 	Action:  ActionSetRadiometryConfiguration,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/thermal/wsdl", Local: "SetRadiometryConfiguration"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/thermal/wsdl", Local: "SetRadiometryConfigurationResponse"},
 }
 
 // SetRadiometryConfiguration is a service portType operation.

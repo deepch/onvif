@@ -216,12 +216,14 @@ type SetSynchronizationPointResponse struct {
 // ActionGetServiceCapabilities is the SOAP action for GetServiceCapabilities, as the WSDL binding writes it.
 const ActionGetServiceCapabilities = "http://www.onvif.org/ver10/events/wsdl/EventPortType/GetServiceCapabilitiesRequest"
 
-// OpGetServiceCapabilities describes GetServiceCapabilities. The body element is the WSDL input element.
+// OpGetServiceCapabilities describes GetServiceCapabilities. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetServiceCapabilities = soap.Operation{
 	Service: "http://www.onvif.org/ver10/events/wsdl",
 	Name:    "GetServiceCapabilities",
 	Action:  ActionGetServiceCapabilities,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/events/wsdl", Local: "GetServiceCapabilities"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/events/wsdl", Local: "GetServiceCapabilitiesResponse"},
 }
 
 // GetServiceCapabilities is a service portType operation.
@@ -237,12 +239,14 @@ func GetServiceCapabilities(ctx context.Context, caller soap.Caller, req GetServ
 // ActionCreatePullPointSubscription is the SOAP action for CreatePullPointSubscription, as the WSDL binding writes it.
 const ActionCreatePullPointSubscription = "http://www.onvif.org/ver10/events/wsdl/EventPortType/CreatePullPointSubscriptionRequest"
 
-// OpCreatePullPointSubscription describes CreatePullPointSubscription. The body element is the WSDL input element.
+// OpCreatePullPointSubscription describes CreatePullPointSubscription. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpCreatePullPointSubscription = soap.Operation{
 	Service: "http://www.onvif.org/ver10/events/wsdl",
 	Name:    "CreatePullPointSubscription",
 	Action:  ActionCreatePullPointSubscription,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/events/wsdl", Local: "CreatePullPointSubscription"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/events/wsdl", Local: "CreatePullPointSubscriptionResponse"},
 }
 
 // CreatePullPointSubscription is a service portType operation.
@@ -258,12 +262,14 @@ func CreatePullPointSubscription(ctx context.Context, caller soap.Caller, req Cr
 // ActionGetEventProperties is the SOAP action for GetEventProperties, as the WSDL binding writes it.
 const ActionGetEventProperties = "http://www.onvif.org/ver10/events/wsdl/EventPortType/GetEventPropertiesRequest"
 
-// OpGetEventProperties describes GetEventProperties. The body element is the WSDL input element.
+// OpGetEventProperties describes GetEventProperties. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetEventProperties = soap.Operation{
 	Service: "http://www.onvif.org/ver10/events/wsdl",
 	Name:    "GetEventProperties",
 	Action:  ActionGetEventProperties,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/events/wsdl", Local: "GetEventProperties"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/events/wsdl", Local: "GetEventPropertiesResponse"},
 }
 
 // GetEventProperties is a service portType operation.
@@ -279,12 +285,14 @@ func GetEventProperties(ctx context.Context, caller soap.Caller, req GetEventPro
 // ActionAddEventBroker is the SOAP action for AddEventBroker, as the WSDL binding writes it.
 const ActionAddEventBroker = "http://www.onvif.org/ver10/events/wsdl/EventPortType/AddEventBrokerRequest"
 
-// OpAddEventBroker describes AddEventBroker. The body element is the WSDL input element.
+// OpAddEventBroker describes AddEventBroker. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpAddEventBroker = soap.Operation{
 	Service: "http://www.onvif.org/ver10/events/wsdl",
 	Name:    "AddEventBroker",
 	Action:  ActionAddEventBroker,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/events/wsdl", Local: "AddEventBroker"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/events/wsdl", Local: "AddEventBrokerResponse"},
 }
 
 // AddEventBroker is a service portType operation.
@@ -300,12 +308,14 @@ func AddEventBroker(ctx context.Context, caller soap.Caller, req AddEventBrokerR
 // ActionDeleteEventBroker is the SOAP action for DeleteEventBroker, as the WSDL binding writes it.
 const ActionDeleteEventBroker = "http://www.onvif.org/ver10/events/wsdl/EventPortType/DeleteEventBrokerRequest"
 
-// OpDeleteEventBroker describes DeleteEventBroker. The body element is the WSDL input element.
+// OpDeleteEventBroker describes DeleteEventBroker. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpDeleteEventBroker = soap.Operation{
 	Service: "http://www.onvif.org/ver10/events/wsdl",
 	Name:    "DeleteEventBroker",
 	Action:  ActionDeleteEventBroker,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/events/wsdl", Local: "DeleteEventBroker"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/events/wsdl", Local: "DeleteEventBrokerResponse"},
 }
 
 // DeleteEventBroker is a service portType operation.
@@ -321,12 +331,14 @@ func DeleteEventBroker(ctx context.Context, caller soap.Caller, req DeleteEventB
 // ActionGetEventBrokers is the SOAP action for GetEventBrokers, as the WSDL binding writes it.
 const ActionGetEventBrokers = "http://www.onvif.org/ver10/events/wsdl/EventPortType/GetEventBrokersRequest"
 
-// OpGetEventBrokers describes GetEventBrokers. The body element is the WSDL input element.
+// OpGetEventBrokers describes GetEventBrokers. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetEventBrokers = soap.Operation{
 	Service: "http://www.onvif.org/ver10/events/wsdl",
 	Name:    "GetEventBrokers",
 	Action:  ActionGetEventBrokers,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/events/wsdl", Local: "GetEventBrokers"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/events/wsdl", Local: "GetEventBrokersResponse"},
 }
 
 // GetEventBrokers is a service portType operation.
@@ -342,12 +354,14 @@ func GetEventBrokers(ctx context.Context, caller soap.Caller, req GetEventBroker
 // ActionPullMessages is the SOAP action for PullMessages, as the WSDL binding writes it.
 const ActionPullMessages = "http://www.onvif.org/ver10/events/wsdl/PullPointSubscription/PullMessagesRequest"
 
-// OpPullMessages describes PullMessages. The body element is the WSDL input element.
+// OpPullMessages describes PullMessages. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpPullMessages = soap.Operation{
 	Service: "http://www.onvif.org/ver10/events/wsdl",
 	Name:    "PullMessages",
 	Action:  ActionPullMessages,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/events/wsdl", Local: "PullMessages"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/events/wsdl", Local: "PullMessagesResponse"},
 }
 
 // PullMessages is a service portType operation.
@@ -363,12 +377,14 @@ func PullMessages(ctx context.Context, caller soap.Caller, req PullMessagesReque
 // ActionSeek is the SOAP action for Seek, as the WSDL binding writes it.
 const ActionSeek = "http://www.onvif.org/ver10/events/wsdl/PullPointSubscription/SeekRequest"
 
-// OpSeek describes Seek. The body element is the WSDL input element.
+// OpSeek describes Seek. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpSeek = soap.Operation{
 	Service: "http://www.onvif.org/ver10/events/wsdl",
 	Name:    "Seek",
 	Action:  ActionSeek,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/events/wsdl", Local: "Seek"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/events/wsdl", Local: "SeekResponse"},
 }
 
 // Seek is a service portType operation.
@@ -384,12 +400,14 @@ func Seek(ctx context.Context, caller soap.Caller, req SeekRequest) (*SeekRespon
 // ActionSetSynchronizationPoint is the SOAP action for SetSynchronizationPoint, as the WSDL binding writes it.
 const ActionSetSynchronizationPoint = "http://www.onvif.org/ver10/events/wsdl/PullPointSubscription/SetSynchronizationPointRequest"
 
-// OpSetSynchronizationPoint describes SetSynchronizationPoint. The body element is the WSDL input element.
+// OpSetSynchronizationPoint describes SetSynchronizationPoint. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpSetSynchronizationPoint = soap.Operation{
 	Service: "http://www.onvif.org/ver10/events/wsdl",
 	Name:    "SetSynchronizationPoint",
 	Action:  ActionSetSynchronizationPoint,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/events/wsdl", Local: "SetSynchronizationPoint"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/events/wsdl", Local: "SetSynchronizationPointResponse"},
 }
 
 // SetSynchronizationPoint is a service portType operation.
@@ -405,12 +423,14 @@ func SetSynchronizationPoint(ctx context.Context, caller soap.Caller, req SetSyn
 // ActionUnsubscribe is the SOAP action for Unsubscribe, as the WSDL binding writes it.
 const ActionUnsubscribe = "http://docs.oasis-open.org/wsn/bw-2/SubscriptionManager/UnsubscribeRequest"
 
-// OpUnsubscribe describes Unsubscribe. The body element is the WSDL input element.
+// OpUnsubscribe describes Unsubscribe. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpUnsubscribe = soap.Operation{
 	Service: "http://www.onvif.org/ver10/events/wsdl",
 	Name:    "Unsubscribe",
 	Action:  ActionUnsubscribe,
 	Input:   xml.Name{Space: "http://docs.oasis-open.org/wsn/b-2", Local: "Unsubscribe"},
+	Output:  xml.Name{Space: "http://docs.oasis-open.org/wsn/b-2", Local: "UnsubscribeResponse"},
 }
 
 // Unsubscribe is a service portType operation.
@@ -452,12 +472,14 @@ func Notify(ctx context.Context, caller soap.Caller, req schema.WsntNotify) (*No
 // ActionSubscribe is the SOAP action for Subscribe, as the WSDL binding writes it.
 const ActionSubscribe = "http://docs.oasis-open.org/wsn/bw-2/NotificationProducer/SubscribeRequest"
 
-// OpSubscribe describes Subscribe. The body element is the WSDL input element.
+// OpSubscribe describes Subscribe. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpSubscribe = soap.Operation{
 	Service: "http://www.onvif.org/ver10/events/wsdl",
 	Name:    "Subscribe",
 	Action:  ActionSubscribe,
 	Input:   xml.Name{Space: "http://docs.oasis-open.org/wsn/b-2", Local: "Subscribe"},
+	Output:  xml.Name{Space: "http://docs.oasis-open.org/wsn/b-2", Local: "SubscribeResponse"},
 }
 
 // Subscribe is a notification portType operation.
@@ -473,12 +495,14 @@ func Subscribe(ctx context.Context, caller soap.Caller, req schema.WsntSubscribe
 // ActionGetCurrentMessage is the SOAP action for GetCurrentMessage, as the WSDL binding writes it.
 const ActionGetCurrentMessage = "http://docs.oasis-open.org/wsn/bw-2/NotificationProducer/GetCurrentMessageRequest"
 
-// OpGetCurrentMessage describes GetCurrentMessage. The body element is the WSDL input element.
+// OpGetCurrentMessage describes GetCurrentMessage. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetCurrentMessage = soap.Operation{
 	Service: "http://www.onvif.org/ver10/events/wsdl",
 	Name:    "GetCurrentMessage",
 	Action:  ActionGetCurrentMessage,
 	Input:   xml.Name{Space: "http://docs.oasis-open.org/wsn/b-2", Local: "GetCurrentMessage"},
+	Output:  xml.Name{Space: "http://docs.oasis-open.org/wsn/b-2", Local: "GetCurrentMessageResponse"},
 }
 
 // GetCurrentMessage is a notification portType operation.
@@ -494,12 +518,14 @@ func GetCurrentMessage(ctx context.Context, caller soap.Caller, req schema.WsntG
 // ActionGetMessages is the SOAP action for GetMessages, as the WSDL binding writes it.
 const ActionGetMessages = "http://docs.oasis-open.org/wsn/bw-2/PullPoint/GetMessagesRequest"
 
-// OpGetMessages describes GetMessages. The body element is the WSDL input element.
+// OpGetMessages describes GetMessages. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetMessages = soap.Operation{
 	Service: "http://www.onvif.org/ver10/events/wsdl",
 	Name:    "GetMessages",
 	Action:  ActionGetMessages,
 	Input:   xml.Name{Space: "http://docs.oasis-open.org/wsn/b-2", Local: "GetMessages"},
+	Output:  xml.Name{Space: "http://docs.oasis-open.org/wsn/b-2", Local: "GetMessagesResponse"},
 }
 
 // GetMessages is a notification portType operation.
@@ -515,12 +541,14 @@ func GetMessages(ctx context.Context, caller soap.Caller, req schema.WsntGetMess
 // ActionDestroyPullPoint is the SOAP action for DestroyPullPoint, as the WSDL binding writes it.
 const ActionDestroyPullPoint = "http://docs.oasis-open.org/wsn/bw-2/PullPoint/DestroyPullPointRequest"
 
-// OpDestroyPullPoint describes DestroyPullPoint. The body element is the WSDL input element.
+// OpDestroyPullPoint describes DestroyPullPoint. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpDestroyPullPoint = soap.Operation{
 	Service: "http://www.onvif.org/ver10/events/wsdl",
 	Name:    "DestroyPullPoint",
 	Action:  ActionDestroyPullPoint,
 	Input:   xml.Name{Space: "http://docs.oasis-open.org/wsn/b-2", Local: "DestroyPullPoint"},
+	Output:  xml.Name{Space: "http://docs.oasis-open.org/wsn/b-2", Local: "DestroyPullPointResponse"},
 }
 
 // DestroyPullPoint is a notification portType operation.
@@ -562,12 +590,14 @@ func PullPointNotify(ctx context.Context, caller soap.Caller, req schema.WsntNot
 // ActionCreatePullPoint is the SOAP action for CreatePullPoint, as the WSDL binding writes it.
 const ActionCreatePullPoint = "http://docs.oasis-open.org/wsn/bw-2/CreatePullPoint/CreatePullPointRequest"
 
-// OpCreatePullPoint describes CreatePullPoint. The body element is the WSDL input element.
+// OpCreatePullPoint describes CreatePullPoint. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpCreatePullPoint = soap.Operation{
 	Service: "http://www.onvif.org/ver10/events/wsdl",
 	Name:    "CreatePullPoint",
 	Action:  ActionCreatePullPoint,
 	Input:   xml.Name{Space: "http://docs.oasis-open.org/wsn/b-2", Local: "CreatePullPoint"},
+	Output:  xml.Name{Space: "http://docs.oasis-open.org/wsn/b-2", Local: "CreatePullPointResponse"},
 }
 
 // CreatePullPoint is a notification portType operation.
@@ -583,12 +613,14 @@ func CreatePullPoint(ctx context.Context, caller soap.Caller, req schema.WsntCre
 // ActionRenew is the SOAP action for Renew, as the WSDL binding writes it.
 const ActionRenew = "http://docs.oasis-open.org/wsn/bw-2/SubscriptionManager/RenewRequest"
 
-// OpRenew describes Renew. The body element is the WSDL input element.
+// OpRenew describes Renew. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpRenew = soap.Operation{
 	Service: "http://www.onvif.org/ver10/events/wsdl",
 	Name:    "Renew",
 	Action:  ActionRenew,
 	Input:   xml.Name{Space: "http://docs.oasis-open.org/wsn/b-2", Local: "Renew"},
+	Output:  xml.Name{Space: "http://docs.oasis-open.org/wsn/b-2", Local: "RenewResponse"},
 }
 
 // Renew is a notification portType operation.
@@ -604,12 +636,14 @@ func Renew(ctx context.Context, caller soap.Caller, req schema.WsntRenew) (*sche
 // ActionSubscriptionManagerUnsubscribe is the SOAP action for SubscriptionManagerUnsubscribe, as the WSDL binding writes it.
 const ActionSubscriptionManagerUnsubscribe = "http://docs.oasis-open.org/wsn/bw-2/SubscriptionManager/UnsubscribeRequest"
 
-// OpSubscriptionManagerUnsubscribe describes SubscriptionManagerUnsubscribe. The body element is the WSDL input element.
+// OpSubscriptionManagerUnsubscribe describes SubscriptionManagerUnsubscribe. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpSubscriptionManagerUnsubscribe = soap.Operation{
 	Service: "http://www.onvif.org/ver10/events/wsdl",
 	Name:    "Unsubscribe",
 	Action:  ActionSubscriptionManagerUnsubscribe,
 	Input:   xml.Name{Space: "http://docs.oasis-open.org/wsn/b-2", Local: "Unsubscribe"},
+	Output:  xml.Name{Space: "http://docs.oasis-open.org/wsn/b-2", Local: "UnsubscribeResponse"},
 }
 
 // SubscriptionManagerUnsubscribe is a notification portType operation.
@@ -625,12 +659,14 @@ func SubscriptionManagerUnsubscribe(ctx context.Context, caller soap.Caller, req
 // ActionPausableSubscriptionManagerRenew is the SOAP action for PausableSubscriptionManagerRenew, as the WSDL binding writes it.
 const ActionPausableSubscriptionManagerRenew = "http://docs.oasis-open.org/wsn/bw-2/PausableSubscriptionManager/RenewRequest"
 
-// OpPausableSubscriptionManagerRenew describes PausableSubscriptionManagerRenew. The body element is the WSDL input element.
+// OpPausableSubscriptionManagerRenew describes PausableSubscriptionManagerRenew. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpPausableSubscriptionManagerRenew = soap.Operation{
 	Service: "http://www.onvif.org/ver10/events/wsdl",
 	Name:    "Renew",
 	Action:  ActionPausableSubscriptionManagerRenew,
 	Input:   xml.Name{Space: "http://docs.oasis-open.org/wsn/b-2", Local: "Renew"},
+	Output:  xml.Name{Space: "http://docs.oasis-open.org/wsn/b-2", Local: "RenewResponse"},
 }
 
 // PausableSubscriptionManagerRenew is a notification portType operation.
@@ -646,12 +682,14 @@ func PausableSubscriptionManagerRenew(ctx context.Context, caller soap.Caller, r
 // ActionPausableSubscriptionManagerUnsubscribe is the SOAP action for PausableSubscriptionManagerUnsubscribe, as the WSDL binding writes it.
 const ActionPausableSubscriptionManagerUnsubscribe = "http://docs.oasis-open.org/wsn/bw-2/PausableSubscriptionManager/UnsubscribeRequest"
 
-// OpPausableSubscriptionManagerUnsubscribe describes PausableSubscriptionManagerUnsubscribe. The body element is the WSDL input element.
+// OpPausableSubscriptionManagerUnsubscribe describes PausableSubscriptionManagerUnsubscribe. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpPausableSubscriptionManagerUnsubscribe = soap.Operation{
 	Service: "http://www.onvif.org/ver10/events/wsdl",
 	Name:    "Unsubscribe",
 	Action:  ActionPausableSubscriptionManagerUnsubscribe,
 	Input:   xml.Name{Space: "http://docs.oasis-open.org/wsn/b-2", Local: "Unsubscribe"},
+	Output:  xml.Name{Space: "http://docs.oasis-open.org/wsn/b-2", Local: "UnsubscribeResponse"},
 }
 
 // PausableSubscriptionManagerUnsubscribe is a notification portType operation.
@@ -667,12 +705,14 @@ func PausableSubscriptionManagerUnsubscribe(ctx context.Context, caller soap.Cal
 // ActionPauseSubscription is the SOAP action for PauseSubscription, as the WSDL binding writes it.
 const ActionPauseSubscription = "http://docs.oasis-open.org/wsn/bw-2/PausableSubscriptionManager/PauseSubscriptionRequest"
 
-// OpPauseSubscription describes PauseSubscription. The body element is the WSDL input element.
+// OpPauseSubscription describes PauseSubscription. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpPauseSubscription = soap.Operation{
 	Service: "http://www.onvif.org/ver10/events/wsdl",
 	Name:    "PauseSubscription",
 	Action:  ActionPauseSubscription,
 	Input:   xml.Name{Space: "http://docs.oasis-open.org/wsn/b-2", Local: "PauseSubscription"},
+	Output:  xml.Name{Space: "http://docs.oasis-open.org/wsn/b-2", Local: "PauseSubscriptionResponse"},
 }
 
 // PauseSubscription is a notification portType operation.
@@ -688,12 +728,14 @@ func PauseSubscription(ctx context.Context, caller soap.Caller, req schema.WsntP
 // ActionResumeSubscription is the SOAP action for ResumeSubscription, as the WSDL binding writes it.
 const ActionResumeSubscription = "http://docs.oasis-open.org/wsn/bw-2/PausableSubscriptionManager/ResumeSubscriptionRequest"
 
-// OpResumeSubscription describes ResumeSubscription. The body element is the WSDL input element.
+// OpResumeSubscription describes ResumeSubscription. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpResumeSubscription = soap.Operation{
 	Service: "http://www.onvif.org/ver10/events/wsdl",
 	Name:    "ResumeSubscription",
 	Action:  ActionResumeSubscription,
 	Input:   xml.Name{Space: "http://docs.oasis-open.org/wsn/b-2", Local: "ResumeSubscription"},
+	Output:  xml.Name{Space: "http://docs.oasis-open.org/wsn/b-2", Local: "ResumeSubscriptionResponse"},
 }
 
 // ResumeSubscription is a notification portType operation.

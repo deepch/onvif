@@ -72,12 +72,14 @@ type SetReplayConfigurationResponse struct {
 // ActionGetServiceCapabilities is the SOAP action for GetServiceCapabilities, as the WSDL binding writes it.
 const ActionGetServiceCapabilities = "http://www.onvif.org/ver10/replay/wsdl/GetServiceCapabilities"
 
-// OpGetServiceCapabilities describes GetServiceCapabilities. The body element is the WSDL input element.
+// OpGetServiceCapabilities describes GetServiceCapabilities. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetServiceCapabilities = soap.Operation{
 	Service: "http://www.onvif.org/ver10/replay/wsdl",
 	Name:    "GetServiceCapabilities",
 	Action:  ActionGetServiceCapabilities,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/replay/wsdl", Local: "GetServiceCapabilities"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/replay/wsdl", Local: "GetServiceCapabilitiesResponse"},
 }
 
 // GetServiceCapabilities is a service portType operation.
@@ -93,12 +95,14 @@ func GetServiceCapabilities(ctx context.Context, caller soap.Caller, req GetServ
 // ActionGetReplayUri is the SOAP action for GetReplayUri, as the WSDL binding writes it.
 const ActionGetReplayUri = "http://www.onvif.org/ver10/replay/wsdl/GetReplayUri"
 
-// OpGetReplayUri describes GetReplayUri. The body element is the WSDL input element.
+// OpGetReplayUri describes GetReplayUri. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetReplayUri = soap.Operation{
 	Service: "http://www.onvif.org/ver10/replay/wsdl",
 	Name:    "GetReplayUri",
 	Action:  ActionGetReplayUri,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/replay/wsdl", Local: "GetReplayUri"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/replay/wsdl", Local: "GetReplayUriResponse"},
 }
 
 // GetReplayUri is a service portType operation.
@@ -114,12 +118,14 @@ func GetReplayUri(ctx context.Context, caller soap.Caller, req GetReplayUriReque
 // ActionGetReplayConfiguration is the SOAP action for GetReplayConfiguration, as the WSDL binding writes it.
 const ActionGetReplayConfiguration = "http://www.onvif.org/ver10/replay/wsdl/GetReplayConfiguration"
 
-// OpGetReplayConfiguration describes GetReplayConfiguration. The body element is the WSDL input element.
+// OpGetReplayConfiguration describes GetReplayConfiguration. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetReplayConfiguration = soap.Operation{
 	Service: "http://www.onvif.org/ver10/replay/wsdl",
 	Name:    "GetReplayConfiguration",
 	Action:  ActionGetReplayConfiguration,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/replay/wsdl", Local: "GetReplayConfiguration"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/replay/wsdl", Local: "GetReplayConfigurationResponse"},
 }
 
 // GetReplayConfiguration is a service portType operation.
@@ -135,12 +141,14 @@ func GetReplayConfiguration(ctx context.Context, caller soap.Caller, req GetRepl
 // ActionSetReplayConfiguration is the SOAP action for SetReplayConfiguration, as the WSDL binding writes it.
 const ActionSetReplayConfiguration = "http://www.onvif.org/ver10/replay/wsdl/SetReplayConfiguration"
 
-// OpSetReplayConfiguration describes SetReplayConfiguration. The body element is the WSDL input element.
+// OpSetReplayConfiguration describes SetReplayConfiguration. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpSetReplayConfiguration = soap.Operation{
 	Service: "http://www.onvif.org/ver10/replay/wsdl",
 	Name:    "SetReplayConfiguration",
 	Action:  ActionSetReplayConfiguration,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/replay/wsdl", Local: "SetReplayConfiguration"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/replay/wsdl", Local: "SetReplayConfigurationResponse"},
 }
 
 // SetReplayConfiguration is a service portType operation.

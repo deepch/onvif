@@ -472,12 +472,14 @@ type SetAreaResponse struct {
 // ActionGetServiceCapabilities is the SOAP action for GetServiceCapabilities, as the WSDL binding writes it.
 const ActionGetServiceCapabilities = "http://www.onvif.org/ver10/accesscontrol/wsdl/GetServiceCapabilities"
 
-// OpGetServiceCapabilities describes GetServiceCapabilities. The body element is the WSDL input element.
+// OpGetServiceCapabilities describes GetServiceCapabilities. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetServiceCapabilities = soap.Operation{
 	Service: "http://www.onvif.org/ver10/accesscontrol/wsdl",
 	Name:    "GetServiceCapabilities",
 	Action:  ActionGetServiceCapabilities,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/accesscontrol/wsdl", Local: "GetServiceCapabilities"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/accesscontrol/wsdl", Local: "GetServiceCapabilitiesResponse"},
 }
 
 // GetServiceCapabilities is a service portType operation.
@@ -493,12 +495,14 @@ func GetServiceCapabilities(ctx context.Context, caller soap.Caller, req GetServ
 // ActionGetAccessPointInfo is the SOAP action for GetAccessPointInfo, as the WSDL binding writes it.
 const ActionGetAccessPointInfo = "http://www.onvif.org/ver10/accesscontrol/wsdl/GetAccessPointInfo"
 
-// OpGetAccessPointInfo describes GetAccessPointInfo. The body element is the WSDL input element.
+// OpGetAccessPointInfo describes GetAccessPointInfo. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetAccessPointInfo = soap.Operation{
 	Service: "http://www.onvif.org/ver10/accesscontrol/wsdl",
 	Name:    "GetAccessPointInfo",
 	Action:  ActionGetAccessPointInfo,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/accesscontrol/wsdl", Local: "GetAccessPointInfo"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/accesscontrol/wsdl", Local: "GetAccessPointInfoResponse"},
 }
 
 // GetAccessPointInfo is a service portType operation.
@@ -514,12 +518,14 @@ func GetAccessPointInfo(ctx context.Context, caller soap.Caller, req GetAccessPo
 // ActionGetAccessPointInfoList is the SOAP action for GetAccessPointInfoList, as the WSDL binding writes it.
 const ActionGetAccessPointInfoList = "http://www.onvif.org/ver10/accesscontrol/wsdl/GetAccessPointInfoList"
 
-// OpGetAccessPointInfoList describes GetAccessPointInfoList. The body element is the WSDL input element.
+// OpGetAccessPointInfoList describes GetAccessPointInfoList. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetAccessPointInfoList = soap.Operation{
 	Service: "http://www.onvif.org/ver10/accesscontrol/wsdl",
 	Name:    "GetAccessPointInfoList",
 	Action:  ActionGetAccessPointInfoList,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/accesscontrol/wsdl", Local: "GetAccessPointInfoList"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/accesscontrol/wsdl", Local: "GetAccessPointInfoListResponse"},
 }
 
 // GetAccessPointInfoList is a service portType operation.
@@ -535,12 +541,14 @@ func GetAccessPointInfoList(ctx context.Context, caller soap.Caller, req GetAcce
 // ActionGetAccessPoints is the SOAP action for GetAccessPoints, as the WSDL binding writes it.
 const ActionGetAccessPoints = "http://www.onvif.org/ver10/accesscontrol/wsdl/GetAccessPoints"
 
-// OpGetAccessPoints describes GetAccessPoints. The body element is the WSDL input element.
+// OpGetAccessPoints describes GetAccessPoints. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetAccessPoints = soap.Operation{
 	Service: "http://www.onvif.org/ver10/accesscontrol/wsdl",
 	Name:    "GetAccessPoints",
 	Action:  ActionGetAccessPoints,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/accesscontrol/wsdl", Local: "GetAccessPoints"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/accesscontrol/wsdl", Local: "GetAccessPointsResponse"},
 }
 
 // GetAccessPoints is a service portType operation.
@@ -556,12 +564,14 @@ func GetAccessPoints(ctx context.Context, caller soap.Caller, req GetAccessPoint
 // ActionGetAccessPointList is the SOAP action for GetAccessPointList, as the WSDL binding writes it.
 const ActionGetAccessPointList = "http://www.onvif.org/ver10/accesscontrol/wsdl/GetAccessPointList"
 
-// OpGetAccessPointList describes GetAccessPointList. The body element is the WSDL input element.
+// OpGetAccessPointList describes GetAccessPointList. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetAccessPointList = soap.Operation{
 	Service: "http://www.onvif.org/ver10/accesscontrol/wsdl",
 	Name:    "GetAccessPointList",
 	Action:  ActionGetAccessPointList,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/accesscontrol/wsdl", Local: "GetAccessPointList"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/accesscontrol/wsdl", Local: "GetAccessPointListResponse"},
 }
 
 // GetAccessPointList is a service portType operation.
@@ -577,12 +587,14 @@ func GetAccessPointList(ctx context.Context, caller soap.Caller, req GetAccessPo
 // ActionCreateAccessPoint is the SOAP action for CreateAccessPoint, as the WSDL binding writes it.
 const ActionCreateAccessPoint = "http://www.onvif.org/ver10/accesscontrol/wsdl/CreateAccessPoint"
 
-// OpCreateAccessPoint describes CreateAccessPoint. The body element is the WSDL input element.
+// OpCreateAccessPoint describes CreateAccessPoint. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpCreateAccessPoint = soap.Operation{
 	Service: "http://www.onvif.org/ver10/accesscontrol/wsdl",
 	Name:    "CreateAccessPoint",
 	Action:  ActionCreateAccessPoint,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/accesscontrol/wsdl", Local: "CreateAccessPoint"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/accesscontrol/wsdl", Local: "CreateAccessPointResponse"},
 }
 
 // CreateAccessPoint is a service portType operation.
@@ -598,12 +610,14 @@ func CreateAccessPoint(ctx context.Context, caller soap.Caller, req CreateAccess
 // ActionSetAccessPoint is the SOAP action for SetAccessPoint, as the WSDL binding writes it.
 const ActionSetAccessPoint = "http://www.onvif.org/ver10/accesscontrol/wsdl/SetAccessPoint"
 
-// OpSetAccessPoint describes SetAccessPoint. The body element is the WSDL input element.
+// OpSetAccessPoint describes SetAccessPoint. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpSetAccessPoint = soap.Operation{
 	Service: "http://www.onvif.org/ver10/accesscontrol/wsdl",
 	Name:    "SetAccessPoint",
 	Action:  ActionSetAccessPoint,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/accesscontrol/wsdl", Local: "SetAccessPoint"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/accesscontrol/wsdl", Local: "SetAccessPointResponse"},
 }
 
 // SetAccessPoint is a service portType operation.
@@ -619,12 +633,14 @@ func SetAccessPoint(ctx context.Context, caller soap.Caller, req SetAccessPointR
 // ActionModifyAccessPoint is the SOAP action for ModifyAccessPoint, as the WSDL binding writes it.
 const ActionModifyAccessPoint = "http://www.onvif.org/ver10/accesscontrol/wsdl/ModifyAccessPoint"
 
-// OpModifyAccessPoint describes ModifyAccessPoint. The body element is the WSDL input element.
+// OpModifyAccessPoint describes ModifyAccessPoint. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpModifyAccessPoint = soap.Operation{
 	Service: "http://www.onvif.org/ver10/accesscontrol/wsdl",
 	Name:    "ModifyAccessPoint",
 	Action:  ActionModifyAccessPoint,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/accesscontrol/wsdl", Local: "ModifyAccessPoint"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/accesscontrol/wsdl", Local: "ModifyAccessPointResponse"},
 }
 
 // ModifyAccessPoint is a service portType operation.
@@ -640,12 +656,14 @@ func ModifyAccessPoint(ctx context.Context, caller soap.Caller, req ModifyAccess
 // ActionDeleteAccessPoint is the SOAP action for DeleteAccessPoint, as the WSDL binding writes it.
 const ActionDeleteAccessPoint = "http://www.onvif.org/ver10/accesscontrol/wsdl/DeleteAccessPoint"
 
-// OpDeleteAccessPoint describes DeleteAccessPoint. The body element is the WSDL input element.
+// OpDeleteAccessPoint describes DeleteAccessPoint. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpDeleteAccessPoint = soap.Operation{
 	Service: "http://www.onvif.org/ver10/accesscontrol/wsdl",
 	Name:    "DeleteAccessPoint",
 	Action:  ActionDeleteAccessPoint,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/accesscontrol/wsdl", Local: "DeleteAccessPoint"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/accesscontrol/wsdl", Local: "DeleteAccessPointResponse"},
 }
 
 // DeleteAccessPoint is a service portType operation.
@@ -661,12 +679,14 @@ func DeleteAccessPoint(ctx context.Context, caller soap.Caller, req DeleteAccess
 // ActionSetAccessPointAuthenticationProfile is the SOAP action for SetAccessPointAuthenticationProfile, as the WSDL binding writes it.
 const ActionSetAccessPointAuthenticationProfile = "http://www.onvif.org/ver10/accesscontrol/wsdl/SetAccessPointAuthenticationProfile"
 
-// OpSetAccessPointAuthenticationProfile describes SetAccessPointAuthenticationProfile. The body element is the WSDL input element.
+// OpSetAccessPointAuthenticationProfile describes SetAccessPointAuthenticationProfile. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpSetAccessPointAuthenticationProfile = soap.Operation{
 	Service: "http://www.onvif.org/ver10/accesscontrol/wsdl",
 	Name:    "SetAccessPointAuthenticationProfile",
 	Action:  ActionSetAccessPointAuthenticationProfile,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/accesscontrol/wsdl", Local: "SetAccessPointAuthenticationProfile"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/accesscontrol/wsdl", Local: "SetAccessPointAuthenticationProfileResponse"},
 }
 
 // SetAccessPointAuthenticationProfile is a service portType operation.
@@ -682,12 +702,14 @@ func SetAccessPointAuthenticationProfile(ctx context.Context, caller soap.Caller
 // ActionDeleteAccessPointAuthenticationProfile is the SOAP action for DeleteAccessPointAuthenticationProfile, as the WSDL binding writes it.
 const ActionDeleteAccessPointAuthenticationProfile = "http://www.onvif.org/ver10/accesscontrol/wsdl/DeleteAccessPointAuthenticationProfile"
 
-// OpDeleteAccessPointAuthenticationProfile describes DeleteAccessPointAuthenticationProfile. The body element is the WSDL input element.
+// OpDeleteAccessPointAuthenticationProfile describes DeleteAccessPointAuthenticationProfile. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpDeleteAccessPointAuthenticationProfile = soap.Operation{
 	Service: "http://www.onvif.org/ver10/accesscontrol/wsdl",
 	Name:    "DeleteAccessPointAuthenticationProfile",
 	Action:  ActionDeleteAccessPointAuthenticationProfile,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/accesscontrol/wsdl", Local: "DeleteAccessPointAuthenticationProfile"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/accesscontrol/wsdl", Local: "DeleteAccessPointAuthenticationProfileResponse"},
 }
 
 // DeleteAccessPointAuthenticationProfile is a service portType operation.
@@ -703,12 +725,14 @@ func DeleteAccessPointAuthenticationProfile(ctx context.Context, caller soap.Cal
 // ActionGetAreaInfo is the SOAP action for GetAreaInfo, as the WSDL binding writes it.
 const ActionGetAreaInfo = "http://www.onvif.org/ver10/accesscontrol/wsdl/GetAreaInfo"
 
-// OpGetAreaInfo describes GetAreaInfo. The body element is the WSDL input element.
+// OpGetAreaInfo describes GetAreaInfo. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetAreaInfo = soap.Operation{
 	Service: "http://www.onvif.org/ver10/accesscontrol/wsdl",
 	Name:    "GetAreaInfo",
 	Action:  ActionGetAreaInfo,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/accesscontrol/wsdl", Local: "GetAreaInfo"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/accesscontrol/wsdl", Local: "GetAreaInfoResponse"},
 }
 
 // GetAreaInfo is a service portType operation.
@@ -724,12 +748,14 @@ func GetAreaInfo(ctx context.Context, caller soap.Caller, req GetAreaInfoRequest
 // ActionGetAreaInfoList is the SOAP action for GetAreaInfoList, as the WSDL binding writes it.
 const ActionGetAreaInfoList = "http://www.onvif.org/ver10/accesscontrol/wsdl/GetAreaInfoList"
 
-// OpGetAreaInfoList describes GetAreaInfoList. The body element is the WSDL input element.
+// OpGetAreaInfoList describes GetAreaInfoList. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetAreaInfoList = soap.Operation{
 	Service: "http://www.onvif.org/ver10/accesscontrol/wsdl",
 	Name:    "GetAreaInfoList",
 	Action:  ActionGetAreaInfoList,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/accesscontrol/wsdl", Local: "GetAreaInfoList"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/accesscontrol/wsdl", Local: "GetAreaInfoListResponse"},
 }
 
 // GetAreaInfoList is a service portType operation.
@@ -745,12 +771,14 @@ func GetAreaInfoList(ctx context.Context, caller soap.Caller, req GetAreaInfoLis
 // ActionGetAreas is the SOAP action for GetAreas, as the WSDL binding writes it.
 const ActionGetAreas = "http://www.onvif.org/ver10/accesscontrol/wsdl/GetAreas"
 
-// OpGetAreas describes GetAreas. The body element is the WSDL input element.
+// OpGetAreas describes GetAreas. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetAreas = soap.Operation{
 	Service: "http://www.onvif.org/ver10/accesscontrol/wsdl",
 	Name:    "GetAreas",
 	Action:  ActionGetAreas,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/accesscontrol/wsdl", Local: "GetAreas"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/accesscontrol/wsdl", Local: "GetAreasResponse"},
 }
 
 // GetAreas is a service portType operation.
@@ -766,12 +794,14 @@ func GetAreas(ctx context.Context, caller soap.Caller, req GetAreasRequest) (*Ge
 // ActionGetAreaList is the SOAP action for GetAreaList, as the WSDL binding writes it.
 const ActionGetAreaList = "http://www.onvif.org/ver10/accesscontrol/wsdl/GetAreaList"
 
-// OpGetAreaList describes GetAreaList. The body element is the WSDL input element.
+// OpGetAreaList describes GetAreaList. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetAreaList = soap.Operation{
 	Service: "http://www.onvif.org/ver10/accesscontrol/wsdl",
 	Name:    "GetAreaList",
 	Action:  ActionGetAreaList,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/accesscontrol/wsdl", Local: "GetAreaList"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/accesscontrol/wsdl", Local: "GetAreaListResponse"},
 }
 
 // GetAreaList is a service portType operation.
@@ -787,12 +817,14 @@ func GetAreaList(ctx context.Context, caller soap.Caller, req GetAreaListRequest
 // ActionCreateArea is the SOAP action for CreateArea, as the WSDL binding writes it.
 const ActionCreateArea = "http://www.onvif.org/ver10/accesscontrol/wsdl/CreateArea"
 
-// OpCreateArea describes CreateArea. The body element is the WSDL input element.
+// OpCreateArea describes CreateArea. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpCreateArea = soap.Operation{
 	Service: "http://www.onvif.org/ver10/accesscontrol/wsdl",
 	Name:    "CreateArea",
 	Action:  ActionCreateArea,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/accesscontrol/wsdl", Local: "CreateArea"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/accesscontrol/wsdl", Local: "CreateAreaResponse"},
 }
 
 // CreateArea is a service portType operation.
@@ -808,12 +840,14 @@ func CreateArea(ctx context.Context, caller soap.Caller, req CreateAreaRequest) 
 // ActionSetArea is the SOAP action for SetArea, as the WSDL binding writes it.
 const ActionSetArea = "http://www.onvif.org/ver10/accesscontrol/wsdl/SetArea"
 
-// OpSetArea describes SetArea. The body element is the WSDL input element.
+// OpSetArea describes SetArea. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpSetArea = soap.Operation{
 	Service: "http://www.onvif.org/ver10/accesscontrol/wsdl",
 	Name:    "SetArea",
 	Action:  ActionSetArea,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/accesscontrol/wsdl", Local: "SetArea"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/accesscontrol/wsdl", Local: "SetAreaResponse"},
 }
 
 // SetArea is a service portType operation.
@@ -829,12 +863,14 @@ func SetArea(ctx context.Context, caller soap.Caller, req SetAreaRequest) (*SetA
 // ActionModifyArea is the SOAP action for ModifyArea, as the WSDL binding writes it.
 const ActionModifyArea = "http://www.onvif.org/ver10/accesscontrol/wsdl/ModifyArea"
 
-// OpModifyArea describes ModifyArea. The body element is the WSDL input element.
+// OpModifyArea describes ModifyArea. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpModifyArea = soap.Operation{
 	Service: "http://www.onvif.org/ver10/accesscontrol/wsdl",
 	Name:    "ModifyArea",
 	Action:  ActionModifyArea,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/accesscontrol/wsdl", Local: "ModifyArea"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/accesscontrol/wsdl", Local: "ModifyAreaResponse"},
 }
 
 // ModifyArea is a service portType operation.
@@ -850,12 +886,14 @@ func ModifyArea(ctx context.Context, caller soap.Caller, req ModifyAreaRequest) 
 // ActionDeleteArea is the SOAP action for DeleteArea, as the WSDL binding writes it.
 const ActionDeleteArea = "http://www.onvif.org/ver10/accesscontrol/wsdl/DeleteArea"
 
-// OpDeleteArea describes DeleteArea. The body element is the WSDL input element.
+// OpDeleteArea describes DeleteArea. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpDeleteArea = soap.Operation{
 	Service: "http://www.onvif.org/ver10/accesscontrol/wsdl",
 	Name:    "DeleteArea",
 	Action:  ActionDeleteArea,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/accesscontrol/wsdl", Local: "DeleteArea"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/accesscontrol/wsdl", Local: "DeleteAreaResponse"},
 }
 
 // DeleteArea is a service portType operation.
@@ -871,12 +909,14 @@ func DeleteArea(ctx context.Context, caller soap.Caller, req DeleteAreaRequest) 
 // ActionGetAccessPointState is the SOAP action for GetAccessPointState, as the WSDL binding writes it.
 const ActionGetAccessPointState = "http://www.onvif.org/ver10/accesscontrol/wsdl/GetAccessPointState"
 
-// OpGetAccessPointState describes GetAccessPointState. The body element is the WSDL input element.
+// OpGetAccessPointState describes GetAccessPointState. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetAccessPointState = soap.Operation{
 	Service: "http://www.onvif.org/ver10/accesscontrol/wsdl",
 	Name:    "GetAccessPointState",
 	Action:  ActionGetAccessPointState,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/accesscontrol/wsdl", Local: "GetAccessPointState"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/accesscontrol/wsdl", Local: "GetAccessPointStateResponse"},
 }
 
 // GetAccessPointState is a service portType operation.
@@ -892,12 +932,14 @@ func GetAccessPointState(ctx context.Context, caller soap.Caller, req GetAccessP
 // ActionEnableAccessPoint is the SOAP action for EnableAccessPoint, as the WSDL binding writes it.
 const ActionEnableAccessPoint = "http://www.onvif.org/ver10/accesscontrol/wsdl/EnableAccessPoint"
 
-// OpEnableAccessPoint describes EnableAccessPoint. The body element is the WSDL input element.
+// OpEnableAccessPoint describes EnableAccessPoint. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpEnableAccessPoint = soap.Operation{
 	Service: "http://www.onvif.org/ver10/accesscontrol/wsdl",
 	Name:    "EnableAccessPoint",
 	Action:  ActionEnableAccessPoint,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/accesscontrol/wsdl", Local: "EnableAccessPoint"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/accesscontrol/wsdl", Local: "EnableAccessPointResponse"},
 }
 
 // EnableAccessPoint is a service portType operation.
@@ -913,12 +955,14 @@ func EnableAccessPoint(ctx context.Context, caller soap.Caller, req EnableAccess
 // ActionDisableAccessPoint is the SOAP action for DisableAccessPoint, as the WSDL binding writes it.
 const ActionDisableAccessPoint = "http://www.onvif.org/ver10/accesscontrol/wsdl/DisableAccessPoint"
 
-// OpDisableAccessPoint describes DisableAccessPoint. The body element is the WSDL input element.
+// OpDisableAccessPoint describes DisableAccessPoint. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpDisableAccessPoint = soap.Operation{
 	Service: "http://www.onvif.org/ver10/accesscontrol/wsdl",
 	Name:    "DisableAccessPoint",
 	Action:  ActionDisableAccessPoint,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/accesscontrol/wsdl", Local: "DisableAccessPoint"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/accesscontrol/wsdl", Local: "DisableAccessPointResponse"},
 }
 
 // DisableAccessPoint is a service portType operation.
@@ -934,12 +978,14 @@ func DisableAccessPoint(ctx context.Context, caller soap.Caller, req DisableAcce
 // ActionExternalAuthorization is the SOAP action for ExternalAuthorization, as the WSDL binding writes it.
 const ActionExternalAuthorization = "http://www.onvif.org/ver10/accesscontrol/wsdl/ExternalAuthorization"
 
-// OpExternalAuthorization describes ExternalAuthorization. The body element is the WSDL input element.
+// OpExternalAuthorization describes ExternalAuthorization. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpExternalAuthorization = soap.Operation{
 	Service: "http://www.onvif.org/ver10/accesscontrol/wsdl",
 	Name:    "ExternalAuthorization",
 	Action:  ActionExternalAuthorization,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/accesscontrol/wsdl", Local: "ExternalAuthorization"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/accesscontrol/wsdl", Local: "ExternalAuthorizationResponse"},
 }
 
 // ExternalAuthorization is a service portType operation.
@@ -955,12 +1001,14 @@ func ExternalAuthorization(ctx context.Context, caller soap.Caller, req External
 // ActionFeedback is the SOAP action for Feedback, as the WSDL binding writes it.
 const ActionFeedback = "http://www.onvif.org/ver10/accesscontrol/wsdl/Feedback"
 
-// OpFeedback describes Feedback. The body element is the WSDL input element.
+// OpFeedback describes Feedback. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpFeedback = soap.Operation{
 	Service: "http://www.onvif.org/ver10/accesscontrol/wsdl",
 	Name:    "Feedback",
 	Action:  ActionFeedback,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/accesscontrol/wsdl", Local: "Feedback"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/accesscontrol/wsdl", Local: "FeedbackResponse"},
 }
 
 // Feedback is a service portType operation.

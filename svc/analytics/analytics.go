@@ -222,12 +222,14 @@ type ModifyRulesResponse struct {
 // ActionGetSupportedRules is the SOAP action for GetSupportedRules, as the WSDL binding writes it.
 const ActionGetSupportedRules = "http://www.onvif.org/ver20/analytics/wsdl/GetSupportedRules"
 
-// OpGetSupportedRules describes GetSupportedRules. The body element is the WSDL input element.
+// OpGetSupportedRules describes GetSupportedRules. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetSupportedRules = soap.Operation{
 	Service: "http://www.onvif.org/ver20/analytics/wsdl",
 	Name:    "GetSupportedRules",
 	Action:  ActionGetSupportedRules,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver20/analytics/wsdl", Local: "GetSupportedRules"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver20/analytics/wsdl", Local: "GetSupportedRulesResponse"},
 }
 
 // GetSupportedRules is a service portType operation.
@@ -243,12 +245,14 @@ func GetSupportedRules(ctx context.Context, caller soap.Caller, req GetSupported
 // ActionCreateRules is the SOAP action for CreateRules, as the WSDL binding writes it.
 const ActionCreateRules = "http://www.onvif.org/ver20/analytics/wsdl/CreateRules"
 
-// OpCreateRules describes CreateRules. The body element is the WSDL input element.
+// OpCreateRules describes CreateRules. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpCreateRules = soap.Operation{
 	Service: "http://www.onvif.org/ver20/analytics/wsdl",
 	Name:    "CreateRules",
 	Action:  ActionCreateRules,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver20/analytics/wsdl", Local: "CreateRules"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver20/analytics/wsdl", Local: "CreateRulesResponse"},
 }
 
 // CreateRules is a service portType operation.
@@ -264,12 +268,14 @@ func CreateRules(ctx context.Context, caller soap.Caller, req CreateRulesRequest
 // ActionDeleteRules is the SOAP action for DeleteRules, as the WSDL binding writes it.
 const ActionDeleteRules = "http://www.onvif.org/ver20/analytics/wsdl/DeleteRules"
 
-// OpDeleteRules describes DeleteRules. The body element is the WSDL input element.
+// OpDeleteRules describes DeleteRules. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpDeleteRules = soap.Operation{
 	Service: "http://www.onvif.org/ver20/analytics/wsdl",
 	Name:    "DeleteRules",
 	Action:  ActionDeleteRules,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver20/analytics/wsdl", Local: "DeleteRules"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver20/analytics/wsdl", Local: "DeleteRulesResponse"},
 }
 
 // DeleteRules is a service portType operation.
@@ -285,12 +291,14 @@ func DeleteRules(ctx context.Context, caller soap.Caller, req DeleteRulesRequest
 // ActionGetRules is the SOAP action for GetRules, as the WSDL binding writes it.
 const ActionGetRules = "http://www.onvif.org/ver20/analytics/wsdl/GetRules"
 
-// OpGetRules describes GetRules. The body element is the WSDL input element.
+// OpGetRules describes GetRules. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetRules = soap.Operation{
 	Service: "http://www.onvif.org/ver20/analytics/wsdl",
 	Name:    "GetRules",
 	Action:  ActionGetRules,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver20/analytics/wsdl", Local: "GetRules"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver20/analytics/wsdl", Local: "GetRulesResponse"},
 }
 
 // GetRules is a service portType operation.
@@ -306,12 +314,14 @@ func GetRules(ctx context.Context, caller soap.Caller, req GetRulesRequest) (*Ge
 // ActionGetRuleOptions is the SOAP action for GetRuleOptions, as the WSDL binding writes it.
 const ActionGetRuleOptions = "http://www.onvif.org/ver20/analytics/wsdl/GetRuleOptions"
 
-// OpGetRuleOptions describes GetRuleOptions. The body element is the WSDL input element.
+// OpGetRuleOptions describes GetRuleOptions. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetRuleOptions = soap.Operation{
 	Service: "http://www.onvif.org/ver20/analytics/wsdl",
 	Name:    "GetRuleOptions",
 	Action:  ActionGetRuleOptions,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver20/analytics/wsdl", Local: "GetRuleOptions"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver20/analytics/wsdl", Local: "GetRuleOptionsResponse"},
 }
 
 // GetRuleOptions is a service portType operation.
@@ -327,12 +337,14 @@ func GetRuleOptions(ctx context.Context, caller soap.Caller, req GetRuleOptionsR
 // ActionModifyRules is the SOAP action for ModifyRules, as the WSDL binding writes it.
 const ActionModifyRules = "http://www.onvif.org/ver20/analytics/wsdl/ModifyRules"
 
-// OpModifyRules describes ModifyRules. The body element is the WSDL input element.
+// OpModifyRules describes ModifyRules. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpModifyRules = soap.Operation{
 	Service: "http://www.onvif.org/ver20/analytics/wsdl",
 	Name:    "ModifyRules",
 	Action:  ActionModifyRules,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver20/analytics/wsdl", Local: "ModifyRules"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver20/analytics/wsdl", Local: "ModifyRulesResponse"},
 }
 
 // ModifyRules is a service portType operation.
@@ -348,12 +360,14 @@ func ModifyRules(ctx context.Context, caller soap.Caller, req ModifyRulesRequest
 // ActionGetServiceCapabilities is the SOAP action for GetServiceCapabilities, as the WSDL binding writes it.
 const ActionGetServiceCapabilities = "http://www.onvif.org/ver20/analytics/wsdl/GetServiceCapabilities"
 
-// OpGetServiceCapabilities describes GetServiceCapabilities. The body element is the WSDL input element.
+// OpGetServiceCapabilities describes GetServiceCapabilities. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetServiceCapabilities = soap.Operation{
 	Service: "http://www.onvif.org/ver20/analytics/wsdl",
 	Name:    "GetServiceCapabilities",
 	Action:  ActionGetServiceCapabilities,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver20/analytics/wsdl", Local: "GetServiceCapabilities"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver20/analytics/wsdl", Local: "GetServiceCapabilitiesResponse"},
 }
 
 // GetServiceCapabilities is a service portType operation.
@@ -369,12 +383,14 @@ func GetServiceCapabilities(ctx context.Context, caller soap.Caller, req GetServ
 // ActionGetSupportedAnalyticsModules is the SOAP action for GetSupportedAnalyticsModules, as the WSDL binding writes it.
 const ActionGetSupportedAnalyticsModules = "http://www.onvif.org/ver20/analytics/wsdl/GetSupportedAnalyticsModules"
 
-// OpGetSupportedAnalyticsModules describes GetSupportedAnalyticsModules. The body element is the WSDL input element.
+// OpGetSupportedAnalyticsModules describes GetSupportedAnalyticsModules. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetSupportedAnalyticsModules = soap.Operation{
 	Service: "http://www.onvif.org/ver20/analytics/wsdl",
 	Name:    "GetSupportedAnalyticsModules",
 	Action:  ActionGetSupportedAnalyticsModules,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver20/analytics/wsdl", Local: "GetSupportedAnalyticsModules"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver20/analytics/wsdl", Local: "GetSupportedAnalyticsModulesResponse"},
 }
 
 // GetSupportedAnalyticsModules is a service portType operation.
@@ -390,12 +406,14 @@ func GetSupportedAnalyticsModules(ctx context.Context, caller soap.Caller, req G
 // ActionGetAnalyticsModuleOptions is the SOAP action for GetAnalyticsModuleOptions, as the WSDL binding writes it.
 const ActionGetAnalyticsModuleOptions = "http://www.onvif.org/ver20/analytics/wsdl/GetAnalyticsModuleOptions"
 
-// OpGetAnalyticsModuleOptions describes GetAnalyticsModuleOptions. The body element is the WSDL input element.
+// OpGetAnalyticsModuleOptions describes GetAnalyticsModuleOptions. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetAnalyticsModuleOptions = soap.Operation{
 	Service: "http://www.onvif.org/ver20/analytics/wsdl",
 	Name:    "GetAnalyticsModuleOptions",
 	Action:  ActionGetAnalyticsModuleOptions,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver20/analytics/wsdl", Local: "GetAnalyticsModuleOptions"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver20/analytics/wsdl", Local: "GetAnalyticsModuleOptionsResponse"},
 }
 
 // GetAnalyticsModuleOptions is a service portType operation.
@@ -411,12 +429,14 @@ func GetAnalyticsModuleOptions(ctx context.Context, caller soap.Caller, req GetA
 // ActionCreateAnalyticsModules is the SOAP action for CreateAnalyticsModules, as the WSDL binding writes it.
 const ActionCreateAnalyticsModules = "http://www.onvif.org/ver20/analytics/wsdl/CreateAnalyticsModules"
 
-// OpCreateAnalyticsModules describes CreateAnalyticsModules. The body element is the WSDL input element.
+// OpCreateAnalyticsModules describes CreateAnalyticsModules. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpCreateAnalyticsModules = soap.Operation{
 	Service: "http://www.onvif.org/ver20/analytics/wsdl",
 	Name:    "CreateAnalyticsModules",
 	Action:  ActionCreateAnalyticsModules,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver20/analytics/wsdl", Local: "CreateAnalyticsModules"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver20/analytics/wsdl", Local: "CreateAnalyticsModulesResponse"},
 }
 
 // CreateAnalyticsModules is a service portType operation.
@@ -432,12 +452,14 @@ func CreateAnalyticsModules(ctx context.Context, caller soap.Caller, req CreateA
 // ActionDeleteAnalyticsModules is the SOAP action for DeleteAnalyticsModules, as the WSDL binding writes it.
 const ActionDeleteAnalyticsModules = "http://www.onvif.org/ver20/analytics/wsdl/DeleteAnalyticsModules"
 
-// OpDeleteAnalyticsModules describes DeleteAnalyticsModules. The body element is the WSDL input element.
+// OpDeleteAnalyticsModules describes DeleteAnalyticsModules. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpDeleteAnalyticsModules = soap.Operation{
 	Service: "http://www.onvif.org/ver20/analytics/wsdl",
 	Name:    "DeleteAnalyticsModules",
 	Action:  ActionDeleteAnalyticsModules,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver20/analytics/wsdl", Local: "DeleteAnalyticsModules"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver20/analytics/wsdl", Local: "DeleteAnalyticsModulesResponse"},
 }
 
 // DeleteAnalyticsModules is a service portType operation.
@@ -453,12 +475,14 @@ func DeleteAnalyticsModules(ctx context.Context, caller soap.Caller, req DeleteA
 // ActionGetAnalyticsModules is the SOAP action for GetAnalyticsModules, as the WSDL binding writes it.
 const ActionGetAnalyticsModules = "http://www.onvif.org/ver20/analytics/wsdl/GetAnalyticsModules"
 
-// OpGetAnalyticsModules describes GetAnalyticsModules. The body element is the WSDL input element.
+// OpGetAnalyticsModules describes GetAnalyticsModules. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetAnalyticsModules = soap.Operation{
 	Service: "http://www.onvif.org/ver20/analytics/wsdl",
 	Name:    "GetAnalyticsModules",
 	Action:  ActionGetAnalyticsModules,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver20/analytics/wsdl", Local: "GetAnalyticsModules"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver20/analytics/wsdl", Local: "GetAnalyticsModulesResponse"},
 }
 
 // GetAnalyticsModules is a service portType operation.
@@ -474,12 +498,14 @@ func GetAnalyticsModules(ctx context.Context, caller soap.Caller, req GetAnalyti
 // ActionModifyAnalyticsModules is the SOAP action for ModifyAnalyticsModules, as the WSDL binding writes it.
 const ActionModifyAnalyticsModules = "http://www.onvif.org/ver20/analytics/wsdl/ModifyAnalyticsModules"
 
-// OpModifyAnalyticsModules describes ModifyAnalyticsModules. The body element is the WSDL input element.
+// OpModifyAnalyticsModules describes ModifyAnalyticsModules. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpModifyAnalyticsModules = soap.Operation{
 	Service: "http://www.onvif.org/ver20/analytics/wsdl",
 	Name:    "ModifyAnalyticsModules",
 	Action:  ActionModifyAnalyticsModules,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver20/analytics/wsdl", Local: "ModifyAnalyticsModules"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver20/analytics/wsdl", Local: "ModifyAnalyticsModulesResponse"},
 }
 
 // ModifyAnalyticsModules is a service portType operation.
@@ -495,12 +521,14 @@ func ModifyAnalyticsModules(ctx context.Context, caller soap.Caller, req ModifyA
 // ActionGetSupportedMetadata is the SOAP action for GetSupportedMetadata, as the WSDL binding writes it.
 const ActionGetSupportedMetadata = "http://www.onvif.org/ver20/analytics/wsdl/GetSupportedMetadata"
 
-// OpGetSupportedMetadata describes GetSupportedMetadata. The body element is the WSDL input element.
+// OpGetSupportedMetadata describes GetSupportedMetadata. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetSupportedMetadata = soap.Operation{
 	Service: "http://www.onvif.org/ver20/analytics/wsdl",
 	Name:    "GetSupportedMetadata",
 	Action:  ActionGetSupportedMetadata,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver20/analytics/wsdl", Local: "GetSupportedMetadata"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver20/analytics/wsdl", Local: "GetSupportedMetadataResponse"},
 }
 
 // GetSupportedMetadata is a service portType operation.

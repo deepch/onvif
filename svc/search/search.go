@@ -350,12 +350,14 @@ type SearchImageByNLResponse struct {
 // ActionGetServiceCapabilities is the SOAP action for GetServiceCapabilities, as the WSDL binding writes it.
 const ActionGetServiceCapabilities = "http://www.onvif.org/ver10/search/wsdl/GetServiceCapabilities"
 
-// OpGetServiceCapabilities describes GetServiceCapabilities. The body element is the WSDL input element.
+// OpGetServiceCapabilities describes GetServiceCapabilities. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetServiceCapabilities = soap.Operation{
 	Service: "http://www.onvif.org/ver10/search/wsdl",
 	Name:    "GetServiceCapabilities",
 	Action:  ActionGetServiceCapabilities,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/search/wsdl", Local: "GetServiceCapabilities"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/search/wsdl", Local: "GetServiceCapabilitiesResponse"},
 }
 
 // GetServiceCapabilities is a service portType operation.
@@ -371,12 +373,14 @@ func GetServiceCapabilities(ctx context.Context, caller soap.Caller, req GetServ
 // ActionGetRecordingSummary is the SOAP action for GetRecordingSummary, as the WSDL binding writes it.
 const ActionGetRecordingSummary = "http://www.onvif.org/ver10/search/wsdl/GetRecordingSummary"
 
-// OpGetRecordingSummary describes GetRecordingSummary. The body element is the WSDL input element.
+// OpGetRecordingSummary describes GetRecordingSummary. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetRecordingSummary = soap.Operation{
 	Service: "http://www.onvif.org/ver10/search/wsdl",
 	Name:    "GetRecordingSummary",
 	Action:  ActionGetRecordingSummary,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/search/wsdl", Local: "GetRecordingSummary"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/search/wsdl", Local: "GetRecordingSummaryResponse"},
 }
 
 // GetRecordingSummary is a service portType operation.
@@ -392,12 +396,14 @@ func GetRecordingSummary(ctx context.Context, caller soap.Caller, req GetRecordi
 // ActionGetRecordingInformation is the SOAP action for GetRecordingInformation, as the WSDL binding writes it.
 const ActionGetRecordingInformation = "http://www.onvif.org/ver10/search/wsdl/GetRecordingInformation"
 
-// OpGetRecordingInformation describes GetRecordingInformation. The body element is the WSDL input element.
+// OpGetRecordingInformation describes GetRecordingInformation. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetRecordingInformation = soap.Operation{
 	Service: "http://www.onvif.org/ver10/search/wsdl",
 	Name:    "GetRecordingInformation",
 	Action:  ActionGetRecordingInformation,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/search/wsdl", Local: "GetRecordingInformation"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/search/wsdl", Local: "GetRecordingInformationResponse"},
 }
 
 // GetRecordingInformation is a service portType operation.
@@ -413,12 +419,14 @@ func GetRecordingInformation(ctx context.Context, caller soap.Caller, req GetRec
 // ActionGetMediaAttributes is the SOAP action for GetMediaAttributes, as the WSDL binding writes it.
 const ActionGetMediaAttributes = "http://www.onvif.org/ver10/search/wsdl/GetMediaAttributes"
 
-// OpGetMediaAttributes describes GetMediaAttributes. The body element is the WSDL input element.
+// OpGetMediaAttributes describes GetMediaAttributes. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetMediaAttributes = soap.Operation{
 	Service: "http://www.onvif.org/ver10/search/wsdl",
 	Name:    "GetMediaAttributes",
 	Action:  ActionGetMediaAttributes,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/search/wsdl", Local: "GetMediaAttributes"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/search/wsdl", Local: "GetMediaAttributesResponse"},
 }
 
 // GetMediaAttributes is a service portType operation.
@@ -434,12 +442,14 @@ func GetMediaAttributes(ctx context.Context, caller soap.Caller, req GetMediaAtt
 // ActionFindRecordings is the SOAP action for FindRecordings, as the WSDL binding writes it.
 const ActionFindRecordings = "http://www.onvif.org/ver10/search/wsdl/FindRecordings"
 
-// OpFindRecordings describes FindRecordings. The body element is the WSDL input element.
+// OpFindRecordings describes FindRecordings. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpFindRecordings = soap.Operation{
 	Service: "http://www.onvif.org/ver10/search/wsdl",
 	Name:    "FindRecordings",
 	Action:  ActionFindRecordings,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/search/wsdl", Local: "FindRecordings"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/search/wsdl", Local: "FindRecordingsResponse"},
 }
 
 // FindRecordings is a service portType operation.
@@ -455,12 +465,14 @@ func FindRecordings(ctx context.Context, caller soap.Caller, req FindRecordingsR
 // ActionGetRecordingSearchResults is the SOAP action for GetRecordingSearchResults, as the WSDL binding writes it.
 const ActionGetRecordingSearchResults = "http://www.onvif.org/ver10/search/wsdl/GetRecordingSearchResults"
 
-// OpGetRecordingSearchResults describes GetRecordingSearchResults. The body element is the WSDL input element.
+// OpGetRecordingSearchResults describes GetRecordingSearchResults. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetRecordingSearchResults = soap.Operation{
 	Service: "http://www.onvif.org/ver10/search/wsdl",
 	Name:    "GetRecordingSearchResults",
 	Action:  ActionGetRecordingSearchResults,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/search/wsdl", Local: "GetRecordingSearchResults"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/search/wsdl", Local: "GetRecordingSearchResultsResponse"},
 }
 
 // GetRecordingSearchResults is a service portType operation.
@@ -476,12 +488,14 @@ func GetRecordingSearchResults(ctx context.Context, caller soap.Caller, req GetR
 // ActionFindEvents is the SOAP action for FindEvents, as the WSDL binding writes it.
 const ActionFindEvents = "http://www.onvif.org/ver10/search/wsdl/FindEvents"
 
-// OpFindEvents describes FindEvents. The body element is the WSDL input element.
+// OpFindEvents describes FindEvents. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpFindEvents = soap.Operation{
 	Service: "http://www.onvif.org/ver10/search/wsdl",
 	Name:    "FindEvents",
 	Action:  ActionFindEvents,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/search/wsdl", Local: "FindEvents"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/search/wsdl", Local: "FindEventsResponse"},
 }
 
 // FindEvents is a service portType operation.
@@ -497,12 +511,14 @@ func FindEvents(ctx context.Context, caller soap.Caller, req FindEventsRequest) 
 // ActionGetEventSearchResults is the SOAP action for GetEventSearchResults, as the WSDL binding writes it.
 const ActionGetEventSearchResults = "http://www.onvif.org/ver10/search/wsdl/GetEventSearchResults"
 
-// OpGetEventSearchResults describes GetEventSearchResults. The body element is the WSDL input element.
+// OpGetEventSearchResults describes GetEventSearchResults. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetEventSearchResults = soap.Operation{
 	Service: "http://www.onvif.org/ver10/search/wsdl",
 	Name:    "GetEventSearchResults",
 	Action:  ActionGetEventSearchResults,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/search/wsdl", Local: "GetEventSearchResults"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/search/wsdl", Local: "GetEventSearchResultsResponse"},
 }
 
 // GetEventSearchResults is a service portType operation.
@@ -518,12 +534,14 @@ func GetEventSearchResults(ctx context.Context, caller soap.Caller, req GetEvent
 // ActionFindPTZPosition is the SOAP action for FindPTZPosition, as the WSDL binding writes it.
 const ActionFindPTZPosition = "http://www.onvif.org/ver10/search/wsdl/FindPTZPosition"
 
-// OpFindPTZPosition describes FindPTZPosition. The body element is the WSDL input element.
+// OpFindPTZPosition describes FindPTZPosition. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpFindPTZPosition = soap.Operation{
 	Service: "http://www.onvif.org/ver10/search/wsdl",
 	Name:    "FindPTZPosition",
 	Action:  ActionFindPTZPosition,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/search/wsdl", Local: "FindPTZPosition"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/search/wsdl", Local: "FindPTZPositionResponse"},
 }
 
 // FindPTZPosition is a service portType operation.
@@ -539,12 +557,14 @@ func FindPTZPosition(ctx context.Context, caller soap.Caller, req FindPTZPositio
 // ActionGetPTZPositionSearchResults is the SOAP action for GetPTZPositionSearchResults, as the WSDL binding writes it.
 const ActionGetPTZPositionSearchResults = "http://www.onvif.org/ver10/search/wsdl/GetPTZPositionSearchResults"
 
-// OpGetPTZPositionSearchResults describes GetPTZPositionSearchResults. The body element is the WSDL input element.
+// OpGetPTZPositionSearchResults describes GetPTZPositionSearchResults. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetPTZPositionSearchResults = soap.Operation{
 	Service: "http://www.onvif.org/ver10/search/wsdl",
 	Name:    "GetPTZPositionSearchResults",
 	Action:  ActionGetPTZPositionSearchResults,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/search/wsdl", Local: "GetPTZPositionSearchResults"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/search/wsdl", Local: "GetPTZPositionSearchResultsResponse"},
 }
 
 // GetPTZPositionSearchResults is a service portType operation.
@@ -560,12 +580,14 @@ func GetPTZPositionSearchResults(ctx context.Context, caller soap.Caller, req Ge
 // ActionGetSearchState is the SOAP action for GetSearchState, as the WSDL binding writes it.
 const ActionGetSearchState = "http://www.onvif.org/ver10/search/wsdl/GetSearchState"
 
-// OpGetSearchState describes GetSearchState. The body element is the WSDL input element.
+// OpGetSearchState describes GetSearchState. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetSearchState = soap.Operation{
 	Service: "http://www.onvif.org/ver10/search/wsdl",
 	Name:    "GetSearchState",
 	Action:  ActionGetSearchState,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/search/wsdl", Local: "GetSearchState"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/search/wsdl", Local: "GetSearchStateResponse"},
 }
 
 // GetSearchState is a service portType operation.
@@ -581,12 +603,14 @@ func GetSearchState(ctx context.Context, caller soap.Caller, req GetSearchStateR
 // ActionEndSearch is the SOAP action for EndSearch, as the WSDL binding writes it.
 const ActionEndSearch = "http://www.onvif.org/ver10/search/wsdl/EndSearch"
 
-// OpEndSearch describes EndSearch. The body element is the WSDL input element.
+// OpEndSearch describes EndSearch. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpEndSearch = soap.Operation{
 	Service: "http://www.onvif.org/ver10/search/wsdl",
 	Name:    "EndSearch",
 	Action:  ActionEndSearch,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/search/wsdl", Local: "EndSearch"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/search/wsdl", Local: "EndSearchResponse"},
 }
 
 // EndSearch is a service portType operation.
@@ -602,12 +626,14 @@ func EndSearch(ctx context.Context, caller soap.Caller, req EndSearchRequest) (*
 // ActionFindMetadata is the SOAP action for FindMetadata, as the WSDL binding writes it.
 const ActionFindMetadata = "http://www.onvif.org/ver10/search/wsdl/FindMetadata"
 
-// OpFindMetadata describes FindMetadata. The body element is the WSDL input element.
+// OpFindMetadata describes FindMetadata. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpFindMetadata = soap.Operation{
 	Service: "http://www.onvif.org/ver10/search/wsdl",
 	Name:    "FindMetadata",
 	Action:  ActionFindMetadata,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/search/wsdl", Local: "FindMetadata"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/search/wsdl", Local: "FindMetadataResponse"},
 }
 
 // FindMetadata is a service portType operation.
@@ -623,12 +649,14 @@ func FindMetadata(ctx context.Context, caller soap.Caller, req FindMetadataReque
 // ActionGetMetadataSearchResults is the SOAP action for GetMetadataSearchResults, as the WSDL binding writes it.
 const ActionGetMetadataSearchResults = "http://www.onvif.org/ver10/search/wsdl/GetMetadataSearchResults"
 
-// OpGetMetadataSearchResults describes GetMetadataSearchResults. The body element is the WSDL input element.
+// OpGetMetadataSearchResults describes GetMetadataSearchResults. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetMetadataSearchResults = soap.Operation{
 	Service: "http://www.onvif.org/ver10/search/wsdl",
 	Name:    "GetMetadataSearchResults",
 	Action:  ActionGetMetadataSearchResults,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/search/wsdl", Local: "GetMetadataSearchResults"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/search/wsdl", Local: "GetMetadataSearchResultsResponse"},
 }
 
 // GetMetadataSearchResults is a service portType operation.
@@ -644,12 +672,14 @@ func GetMetadataSearchResults(ctx context.Context, caller soap.Caller, req GetMe
 // ActionSearchImageByNL is the SOAP action for SearchImageByNL, as the WSDL binding writes it.
 const ActionSearchImageByNL = "http://www.onvif.org/ver10/search/wsdl/SearchImageByNL"
 
-// OpSearchImageByNL describes SearchImageByNL. The body element is the WSDL input element.
+// OpSearchImageByNL describes SearchImageByNL. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpSearchImageByNL = soap.Operation{
 	Service: "http://www.onvif.org/ver10/search/wsdl",
 	Name:    "SearchImageByNL",
 	Action:  ActionSearchImageByNL,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/search/wsdl", Local: "SearchImageByNLRequest"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/search/wsdl", Local: "SearchImageByNLResponse"},
 }
 
 // SearchImageByNL is a service portType operation.
@@ -665,12 +695,14 @@ func SearchImageByNL(ctx context.Context, caller soap.Caller, req SearchImageByN
 // ActionGetNLSearchResults is the SOAP action for GetNLSearchResults, as the WSDL binding writes it.
 const ActionGetNLSearchResults = "http://www.onvif.org/ver10/search/wsdl/GetNLSearchResults"
 
-// OpGetNLSearchResults describes GetNLSearchResults. The body element is the WSDL input element.
+// OpGetNLSearchResults describes GetNLSearchResults. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetNLSearchResults = soap.Operation{
 	Service: "http://www.onvif.org/ver10/search/wsdl",
 	Name:    "GetNLSearchResults",
 	Action:  ActionGetNLSearchResults,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/search/wsdl", Local: "GetNLSearchResultsRequest"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/search/wsdl", Local: "GetNLSearchResultsResponse"},
 }
 
 // GetNLSearchResults is a service portType operation.
@@ -686,12 +718,14 @@ func GetNLSearchResults(ctx context.Context, caller soap.Caller, req GetNLSearch
 // ActionSearchImageByImage is the SOAP action for SearchImageByImage, as the WSDL binding writes it.
 const ActionSearchImageByImage = "http://www.onvif.org/ver10/search/wsdl/SearchImageByImage"
 
-// OpSearchImageByImage describes SearchImageByImage. The body element is the WSDL input element.
+// OpSearchImageByImage describes SearchImageByImage. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpSearchImageByImage = soap.Operation{
 	Service: "http://www.onvif.org/ver10/search/wsdl",
 	Name:    "SearchImageByImage",
 	Action:  ActionSearchImageByImage,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/search/wsdl", Local: "SearchImageByImageRequest"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/search/wsdl", Local: "SearchImageByImageResponse"},
 }
 
 // SearchImageByImage is a service portType operation.
@@ -707,12 +741,14 @@ func SearchImageByImage(ctx context.Context, caller soap.Caller, req SearchImage
 // ActionGetImageSearchResults is the SOAP action for GetImageSearchResults, as the WSDL binding writes it.
 const ActionGetImageSearchResults = "http://www.onvif.org/ver10/search/wsdl/GetImageSearchResults"
 
-// OpGetImageSearchResults describes GetImageSearchResults. The body element is the WSDL input element.
+// OpGetImageSearchResults describes GetImageSearchResults. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetImageSearchResults = soap.Operation{
 	Service: "http://www.onvif.org/ver10/search/wsdl",
 	Name:    "GetImageSearchResults",
 	Action:  ActionGetImageSearchResults,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/search/wsdl", Local: "GetImageSearchResultsRequest"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/search/wsdl", Local: "GetImageSearchResultsResponse"},
 }
 
 // GetImageSearchResults is a service portType operation.

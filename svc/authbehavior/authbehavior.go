@@ -366,12 +366,14 @@ type SetSecurityLevelResponse struct {
 // ActionGetServiceCapabilities is the SOAP action for GetServiceCapabilities, as the WSDL binding writes it.
 const ActionGetServiceCapabilities = "http://www.onvif.org/ver10/authenticationbehavior/wsdl/GetServiceCapabilities"
 
-// OpGetServiceCapabilities describes GetServiceCapabilities. The body element is the WSDL input element.
+// OpGetServiceCapabilities describes GetServiceCapabilities. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetServiceCapabilities = soap.Operation{
 	Service: "http://www.onvif.org/ver10/authenticationbehavior/wsdl",
 	Name:    "GetServiceCapabilities",
 	Action:  ActionGetServiceCapabilities,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/authenticationbehavior/wsdl", Local: "GetServiceCapabilities"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/authenticationbehavior/wsdl", Local: "GetServiceCapabilitiesResponse"},
 }
 
 // GetServiceCapabilities is a service portType operation.
@@ -387,12 +389,14 @@ func GetServiceCapabilities(ctx context.Context, caller soap.Caller, req GetServ
 // ActionGetAuthenticationProfileInfo is the SOAP action for GetAuthenticationProfileInfo, as the WSDL binding writes it.
 const ActionGetAuthenticationProfileInfo = "http://www.onvif.org/ver10/authenticationbehavior/wsdl/GetAuthenticationProfileInfo"
 
-// OpGetAuthenticationProfileInfo describes GetAuthenticationProfileInfo. The body element is the WSDL input element.
+// OpGetAuthenticationProfileInfo describes GetAuthenticationProfileInfo. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetAuthenticationProfileInfo = soap.Operation{
 	Service: "http://www.onvif.org/ver10/authenticationbehavior/wsdl",
 	Name:    "GetAuthenticationProfileInfo",
 	Action:  ActionGetAuthenticationProfileInfo,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/authenticationbehavior/wsdl", Local: "GetAuthenticationProfileInfo"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/authenticationbehavior/wsdl", Local: "GetAuthenticationProfileInfoResponse"},
 }
 
 // GetAuthenticationProfileInfo is a service portType operation.
@@ -408,12 +412,14 @@ func GetAuthenticationProfileInfo(ctx context.Context, caller soap.Caller, req G
 // ActionGetAuthenticationProfileInfoList is the SOAP action for GetAuthenticationProfileInfoList, as the WSDL binding writes it.
 const ActionGetAuthenticationProfileInfoList = "http://www.onvif.org/ver10/authenticationbehavior/wsdl/GetAuthenticationProfileInfoList"
 
-// OpGetAuthenticationProfileInfoList describes GetAuthenticationProfileInfoList. The body element is the WSDL input element.
+// OpGetAuthenticationProfileInfoList describes GetAuthenticationProfileInfoList. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetAuthenticationProfileInfoList = soap.Operation{
 	Service: "http://www.onvif.org/ver10/authenticationbehavior/wsdl",
 	Name:    "GetAuthenticationProfileInfoList",
 	Action:  ActionGetAuthenticationProfileInfoList,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/authenticationbehavior/wsdl", Local: "GetAuthenticationProfileInfoList"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/authenticationbehavior/wsdl", Local: "GetAuthenticationProfileInfoListResponse"},
 }
 
 // GetAuthenticationProfileInfoList is a service portType operation.
@@ -429,12 +435,14 @@ func GetAuthenticationProfileInfoList(ctx context.Context, caller soap.Caller, r
 // ActionGetAuthenticationProfiles is the SOAP action for GetAuthenticationProfiles, as the WSDL binding writes it.
 const ActionGetAuthenticationProfiles = "http://www.onvif.org/ver10/authenticationbehavior/wsdl/GetAuthenticationProfiles"
 
-// OpGetAuthenticationProfiles describes GetAuthenticationProfiles. The body element is the WSDL input element.
+// OpGetAuthenticationProfiles describes GetAuthenticationProfiles. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetAuthenticationProfiles = soap.Operation{
 	Service: "http://www.onvif.org/ver10/authenticationbehavior/wsdl",
 	Name:    "GetAuthenticationProfiles",
 	Action:  ActionGetAuthenticationProfiles,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/authenticationbehavior/wsdl", Local: "GetAuthenticationProfiles"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/authenticationbehavior/wsdl", Local: "GetAuthenticationProfilesResponse"},
 }
 
 // GetAuthenticationProfiles is a service portType operation.
@@ -450,12 +458,14 @@ func GetAuthenticationProfiles(ctx context.Context, caller soap.Caller, req GetA
 // ActionGetAuthenticationProfileList is the SOAP action for GetAuthenticationProfileList, as the WSDL binding writes it.
 const ActionGetAuthenticationProfileList = "http://www.onvif.org/ver10/authenticationbehavior/wsdl/GetAuthenticationProfileList"
 
-// OpGetAuthenticationProfileList describes GetAuthenticationProfileList. The body element is the WSDL input element.
+// OpGetAuthenticationProfileList describes GetAuthenticationProfileList. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetAuthenticationProfileList = soap.Operation{
 	Service: "http://www.onvif.org/ver10/authenticationbehavior/wsdl",
 	Name:    "GetAuthenticationProfileList",
 	Action:  ActionGetAuthenticationProfileList,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/authenticationbehavior/wsdl", Local: "GetAuthenticationProfileList"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/authenticationbehavior/wsdl", Local: "GetAuthenticationProfileListResponse"},
 }
 
 // GetAuthenticationProfileList is a service portType operation.
@@ -471,12 +481,14 @@ func GetAuthenticationProfileList(ctx context.Context, caller soap.Caller, req G
 // ActionCreateAuthenticationProfile is the SOAP action for CreateAuthenticationProfile, as the WSDL binding writes it.
 const ActionCreateAuthenticationProfile = "http://www.onvif.org/ver10/authenticationbehavior/wsdl/CreateAuthenticationProfile"
 
-// OpCreateAuthenticationProfile describes CreateAuthenticationProfile. The body element is the WSDL input element.
+// OpCreateAuthenticationProfile describes CreateAuthenticationProfile. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpCreateAuthenticationProfile = soap.Operation{
 	Service: "http://www.onvif.org/ver10/authenticationbehavior/wsdl",
 	Name:    "CreateAuthenticationProfile",
 	Action:  ActionCreateAuthenticationProfile,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/authenticationbehavior/wsdl", Local: "CreateAuthenticationProfile"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/authenticationbehavior/wsdl", Local: "CreateAuthenticationProfileResponse"},
 }
 
 // CreateAuthenticationProfile is a service portType operation.
@@ -492,12 +504,14 @@ func CreateAuthenticationProfile(ctx context.Context, caller soap.Caller, req Cr
 // ActionSetAuthenticationProfile is the SOAP action for SetAuthenticationProfile, as the WSDL binding writes it.
 const ActionSetAuthenticationProfile = "http://www.onvif.org/ver10/authenticationbehavior/wsdl/SetAuthenticationProfile"
 
-// OpSetAuthenticationProfile describes SetAuthenticationProfile. The body element is the WSDL input element.
+// OpSetAuthenticationProfile describes SetAuthenticationProfile. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpSetAuthenticationProfile = soap.Operation{
 	Service: "http://www.onvif.org/ver10/authenticationbehavior/wsdl",
 	Name:    "SetAuthenticationProfile",
 	Action:  ActionSetAuthenticationProfile,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/authenticationbehavior/wsdl", Local: "SetAuthenticationProfile"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/authenticationbehavior/wsdl", Local: "SetAuthenticationProfileResponse"},
 }
 
 // SetAuthenticationProfile is a service portType operation.
@@ -513,12 +527,14 @@ func SetAuthenticationProfile(ctx context.Context, caller soap.Caller, req SetAu
 // ActionModifyAuthenticationProfile is the SOAP action for ModifyAuthenticationProfile, as the WSDL binding writes it.
 const ActionModifyAuthenticationProfile = "http://www.onvif.org/ver10/authenticationbehavior/wsdl/ModifyAuthenticationProfile"
 
-// OpModifyAuthenticationProfile describes ModifyAuthenticationProfile. The body element is the WSDL input element.
+// OpModifyAuthenticationProfile describes ModifyAuthenticationProfile. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpModifyAuthenticationProfile = soap.Operation{
 	Service: "http://www.onvif.org/ver10/authenticationbehavior/wsdl",
 	Name:    "ModifyAuthenticationProfile",
 	Action:  ActionModifyAuthenticationProfile,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/authenticationbehavior/wsdl", Local: "ModifyAuthenticationProfile"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/authenticationbehavior/wsdl", Local: "ModifyAuthenticationProfileResponse"},
 }
 
 // ModifyAuthenticationProfile is a service portType operation.
@@ -534,12 +550,14 @@ func ModifyAuthenticationProfile(ctx context.Context, caller soap.Caller, req Mo
 // ActionDeleteAuthenticationProfile is the SOAP action for DeleteAuthenticationProfile, as the WSDL binding writes it.
 const ActionDeleteAuthenticationProfile = "http://www.onvif.org/ver10/authenticationbehavior/wsdl/DeleteAuthenticationProfile"
 
-// OpDeleteAuthenticationProfile describes DeleteAuthenticationProfile. The body element is the WSDL input element.
+// OpDeleteAuthenticationProfile describes DeleteAuthenticationProfile. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpDeleteAuthenticationProfile = soap.Operation{
 	Service: "http://www.onvif.org/ver10/authenticationbehavior/wsdl",
 	Name:    "DeleteAuthenticationProfile",
 	Action:  ActionDeleteAuthenticationProfile,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/authenticationbehavior/wsdl", Local: "DeleteAuthenticationProfile"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/authenticationbehavior/wsdl", Local: "DeleteAuthenticationProfileResponse"},
 }
 
 // DeleteAuthenticationProfile is a service portType operation.
@@ -555,12 +573,14 @@ func DeleteAuthenticationProfile(ctx context.Context, caller soap.Caller, req De
 // ActionGetSecurityLevelInfo is the SOAP action for GetSecurityLevelInfo, as the WSDL binding writes it.
 const ActionGetSecurityLevelInfo = "http://www.onvif.org/ver10/authenticationbehavior/wsdl/GetSecurityLevelInfo"
 
-// OpGetSecurityLevelInfo describes GetSecurityLevelInfo. The body element is the WSDL input element.
+// OpGetSecurityLevelInfo describes GetSecurityLevelInfo. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetSecurityLevelInfo = soap.Operation{
 	Service: "http://www.onvif.org/ver10/authenticationbehavior/wsdl",
 	Name:    "GetSecurityLevelInfo",
 	Action:  ActionGetSecurityLevelInfo,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/authenticationbehavior/wsdl", Local: "GetSecurityLevelInfo"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/authenticationbehavior/wsdl", Local: "GetSecurityLevelInfoResponse"},
 }
 
 // GetSecurityLevelInfo is a service portType operation.
@@ -576,12 +596,14 @@ func GetSecurityLevelInfo(ctx context.Context, caller soap.Caller, req GetSecuri
 // ActionGetSecurityLevelInfoList is the SOAP action for GetSecurityLevelInfoList, as the WSDL binding writes it.
 const ActionGetSecurityLevelInfoList = "http://www.onvif.org/ver10/authenticationbehavior/wsdl/GetSecurityLevelInfoList"
 
-// OpGetSecurityLevelInfoList describes GetSecurityLevelInfoList. The body element is the WSDL input element.
+// OpGetSecurityLevelInfoList describes GetSecurityLevelInfoList. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetSecurityLevelInfoList = soap.Operation{
 	Service: "http://www.onvif.org/ver10/authenticationbehavior/wsdl",
 	Name:    "GetSecurityLevelInfoList",
 	Action:  ActionGetSecurityLevelInfoList,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/authenticationbehavior/wsdl", Local: "GetSecurityLevelInfoList"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/authenticationbehavior/wsdl", Local: "GetSecurityLevelInfoListResponse"},
 }
 
 // GetSecurityLevelInfoList is a service portType operation.
@@ -597,12 +619,14 @@ func GetSecurityLevelInfoList(ctx context.Context, caller soap.Caller, req GetSe
 // ActionGetSecurityLevels is the SOAP action for GetSecurityLevels, as the WSDL binding writes it.
 const ActionGetSecurityLevels = "http://www.onvif.org/ver10/authenticationbehavior/wsdl/GetSecurityLevels"
 
-// OpGetSecurityLevels describes GetSecurityLevels. The body element is the WSDL input element.
+// OpGetSecurityLevels describes GetSecurityLevels. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetSecurityLevels = soap.Operation{
 	Service: "http://www.onvif.org/ver10/authenticationbehavior/wsdl",
 	Name:    "GetSecurityLevels",
 	Action:  ActionGetSecurityLevels,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/authenticationbehavior/wsdl", Local: "GetSecurityLevels"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/authenticationbehavior/wsdl", Local: "GetSecurityLevelsResponse"},
 }
 
 // GetSecurityLevels is a service portType operation.
@@ -618,12 +642,14 @@ func GetSecurityLevels(ctx context.Context, caller soap.Caller, req GetSecurityL
 // ActionGetSecurityLevelList is the SOAP action for GetSecurityLevelList, as the WSDL binding writes it.
 const ActionGetSecurityLevelList = "http://www.onvif.org/ver10/authenticationbehavior/wsdl/GetSecurityLevelList"
 
-// OpGetSecurityLevelList describes GetSecurityLevelList. The body element is the WSDL input element.
+// OpGetSecurityLevelList describes GetSecurityLevelList. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetSecurityLevelList = soap.Operation{
 	Service: "http://www.onvif.org/ver10/authenticationbehavior/wsdl",
 	Name:    "GetSecurityLevelList",
 	Action:  ActionGetSecurityLevelList,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/authenticationbehavior/wsdl", Local: "GetSecurityLevelList"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/authenticationbehavior/wsdl", Local: "GetSecurityLevelListResponse"},
 }
 
 // GetSecurityLevelList is a service portType operation.
@@ -639,12 +665,14 @@ func GetSecurityLevelList(ctx context.Context, caller soap.Caller, req GetSecuri
 // ActionCreateSecurityLevel is the SOAP action for CreateSecurityLevel, as the WSDL binding writes it.
 const ActionCreateSecurityLevel = "http://www.onvif.org/ver10/authenticationbehavior/wsdl/CreateSecurityLevel"
 
-// OpCreateSecurityLevel describes CreateSecurityLevel. The body element is the WSDL input element.
+// OpCreateSecurityLevel describes CreateSecurityLevel. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpCreateSecurityLevel = soap.Operation{
 	Service: "http://www.onvif.org/ver10/authenticationbehavior/wsdl",
 	Name:    "CreateSecurityLevel",
 	Action:  ActionCreateSecurityLevel,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/authenticationbehavior/wsdl", Local: "CreateSecurityLevel"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/authenticationbehavior/wsdl", Local: "CreateSecurityLevelResponse"},
 }
 
 // CreateSecurityLevel is a service portType operation.
@@ -660,12 +688,14 @@ func CreateSecurityLevel(ctx context.Context, caller soap.Caller, req CreateSecu
 // ActionSetSecurityLevel is the SOAP action for SetSecurityLevel, as the WSDL binding writes it.
 const ActionSetSecurityLevel = "http://www.onvif.org/ver10/authenticationbehavior/wsdl/SetSecurityLevel"
 
-// OpSetSecurityLevel describes SetSecurityLevel. The body element is the WSDL input element.
+// OpSetSecurityLevel describes SetSecurityLevel. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpSetSecurityLevel = soap.Operation{
 	Service: "http://www.onvif.org/ver10/authenticationbehavior/wsdl",
 	Name:    "SetSecurityLevel",
 	Action:  ActionSetSecurityLevel,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/authenticationbehavior/wsdl", Local: "SetSecurityLevel"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/authenticationbehavior/wsdl", Local: "SetSecurityLevelResponse"},
 }
 
 // SetSecurityLevel is a service portType operation.
@@ -681,12 +711,14 @@ func SetSecurityLevel(ctx context.Context, caller soap.Caller, req SetSecurityLe
 // ActionModifySecurityLevel is the SOAP action for ModifySecurityLevel, as the WSDL binding writes it.
 const ActionModifySecurityLevel = "http://www.onvif.org/ver10/authenticationbehavior/wsdl/ModifySecurityLevel"
 
-// OpModifySecurityLevel describes ModifySecurityLevel. The body element is the WSDL input element.
+// OpModifySecurityLevel describes ModifySecurityLevel. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpModifySecurityLevel = soap.Operation{
 	Service: "http://www.onvif.org/ver10/authenticationbehavior/wsdl",
 	Name:    "ModifySecurityLevel",
 	Action:  ActionModifySecurityLevel,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/authenticationbehavior/wsdl", Local: "ModifySecurityLevel"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/authenticationbehavior/wsdl", Local: "ModifySecurityLevelResponse"},
 }
 
 // ModifySecurityLevel is a service portType operation.
@@ -702,12 +734,14 @@ func ModifySecurityLevel(ctx context.Context, caller soap.Caller, req ModifySecu
 // ActionDeleteSecurityLevel is the SOAP action for DeleteSecurityLevel, as the WSDL binding writes it.
 const ActionDeleteSecurityLevel = "http://www.onvif.org/ver10/authenticationbehavior/wsdl/DeleteSecurityLevel"
 
-// OpDeleteSecurityLevel describes DeleteSecurityLevel. The body element is the WSDL input element.
+// OpDeleteSecurityLevel describes DeleteSecurityLevel. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpDeleteSecurityLevel = soap.Operation{
 	Service: "http://www.onvif.org/ver10/authenticationbehavior/wsdl",
 	Name:    "DeleteSecurityLevel",
 	Action:  ActionDeleteSecurityLevel,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/authenticationbehavior/wsdl", Local: "DeleteSecurityLevel"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/authenticationbehavior/wsdl", Local: "DeleteSecurityLevelResponse"},
 }
 
 // DeleteSecurityLevel is a service portType operation.

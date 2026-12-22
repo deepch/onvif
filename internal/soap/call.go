@@ -22,6 +22,11 @@ import (
 // the Content-Type action parameter and in the WS-Addressing Action header
 // when one is written.
 //
+// Output is the SOAP body element of the reply, taken from the WSDL
+// output message. When it is set, a reply whose body element has another
+// local name fails with an *UnexpectedElementError instead of decoding
+// into an empty value. An empty Output is not checked.
+//
 // Endpoint, when set, is the address the call is posted to. It is sent as
 // given and is not rerouted. An empty Endpoint is routed by Service.
 //
@@ -35,6 +40,7 @@ type Operation struct {
 	Name     string
 	Action   string
 	Input    xml.Name
+	Output   xml.Name
 	Endpoint string
 	Alias    string
 	Header   Header
