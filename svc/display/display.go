@@ -189,12 +189,14 @@ type SetPaneConfigurationsResponse struct {
 // ActionGetServiceCapabilities is the SOAP action for GetServiceCapabilities, as the WSDL binding writes it.
 const ActionGetServiceCapabilities = "http://www.onvif.org/ver10/display/wsdl/GetServiceCapabilities"
 
-// OpGetServiceCapabilities describes GetServiceCapabilities. The body element is the WSDL input element.
+// OpGetServiceCapabilities describes GetServiceCapabilities. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetServiceCapabilities = soap.Operation{
 	Service: "http://www.onvif.org/ver10/display/wsdl",
 	Name:    "GetServiceCapabilities",
 	Action:  ActionGetServiceCapabilities,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/display/wsdl", Local: "GetServiceCapabilities"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/display/wsdl", Local: "GetServiceCapabilitiesResponse"},
 }
 
 // GetServiceCapabilities is a service portType operation.
@@ -210,12 +212,14 @@ func GetServiceCapabilities(ctx context.Context, caller soap.Caller, req GetServ
 // ActionGetLayout is the SOAP action for GetLayout, as the WSDL binding writes it.
 const ActionGetLayout = "http://www.onvif.org/ver10/display/wsdl/GetLayout"
 
-// OpGetLayout describes GetLayout. The body element is the WSDL input element.
+// OpGetLayout describes GetLayout. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetLayout = soap.Operation{
 	Service: "http://www.onvif.org/ver10/display/wsdl",
 	Name:    "GetLayout",
 	Action:  ActionGetLayout,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/display/wsdl", Local: "GetLayout"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/display/wsdl", Local: "GetLayoutResponse"},
 }
 
 // GetLayout is a service portType operation.
@@ -231,12 +235,14 @@ func GetLayout(ctx context.Context, caller soap.Caller, req GetLayoutRequest) (*
 // ActionSetLayout is the SOAP action for SetLayout, as the WSDL binding writes it.
 const ActionSetLayout = "http://www.onvif.org/ver10/display/wsdl/SetLayout"
 
-// OpSetLayout describes SetLayout. The body element is the WSDL input element.
+// OpSetLayout describes SetLayout. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpSetLayout = soap.Operation{
 	Service: "http://www.onvif.org/ver10/display/wsdl",
 	Name:    "SetLayout",
 	Action:  ActionSetLayout,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/display/wsdl", Local: "SetLayout"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/display/wsdl", Local: "SetLayoutResponse"},
 }
 
 // SetLayout is a service portType operation.
@@ -252,12 +258,14 @@ func SetLayout(ctx context.Context, caller soap.Caller, req SetLayoutRequest) (*
 // ActionGetDisplayOptions is the SOAP action for GetDisplayOptions, as the WSDL binding writes it.
 const ActionGetDisplayOptions = "http://www.onvif.org/ver10/display/wsdl/GetDisplayOptions"
 
-// OpGetDisplayOptions describes GetDisplayOptions. The body element is the WSDL input element.
+// OpGetDisplayOptions describes GetDisplayOptions. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetDisplayOptions = soap.Operation{
 	Service: "http://www.onvif.org/ver10/display/wsdl",
 	Name:    "GetDisplayOptions",
 	Action:  ActionGetDisplayOptions,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/display/wsdl", Local: "GetDisplayOptions"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/display/wsdl", Local: "GetDisplayOptionsResponse"},
 }
 
 // GetDisplayOptions is a service portType operation.
@@ -273,12 +281,14 @@ func GetDisplayOptions(ctx context.Context, caller soap.Caller, req GetDisplayOp
 // ActionGetPaneConfigurations is the SOAP action for GetPaneConfigurations, as the WSDL binding writes it.
 const ActionGetPaneConfigurations = "http://www.onvif.org/ver10/display/wsdl/GetPaneConfigurations"
 
-// OpGetPaneConfigurations describes GetPaneConfigurations. The body element is the WSDL input element.
+// OpGetPaneConfigurations describes GetPaneConfigurations. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetPaneConfigurations = soap.Operation{
 	Service: "http://www.onvif.org/ver10/display/wsdl",
 	Name:    "GetPaneConfigurations",
 	Action:  ActionGetPaneConfigurations,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/display/wsdl", Local: "GetPaneConfigurations"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/display/wsdl", Local: "GetPaneConfigurationsResponse"},
 }
 
 // GetPaneConfigurations is a service portType operation.
@@ -294,12 +304,14 @@ func GetPaneConfigurations(ctx context.Context, caller soap.Caller, req GetPaneC
 // ActionGetPaneConfiguration is the SOAP action for GetPaneConfiguration, as the WSDL binding writes it.
 const ActionGetPaneConfiguration = "http://www.onvif.org/ver10/display/wsdl/GetPaneConfiguration"
 
-// OpGetPaneConfiguration describes GetPaneConfiguration. The body element is the WSDL input element.
+// OpGetPaneConfiguration describes GetPaneConfiguration. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetPaneConfiguration = soap.Operation{
 	Service: "http://www.onvif.org/ver10/display/wsdl",
 	Name:    "GetPaneConfiguration",
 	Action:  ActionGetPaneConfiguration,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/display/wsdl", Local: "GetPaneConfiguration"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/display/wsdl", Local: "GetPaneConfigurationResponse"},
 }
 
 // GetPaneConfiguration is a service portType operation.
@@ -315,12 +327,14 @@ func GetPaneConfiguration(ctx context.Context, caller soap.Caller, req GetPaneCo
 // ActionSetPaneConfigurations is the SOAP action for SetPaneConfigurations, as the WSDL binding writes it.
 const ActionSetPaneConfigurations = "http://www.onvif.org/ver10/display/wsdl/SetPaneConfigurations"
 
-// OpSetPaneConfigurations describes SetPaneConfigurations. The body element is the WSDL input element.
+// OpSetPaneConfigurations describes SetPaneConfigurations. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpSetPaneConfigurations = soap.Operation{
 	Service: "http://www.onvif.org/ver10/display/wsdl",
 	Name:    "SetPaneConfigurations",
 	Action:  ActionSetPaneConfigurations,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/display/wsdl", Local: "SetPaneConfigurations"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/display/wsdl", Local: "SetPaneConfigurationsResponse"},
 }
 
 // SetPaneConfigurations is a service portType operation.
@@ -336,12 +350,14 @@ func SetPaneConfigurations(ctx context.Context, caller soap.Caller, req SetPaneC
 // ActionSetPaneConfiguration is the SOAP action for SetPaneConfiguration, as the WSDL binding writes it.
 const ActionSetPaneConfiguration = "http://www.onvif.org/ver10/display/wsdl/SetPaneConfiguration"
 
-// OpSetPaneConfiguration describes SetPaneConfiguration. The body element is the WSDL input element.
+// OpSetPaneConfiguration describes SetPaneConfiguration. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpSetPaneConfiguration = soap.Operation{
 	Service: "http://www.onvif.org/ver10/display/wsdl",
 	Name:    "SetPaneConfiguration",
 	Action:  ActionSetPaneConfiguration,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/display/wsdl", Local: "SetPaneConfiguration"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/display/wsdl", Local: "SetPaneConfigurationResponse"},
 }
 
 // SetPaneConfiguration is a service portType operation.
@@ -357,12 +373,14 @@ func SetPaneConfiguration(ctx context.Context, caller soap.Caller, req SetPaneCo
 // ActionCreatePaneConfiguration is the SOAP action for CreatePaneConfiguration, as the WSDL binding writes it.
 const ActionCreatePaneConfiguration = "http://www.onvif.org/ver10/display/wsdl/CreatePaneConfiguration"
 
-// OpCreatePaneConfiguration describes CreatePaneConfiguration. The body element is the WSDL input element.
+// OpCreatePaneConfiguration describes CreatePaneConfiguration. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpCreatePaneConfiguration = soap.Operation{
 	Service: "http://www.onvif.org/ver10/display/wsdl",
 	Name:    "CreatePaneConfiguration",
 	Action:  ActionCreatePaneConfiguration,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/display/wsdl", Local: "CreatePaneConfiguration"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/display/wsdl", Local: "CreatePaneConfigurationResponse"},
 }
 
 // CreatePaneConfiguration is a service portType operation.
@@ -378,12 +396,14 @@ func CreatePaneConfiguration(ctx context.Context, caller soap.Caller, req Create
 // ActionDeletePaneConfiguration is the SOAP action for DeletePaneConfiguration, as the WSDL binding writes it.
 const ActionDeletePaneConfiguration = "http://www.onvif.org/ver10/display/wsdl/DeletePaneConfiguration"
 
-// OpDeletePaneConfiguration describes DeletePaneConfiguration. The body element is the WSDL input element.
+// OpDeletePaneConfiguration describes DeletePaneConfiguration. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpDeletePaneConfiguration = soap.Operation{
 	Service: "http://www.onvif.org/ver10/display/wsdl",
 	Name:    "DeletePaneConfiguration",
 	Action:  ActionDeletePaneConfiguration,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/display/wsdl", Local: "DeletePaneConfiguration"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/display/wsdl", Local: "DeletePaneConfigurationResponse"},
 }
 
 // DeletePaneConfiguration is a service portType operation.

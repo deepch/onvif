@@ -1,7 +1,9 @@
 package onvif_test
 
 import (
+	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"log"
 
@@ -250,4 +252,37 @@ func Example_ptzStatus() {
 	// pan/tilt IDLE
 	// preset 1 Home
 	// preset 2 Entrance
+}
+
+// WithResponseBody hands the raw SOAP answer to a function before it is
+// decoded, for logging or debugging. WithMaxResponseSize bounds the
+// answers the session reads.
+func ExampleWithResponseBody() {
+	camera := exampleCamera()
+	defer camera.Close()
+
+	session, err := onvif.Open(onvif.Config{Endpoint: camera.URL + exampleDevicePath},
+		onvif.WithMaxResponseSize(1<<20),
+	)
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer session.Close()
+
+	var raw []byte
+	ctx := onvif.WithResponseBody(context.Background(), func(body []byte) {
+		raw = append(raw[:0], body...)
+	})
+	info, err := device.GetDeviceInformation(ctx, session, device.GetDeviceInformationRequest{})
+	switch {
+	case errors.Is(err, onvif.ErrUnexpectedResponse):
+		log.Fatalf("camera answered another element: %v\n%s", err, raw)
+	case err != nil:
+		log.Fatal(err)
+	}
+	fmt.Println("model:", info.Model)
+	fmt.Println("raw answer kept:", bytes.Contains(raw, []byte("GetDeviceInformationResponse")))
+	// Output:
+	// model: Scripted Camera
+	// raw answer kept: true
 }

@@ -401,12 +401,14 @@ type UnlockDoorResponse struct {
 // ActionGetServiceCapabilities is the SOAP action for GetServiceCapabilities, as the WSDL binding writes it.
 const ActionGetServiceCapabilities = "http://www.onvif.org/ver10/doorcontrol/wsdl/GetServiceCapabilities"
 
-// OpGetServiceCapabilities describes GetServiceCapabilities. The body element is the WSDL input element.
+// OpGetServiceCapabilities describes GetServiceCapabilities. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetServiceCapabilities = soap.Operation{
 	Service: "http://www.onvif.org/ver10/doorcontrol/wsdl",
 	Name:    "GetServiceCapabilities",
 	Action:  ActionGetServiceCapabilities,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/doorcontrol/wsdl", Local: "GetServiceCapabilities"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/doorcontrol/wsdl", Local: "GetServiceCapabilitiesResponse"},
 }
 
 // GetServiceCapabilities is a service portType operation.
@@ -422,12 +424,14 @@ func GetServiceCapabilities(ctx context.Context, caller soap.Caller, req GetServ
 // ActionGetDoorInfoList is the SOAP action for GetDoorInfoList, as the WSDL binding writes it.
 const ActionGetDoorInfoList = "http://www.onvif.org/ver10/doorcontrol/wsdl/GetDoorInfoList"
 
-// OpGetDoorInfoList describes GetDoorInfoList. The body element is the WSDL input element.
+// OpGetDoorInfoList describes GetDoorInfoList. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetDoorInfoList = soap.Operation{
 	Service: "http://www.onvif.org/ver10/doorcontrol/wsdl",
 	Name:    "GetDoorInfoList",
 	Action:  ActionGetDoorInfoList,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/doorcontrol/wsdl", Local: "GetDoorInfoList"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/doorcontrol/wsdl", Local: "GetDoorInfoListResponse"},
 }
 
 // GetDoorInfoList is a service portType operation.
@@ -443,12 +447,14 @@ func GetDoorInfoList(ctx context.Context, caller soap.Caller, req GetDoorInfoLis
 // ActionGetDoorInfo is the SOAP action for GetDoorInfo, as the WSDL binding writes it.
 const ActionGetDoorInfo = "http://www.onvif.org/ver10/doorcontrol/wsdl/GetDoorInfo"
 
-// OpGetDoorInfo describes GetDoorInfo. The body element is the WSDL input element.
+// OpGetDoorInfo describes GetDoorInfo. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetDoorInfo = soap.Operation{
 	Service: "http://www.onvif.org/ver10/doorcontrol/wsdl",
 	Name:    "GetDoorInfo",
 	Action:  ActionGetDoorInfo,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/doorcontrol/wsdl", Local: "GetDoorInfo"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/doorcontrol/wsdl", Local: "GetDoorInfoResponse"},
 }
 
 // GetDoorInfo is a service portType operation.
@@ -464,12 +470,14 @@ func GetDoorInfo(ctx context.Context, caller soap.Caller, req GetDoorInfoRequest
 // ActionGetDoorList is the SOAP action for GetDoorList, as the WSDL binding writes it.
 const ActionGetDoorList = "http://www.onvif.org/ver10/doorcontrol/wsdl/GetDoorList"
 
-// OpGetDoorList describes GetDoorList. The body element is the WSDL input element.
+// OpGetDoorList describes GetDoorList. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetDoorList = soap.Operation{
 	Service: "http://www.onvif.org/ver10/doorcontrol/wsdl",
 	Name:    "GetDoorList",
 	Action:  ActionGetDoorList,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/doorcontrol/wsdl", Local: "GetDoorList"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/doorcontrol/wsdl", Local: "GetDoorListResponse"},
 }
 
 // GetDoorList is a service portType operation.
@@ -485,12 +493,14 @@ func GetDoorList(ctx context.Context, caller soap.Caller, req GetDoorListRequest
 // ActionGetDoors is the SOAP action for GetDoors, as the WSDL binding writes it.
 const ActionGetDoors = "http://www.onvif.org/ver10/doorcontrol/wsdl/GetDoors"
 
-// OpGetDoors describes GetDoors. The body element is the WSDL input element.
+// OpGetDoors describes GetDoors. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetDoors = soap.Operation{
 	Service: "http://www.onvif.org/ver10/doorcontrol/wsdl",
 	Name:    "GetDoors",
 	Action:  ActionGetDoors,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/doorcontrol/wsdl", Local: "GetDoors"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/doorcontrol/wsdl", Local: "GetDoorsResponse"},
 }
 
 // GetDoors is a service portType operation.
@@ -506,12 +516,14 @@ func GetDoors(ctx context.Context, caller soap.Caller, req GetDoorsRequest) (*Ge
 // ActionCreateDoor is the SOAP action for CreateDoor, as the WSDL binding writes it.
 const ActionCreateDoor = "http://www.onvif.org/ver10/doorcontrol/wsdl/CreateDoor"
 
-// OpCreateDoor describes CreateDoor. The body element is the WSDL input element.
+// OpCreateDoor describes CreateDoor. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpCreateDoor = soap.Operation{
 	Service: "http://www.onvif.org/ver10/doorcontrol/wsdl",
 	Name:    "CreateDoor",
 	Action:  ActionCreateDoor,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/doorcontrol/wsdl", Local: "CreateDoor"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/doorcontrol/wsdl", Local: "CreateDoorResponse"},
 }
 
 // CreateDoor is a service portType operation.
@@ -527,12 +539,14 @@ func CreateDoor(ctx context.Context, caller soap.Caller, req CreateDoorRequest) 
 // ActionSetDoor is the SOAP action for SetDoor, as the WSDL binding writes it.
 const ActionSetDoor = "http://www.onvif.org/ver10/doorcontrol/wsdl/SetDoor"
 
-// OpSetDoor describes SetDoor. The body element is the WSDL input element.
+// OpSetDoor describes SetDoor. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpSetDoor = soap.Operation{
 	Service: "http://www.onvif.org/ver10/doorcontrol/wsdl",
 	Name:    "SetDoor",
 	Action:  ActionSetDoor,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/doorcontrol/wsdl", Local: "SetDoor"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/doorcontrol/wsdl", Local: "SetDoorResponse"},
 }
 
 // SetDoor is a service portType operation.
@@ -548,12 +562,14 @@ func SetDoor(ctx context.Context, caller soap.Caller, req SetDoorRequest) (*SetD
 // ActionModifyDoor is the SOAP action for ModifyDoor, as the WSDL binding writes it.
 const ActionModifyDoor = "http://www.onvif.org/ver10/doorcontrol/wsdl/ModifyDoor"
 
-// OpModifyDoor describes ModifyDoor. The body element is the WSDL input element.
+// OpModifyDoor describes ModifyDoor. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpModifyDoor = soap.Operation{
 	Service: "http://www.onvif.org/ver10/doorcontrol/wsdl",
 	Name:    "ModifyDoor",
 	Action:  ActionModifyDoor,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/doorcontrol/wsdl", Local: "ModifyDoor"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/doorcontrol/wsdl", Local: "ModifyDoorResponse"},
 }
 
 // ModifyDoor is a service portType operation.
@@ -569,12 +585,14 @@ func ModifyDoor(ctx context.Context, caller soap.Caller, req ModifyDoorRequest) 
 // ActionDeleteDoor is the SOAP action for DeleteDoor, as the WSDL binding writes it.
 const ActionDeleteDoor = "http://www.onvif.org/ver10/doorcontrol/wsdl/DeleteDoor"
 
-// OpDeleteDoor describes DeleteDoor. The body element is the WSDL input element.
+// OpDeleteDoor describes DeleteDoor. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpDeleteDoor = soap.Operation{
 	Service: "http://www.onvif.org/ver10/doorcontrol/wsdl",
 	Name:    "DeleteDoor",
 	Action:  ActionDeleteDoor,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/doorcontrol/wsdl", Local: "DeleteDoor"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/doorcontrol/wsdl", Local: "DeleteDoorResponse"},
 }
 
 // DeleteDoor is a service portType operation.
@@ -590,12 +608,14 @@ func DeleteDoor(ctx context.Context, caller soap.Caller, req DeleteDoorRequest) 
 // ActionGetDoorState is the SOAP action for GetDoorState, as the WSDL binding writes it.
 const ActionGetDoorState = "http://www.onvif.org/ver10/doorcontrol/wsdl/GetDoorState"
 
-// OpGetDoorState describes GetDoorState. The body element is the WSDL input element.
+// OpGetDoorState describes GetDoorState. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetDoorState = soap.Operation{
 	Service: "http://www.onvif.org/ver10/doorcontrol/wsdl",
 	Name:    "GetDoorState",
 	Action:  ActionGetDoorState,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/doorcontrol/wsdl", Local: "GetDoorState"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/doorcontrol/wsdl", Local: "GetDoorStateResponse"},
 }
 
 // GetDoorState is a service portType operation.
@@ -611,12 +631,14 @@ func GetDoorState(ctx context.Context, caller soap.Caller, req GetDoorStateReque
 // ActionAccessDoor is the SOAP action for AccessDoor, as the WSDL binding writes it.
 const ActionAccessDoor = "http://www.onvif.org/ver10/doorcontrol/wsdl/AccessDoor"
 
-// OpAccessDoor describes AccessDoor. The body element is the WSDL input element.
+// OpAccessDoor describes AccessDoor. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpAccessDoor = soap.Operation{
 	Service: "http://www.onvif.org/ver10/doorcontrol/wsdl",
 	Name:    "AccessDoor",
 	Action:  ActionAccessDoor,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/doorcontrol/wsdl", Local: "AccessDoor"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/doorcontrol/wsdl", Local: "AccessDoorResponse"},
 }
 
 // AccessDoor is a service portType operation.
@@ -632,12 +654,14 @@ func AccessDoor(ctx context.Context, caller soap.Caller, req AccessDoorRequest) 
 // ActionLockDoor is the SOAP action for LockDoor, as the WSDL binding writes it.
 const ActionLockDoor = "http://www.onvif.org/ver10/doorcontrol/wsdl/LockDoor"
 
-// OpLockDoor describes LockDoor. The body element is the WSDL input element.
+// OpLockDoor describes LockDoor. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpLockDoor = soap.Operation{
 	Service: "http://www.onvif.org/ver10/doorcontrol/wsdl",
 	Name:    "LockDoor",
 	Action:  ActionLockDoor,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/doorcontrol/wsdl", Local: "LockDoor"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/doorcontrol/wsdl", Local: "LockDoorResponse"},
 }
 
 // LockDoor is a service portType operation.
@@ -653,12 +677,14 @@ func LockDoor(ctx context.Context, caller soap.Caller, req LockDoorRequest) (*Lo
 // ActionUnlockDoor is the SOAP action for UnlockDoor, as the WSDL binding writes it.
 const ActionUnlockDoor = "http://www.onvif.org/ver10/doorcontrol/wsdl/UnlockDoor"
 
-// OpUnlockDoor describes UnlockDoor. The body element is the WSDL input element.
+// OpUnlockDoor describes UnlockDoor. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpUnlockDoor = soap.Operation{
 	Service: "http://www.onvif.org/ver10/doorcontrol/wsdl",
 	Name:    "UnlockDoor",
 	Action:  ActionUnlockDoor,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/doorcontrol/wsdl", Local: "UnlockDoor"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/doorcontrol/wsdl", Local: "UnlockDoorResponse"},
 }
 
 // UnlockDoor is a service portType operation.
@@ -674,12 +700,14 @@ func UnlockDoor(ctx context.Context, caller soap.Caller, req UnlockDoorRequest) 
 // ActionBlockDoor is the SOAP action for BlockDoor, as the WSDL binding writes it.
 const ActionBlockDoor = "http://www.onvif.org/ver10/doorcontrol/wsdl/BlockDoor"
 
-// OpBlockDoor describes BlockDoor. The body element is the WSDL input element.
+// OpBlockDoor describes BlockDoor. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpBlockDoor = soap.Operation{
 	Service: "http://www.onvif.org/ver10/doorcontrol/wsdl",
 	Name:    "BlockDoor",
 	Action:  ActionBlockDoor,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/doorcontrol/wsdl", Local: "BlockDoor"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/doorcontrol/wsdl", Local: "BlockDoorResponse"},
 }
 
 // BlockDoor is a service portType operation.
@@ -695,12 +723,14 @@ func BlockDoor(ctx context.Context, caller soap.Caller, req BlockDoorRequest) (*
 // ActionLockDownDoor is the SOAP action for LockDownDoor, as the WSDL binding writes it.
 const ActionLockDownDoor = "http://www.onvif.org/ver10/doorcontrol/wsdl/LockDownDoor"
 
-// OpLockDownDoor describes LockDownDoor. The body element is the WSDL input element.
+// OpLockDownDoor describes LockDownDoor. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpLockDownDoor = soap.Operation{
 	Service: "http://www.onvif.org/ver10/doorcontrol/wsdl",
 	Name:    "LockDownDoor",
 	Action:  ActionLockDownDoor,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/doorcontrol/wsdl", Local: "LockDownDoor"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/doorcontrol/wsdl", Local: "LockDownDoorResponse"},
 }
 
 // LockDownDoor is a service portType operation.
@@ -716,12 +746,14 @@ func LockDownDoor(ctx context.Context, caller soap.Caller, req LockDownDoorReque
 // ActionLockDownReleaseDoor is the SOAP action for LockDownReleaseDoor, as the WSDL binding writes it.
 const ActionLockDownReleaseDoor = "http://www.onvif.org/ver10/doorcontrol/wsdl/LockDownReleaseDoor"
 
-// OpLockDownReleaseDoor describes LockDownReleaseDoor. The body element is the WSDL input element.
+// OpLockDownReleaseDoor describes LockDownReleaseDoor. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpLockDownReleaseDoor = soap.Operation{
 	Service: "http://www.onvif.org/ver10/doorcontrol/wsdl",
 	Name:    "LockDownReleaseDoor",
 	Action:  ActionLockDownReleaseDoor,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/doorcontrol/wsdl", Local: "LockDownReleaseDoor"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/doorcontrol/wsdl", Local: "LockDownReleaseDoorResponse"},
 }
 
 // LockDownReleaseDoor is a service portType operation.
@@ -737,12 +769,14 @@ func LockDownReleaseDoor(ctx context.Context, caller soap.Caller, req LockDownRe
 // ActionLockOpenDoor is the SOAP action for LockOpenDoor, as the WSDL binding writes it.
 const ActionLockOpenDoor = "http://www.onvif.org/ver10/doorcontrol/wsdl/LockOpenDoor"
 
-// OpLockOpenDoor describes LockOpenDoor. The body element is the WSDL input element.
+// OpLockOpenDoor describes LockOpenDoor. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpLockOpenDoor = soap.Operation{
 	Service: "http://www.onvif.org/ver10/doorcontrol/wsdl",
 	Name:    "LockOpenDoor",
 	Action:  ActionLockOpenDoor,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/doorcontrol/wsdl", Local: "LockOpenDoor"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/doorcontrol/wsdl", Local: "LockOpenDoorResponse"},
 }
 
 // LockOpenDoor is a service portType operation.
@@ -758,12 +792,14 @@ func LockOpenDoor(ctx context.Context, caller soap.Caller, req LockOpenDoorReque
 // ActionLockOpenReleaseDoor is the SOAP action for LockOpenReleaseDoor, as the WSDL binding writes it.
 const ActionLockOpenReleaseDoor = "http://www.onvif.org/ver10/doorcontrol/wsdl/LockOpenReleaseDoor"
 
-// OpLockOpenReleaseDoor describes LockOpenReleaseDoor. The body element is the WSDL input element.
+// OpLockOpenReleaseDoor describes LockOpenReleaseDoor. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpLockOpenReleaseDoor = soap.Operation{
 	Service: "http://www.onvif.org/ver10/doorcontrol/wsdl",
 	Name:    "LockOpenReleaseDoor",
 	Action:  ActionLockOpenReleaseDoor,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/doorcontrol/wsdl", Local: "LockOpenReleaseDoor"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/doorcontrol/wsdl", Local: "LockOpenReleaseDoorResponse"},
 }
 
 // LockOpenReleaseDoor is a service portType operation.
@@ -779,12 +815,14 @@ func LockOpenReleaseDoor(ctx context.Context, caller soap.Caller, req LockOpenRe
 // ActionDoubleLockDoor is the SOAP action for DoubleLockDoor, as the WSDL binding writes it.
 const ActionDoubleLockDoor = "http://www.onvif.org/ver10/doorcontrol/wsdl/DoubleLockDoor"
 
-// OpDoubleLockDoor describes DoubleLockDoor. The body element is the WSDL input element.
+// OpDoubleLockDoor describes DoubleLockDoor. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpDoubleLockDoor = soap.Operation{
 	Service: "http://www.onvif.org/ver10/doorcontrol/wsdl",
 	Name:    "DoubleLockDoor",
 	Action:  ActionDoubleLockDoor,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/doorcontrol/wsdl", Local: "DoubleLockDoor"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/doorcontrol/wsdl", Local: "DoubleLockDoorResponse"},
 }
 
 // DoubleLockDoor is a service portType operation.

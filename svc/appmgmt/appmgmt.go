@@ -171,12 +171,14 @@ type UninstallResponse struct {
 // ActionUninstall is the SOAP action for Uninstall, as the WSDL binding writes it.
 const ActionUninstall = "http://www.onvif.org/ver10/appmgmt/wsdl/Uninstall"
 
-// OpUninstall describes Uninstall. The body element is the WSDL input element.
+// OpUninstall describes Uninstall. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpUninstall = soap.Operation{
 	Service: "http://www.onvif.org/ver10/appmgmt/wsdl",
 	Name:    "Uninstall",
 	Action:  ActionUninstall,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/appmgmt/wsdl", Local: "Uninstall"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/appmgmt/wsdl", Local: "UninstallResponse"},
 }
 
 // Uninstall is a service portType operation.
@@ -192,12 +194,14 @@ func Uninstall(ctx context.Context, caller soap.Caller, req UninstallRequest) (*
 // ActionGetInstalledApps is the SOAP action for GetInstalledApps, as the WSDL binding writes it.
 const ActionGetInstalledApps = "http://www.onvif.org/ver10/appmgmt/wsdl/GetInstalledApps"
 
-// OpGetInstalledApps describes GetInstalledApps. The body element is the WSDL input element.
+// OpGetInstalledApps describes GetInstalledApps. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetInstalledApps = soap.Operation{
 	Service: "http://www.onvif.org/ver10/appmgmt/wsdl",
 	Name:    "GetInstalledApps",
 	Action:  ActionGetInstalledApps,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/appmgmt/wsdl", Local: "GetInstalledApps"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/appmgmt/wsdl", Local: "GetInstalledAppsResponse"},
 }
 
 // GetInstalledApps is a service portType operation.
@@ -213,12 +217,14 @@ func GetInstalledApps(ctx context.Context, caller soap.Caller, req GetInstalledA
 // ActionGetAppsInfo is the SOAP action for GetAppsInfo, as the WSDL binding writes it.
 const ActionGetAppsInfo = "http://www.onvif.org/ver10/appmgmt/wsdl/GetAppsInfo"
 
-// OpGetAppsInfo describes GetAppsInfo. The body element is the WSDL input element.
+// OpGetAppsInfo describes GetAppsInfo. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetAppsInfo = soap.Operation{
 	Service: "http://www.onvif.org/ver10/appmgmt/wsdl",
 	Name:    "GetAppsInfo",
 	Action:  ActionGetAppsInfo,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/appmgmt/wsdl", Local: "GetAppsInfo"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/appmgmt/wsdl", Local: "GetAppsInfoResponse"},
 }
 
 // GetAppsInfo is a service portType operation.
@@ -234,12 +240,14 @@ func GetAppsInfo(ctx context.Context, caller soap.Caller, req GetAppsInfoRequest
 // ActionActivate is the SOAP action for Activate, as the WSDL binding writes it.
 const ActionActivate = "http://www.onvif.org/ver10/appmgmt/wsdl/Activate"
 
-// OpActivate describes Activate. The body element is the WSDL input element.
+// OpActivate describes Activate. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpActivate = soap.Operation{
 	Service: "http://www.onvif.org/ver10/appmgmt/wsdl",
 	Name:    "Activate",
 	Action:  ActionActivate,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/appmgmt/wsdl", Local: "Activate"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/appmgmt/wsdl", Local: "ActivateResponse"},
 }
 
 // Activate is a service portType operation.
@@ -255,12 +263,14 @@ func Activate(ctx context.Context, caller soap.Caller, req ActivateRequest) (*Ac
 // ActionDeactivate is the SOAP action for Deactivate, as the WSDL binding writes it.
 const ActionDeactivate = "http://www.onvif.org/ver10/appmgmt/wsdl/Deactivate"
 
-// OpDeactivate describes Deactivate. The body element is the WSDL input element.
+// OpDeactivate describes Deactivate. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpDeactivate = soap.Operation{
 	Service: "http://www.onvif.org/ver10/appmgmt/wsdl",
 	Name:    "Deactivate",
 	Action:  ActionDeactivate,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/appmgmt/wsdl", Local: "Deactivate"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/appmgmt/wsdl", Local: "DeactivateResponse"},
 }
 
 // Deactivate is a service portType operation.
@@ -276,12 +286,14 @@ func Deactivate(ctx context.Context, caller soap.Caller, req DeactivateRequest) 
 // ActionGetServiceCapabilities is the SOAP action for GetServiceCapabilities, as the WSDL binding writes it.
 const ActionGetServiceCapabilities = "http://www.onvif.org/ver10/appmgmt/wsdl/GetServiceCapabilities"
 
-// OpGetServiceCapabilities describes GetServiceCapabilities. The body element is the WSDL input element.
+// OpGetServiceCapabilities describes GetServiceCapabilities. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetServiceCapabilities = soap.Operation{
 	Service: "http://www.onvif.org/ver10/appmgmt/wsdl",
 	Name:    "GetServiceCapabilities",
 	Action:  ActionGetServiceCapabilities,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/appmgmt/wsdl", Local: "GetServiceCapabilities"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/appmgmt/wsdl", Local: "GetServiceCapabilitiesResponse"},
 }
 
 // GetServiceCapabilities is a service portType operation.
@@ -297,12 +309,14 @@ func GetServiceCapabilities(ctx context.Context, caller soap.Caller, req GetServ
 // ActionInstallLicense is the SOAP action for InstallLicense, as the WSDL binding writes it.
 const ActionInstallLicense = "http://www.onvif.org/ver10/appmgmt/wsdl/InstallLicense"
 
-// OpInstallLicense describes InstallLicense. The body element is the WSDL input element.
+// OpInstallLicense describes InstallLicense. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpInstallLicense = soap.Operation{
 	Service: "http://www.onvif.org/ver10/appmgmt/wsdl",
 	Name:    "InstallLicense",
 	Action:  ActionInstallLicense,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/appmgmt/wsdl", Local: "InstallLicense"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/appmgmt/wsdl", Local: "InstallLicenseResponse"},
 }
 
 // InstallLicense is a service portType operation.
@@ -318,12 +332,14 @@ func InstallLicense(ctx context.Context, caller soap.Caller, req InstallLicenseR
 // ActionGetDeviceId is the SOAP action for GetDeviceId, as the WSDL binding writes it.
 const ActionGetDeviceId = "http://www.onvif.org/ver10/appmgmt/wsdl/GetDeviceId"
 
-// OpGetDeviceId describes GetDeviceId. The body element is the WSDL input element.
+// OpGetDeviceId describes GetDeviceId. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetDeviceId = soap.Operation{
 	Service: "http://www.onvif.org/ver10/appmgmt/wsdl",
 	Name:    "GetDeviceId",
 	Action:  ActionGetDeviceId,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/appmgmt/wsdl", Local: "GetDeviceId"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/appmgmt/wsdl", Local: "GetDeviceIdResponse"},
 }
 
 // GetDeviceId is a service portType operation.

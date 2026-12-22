@@ -29,7 +29,7 @@ The screenshots show a fake camera, Lobby at 10.0.0.20, opened by the user opera
 
 | Guide | Library |
 |---|---|
-| [Quick start](#quick-start) | [Session](#session) · [Profiles](#profiles) · [Discovery](#discovery) · [Events](#events) |
+| [Quick start](#quick-start) | [Session](#session) · [Responses](#responses) · [Profiles](#profiles) · [Discovery](#discovery) · [Events](#events) |
 
 ## Quick start
 
@@ -88,6 +88,8 @@ CGO_ENABLED=0 go build -o onvif-ui .
 go get github.com/deepch/onvif
 ```
 
+Changes between releases are listed in [CHANGELOG.md](CHANGELOG.md).
+
 The license is MIT.
 
 ## Session
@@ -111,6 +113,36 @@ if err := session.Connect(ctx); err != nil {
 Runnable `Example` functions in `example_test.go` show `Connect`, `GetDeviceInformation` through the session, profiles and a snapshot, one pulled event, and PTZ status and presets. `go test` runs them against a scripted camera on loopback. They do not dial a camera and do not bind UDP 3702.
 
 `examples/connect` reads `-addr`, `-username`, and `-password`, calls `Open` and `Connect`, and prints the bound services, the cached profiles, and one stream URI.
+
+## Responses
+
+A reply whose SOAP Body holds another element than the operation's WSDL output element fails with `ErrUnexpectedResponse`, instead of decoding into an empty value. Only the local name is compared, so a camera that answers in another spelling of the namespace still works. The operation name followed by `Response` is accepted as well; it differs from the WSDL output only for media2 `SetEQPreset`, whose output the WSDL names `SetEQPresetConfigurationResponse`. `errors.As` with `*onvif.UnexpectedResponseError` gives the operation, the expected element, and the element that arrived. A SOAP fault is still a `*onvif.Fault`. `WithoutResponseCheck` turns the check off for a session, and `onvif.Unchecked(session)` for the calls made through it. The device clock read in `Connect` stays best effort: a misnamed answer there leaves the time unknown and does not fail `Connect`.
+
+Every SOAP response body is capped at 4 MiB (`DefaultMaxResponseSize`), also on the authentication ladder. `WithMaxResponseSize` sets another cap; `math.MaxInt64` sets none. A longer body fails with `ErrResponseTooLarge`, or with an `*onvif.HTTPStatusError` when the status is 400 or higher. The decoder's caps of 65,536 elements and depth 64 still apply to every reply, whatever the size cap.
+
+`WithResponseBody` hands the raw response to a function before it is decoded, without wrapping the HTTP transport:
+
+```go
+ctx = onvif.WithResponseBody(ctx, func(body []byte) {
+    log.Printf("camera answered: %s", body) // copy body to keep it
+})
+info, err := device.GetDeviceInformation(ctx, session, device.GetDeviceInformationRequest{})
+if errors.Is(err, onvif.ErrUnexpectedResponse) {
+    // the logged body shows what the camera sent instead
+}
+```
+
+A PasswordDigest request carries a `wsu:Timestamp` with Created and Expires. `WithoutTimestamp` leaves it out for a camera that rejects it; the UsernameToken and its digest stay the same.
+
+Redirects stay on the scheme and host they came from, so credentials do not leave the configured hosts. A client given with `WithHTTPClient` keeps its transport, timeout, and `CheckRedirect`. That `CheckRedirect` runs after the session rule, so it can refuse more, for example every redirect with `http.ErrUseLastResponse`, but cannot follow one to another host.
+
+```go
+session, err := onvif.Open(cfg,
+    onvif.WithHTTPClient(client),
+    onvif.WithMaxResponseSize(1<<20),
+    onvif.WithoutTimestamp(),
+)
+```
 
 ## Profiles
 

@@ -97,12 +97,14 @@ type SetUplinkResponse struct {
 // ActionGetServiceCapabilities is the SOAP action for GetServiceCapabilities, as the WSDL binding writes it.
 const ActionGetServiceCapabilities = "http://www.onvif.org/ver10/uplink/wsdl/GetServiceCapabilities"
 
-// OpGetServiceCapabilities describes GetServiceCapabilities. The body element is the WSDL input element.
+// OpGetServiceCapabilities describes GetServiceCapabilities. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetServiceCapabilities = soap.Operation{
 	Service: "http://www.onvif.org/ver10/uplink/wsdl",
 	Name:    "GetServiceCapabilities",
 	Action:  ActionGetServiceCapabilities,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/uplink/wsdl", Local: "GetServiceCapabilities"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/uplink/wsdl", Local: "GetServiceCapabilitiesResponse"},
 }
 
 // GetServiceCapabilities is a service portType operation.
@@ -118,12 +120,14 @@ func GetServiceCapabilities(ctx context.Context, caller soap.Caller, req GetServ
 // ActionGetUplinks is the SOAP action for GetUplinks, as the WSDL binding writes it.
 const ActionGetUplinks = "http://www.onvif.org/ver10/uplink/wsdl/GetUplinks"
 
-// OpGetUplinks describes GetUplinks. The body element is the WSDL input element.
+// OpGetUplinks describes GetUplinks. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetUplinks = soap.Operation{
 	Service: "http://www.onvif.org/ver10/uplink/wsdl",
 	Name:    "GetUplinks",
 	Action:  ActionGetUplinks,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/uplink/wsdl", Local: "GetUplinks"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/uplink/wsdl", Local: "GetUplinksResponse"},
 }
 
 // GetUplinks is a service portType operation.
@@ -139,12 +143,14 @@ func GetUplinks(ctx context.Context, caller soap.Caller, req GetUplinksRequest) 
 // ActionSetUplink is the SOAP action for SetUplink, as the WSDL binding writes it.
 const ActionSetUplink = "http://www.onvif.org/ver10/uplink/wsdl/SetUplink"
 
-// OpSetUplink describes SetUplink. The body element is the WSDL input element.
+// OpSetUplink describes SetUplink. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpSetUplink = soap.Operation{
 	Service: "http://www.onvif.org/ver10/uplink/wsdl",
 	Name:    "SetUplink",
 	Action:  ActionSetUplink,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/uplink/wsdl", Local: "SetUplink"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/uplink/wsdl", Local: "SetUplinkResponse"},
 }
 
 // SetUplink is a service portType operation.
@@ -160,12 +166,14 @@ func SetUplink(ctx context.Context, caller soap.Caller, req SetUplinkRequest) (*
 // ActionDeleteUplink is the SOAP action for DeleteUplink, as the WSDL binding writes it.
 const ActionDeleteUplink = "http://www.onvif.org/ver10/uplink/wsdl/DeleteUplink"
 
-// OpDeleteUplink describes DeleteUplink. The body element is the WSDL input element.
+// OpDeleteUplink describes DeleteUplink. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpDeleteUplink = soap.Operation{
 	Service: "http://www.onvif.org/ver10/uplink/wsdl",
 	Name:    "DeleteUplink",
 	Action:  ActionDeleteUplink,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/uplink/wsdl", Local: "DeleteUplink"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/uplink/wsdl", Local: "DeleteUplinkResponse"},
 }
 
 // DeleteUplink is a service portType operation.

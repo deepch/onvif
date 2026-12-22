@@ -1019,12 +1019,14 @@ type StopMulticastStreamingResponse struct {
 // ActionGetServiceCapabilities is the SOAP action for GetServiceCapabilities, as the WSDL binding writes it.
 const ActionGetServiceCapabilities = "http://www.onvif.org/ver10/media/wsdl/GetServiceCapabilities"
 
-// OpGetServiceCapabilities describes GetServiceCapabilities. The body element is the WSDL input element.
+// OpGetServiceCapabilities describes GetServiceCapabilities. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetServiceCapabilities = soap.Operation{
 	Service: "http://www.onvif.org/ver10/media/wsdl",
 	Name:    "GetServiceCapabilities",
 	Action:  ActionGetServiceCapabilities,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "GetServiceCapabilities"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "GetServiceCapabilitiesResponse"},
 }
 
 // GetServiceCapabilities is a service portType operation.
@@ -1040,12 +1042,14 @@ func GetServiceCapabilities(ctx context.Context, caller soap.Caller, req GetServ
 // ActionGetVideoSources is the SOAP action for GetVideoSources, as the WSDL binding writes it.
 const ActionGetVideoSources = "http://www.onvif.org/ver10/media/wsdlGetVideoSources/"
 
-// OpGetVideoSources describes GetVideoSources. The body element is the WSDL input element.
+// OpGetVideoSources describes GetVideoSources. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetVideoSources = soap.Operation{
 	Service: "http://www.onvif.org/ver10/media/wsdl",
 	Name:    "GetVideoSources",
 	Action:  ActionGetVideoSources,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "GetVideoSources"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "GetVideoSourcesResponse"},
 }
 
 // GetVideoSources is a service portType operation.
@@ -1061,12 +1065,14 @@ func GetVideoSources(ctx context.Context, caller soap.Caller, req GetVideoSource
 // ActionGetAudioSources is the SOAP action for GetAudioSources, as the WSDL binding writes it.
 const ActionGetAudioSources = "http://www.onvif.org/ver10/media/wsdl/GetAudioSources"
 
-// OpGetAudioSources describes GetAudioSources. The body element is the WSDL input element.
+// OpGetAudioSources describes GetAudioSources. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetAudioSources = soap.Operation{
 	Service: "http://www.onvif.org/ver10/media/wsdl",
 	Name:    "GetAudioSources",
 	Action:  ActionGetAudioSources,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "GetAudioSources"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "GetAudioSourcesResponse"},
 }
 
 // GetAudioSources is a service portType operation.
@@ -1082,12 +1088,14 @@ func GetAudioSources(ctx context.Context, caller soap.Caller, req GetAudioSource
 // ActionGetAudioOutputs is the SOAP action for GetAudioOutputs, as the WSDL binding writes it.
 const ActionGetAudioOutputs = "http://www.onvif.org/ver10/media/wsdl/GetAudioOutputs"
 
-// OpGetAudioOutputs describes GetAudioOutputs. The body element is the WSDL input element.
+// OpGetAudioOutputs describes GetAudioOutputs. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetAudioOutputs = soap.Operation{
 	Service: "http://www.onvif.org/ver10/media/wsdl",
 	Name:    "GetAudioOutputs",
 	Action:  ActionGetAudioOutputs,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "GetAudioOutputs"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "GetAudioOutputsResponse"},
 }
 
 // GetAudioOutputs is a service portType operation.
@@ -1103,12 +1111,14 @@ func GetAudioOutputs(ctx context.Context, caller soap.Caller, req GetAudioOutput
 // ActionCreateProfile is the SOAP action for CreateProfile, as the WSDL binding writes it.
 const ActionCreateProfile = "http://www.onvif.org/ver10/media/wsdl/CreateProfile"
 
-// OpCreateProfile describes CreateProfile. The body element is the WSDL input element.
+// OpCreateProfile describes CreateProfile. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpCreateProfile = soap.Operation{
 	Service: "http://www.onvif.org/ver10/media/wsdl",
 	Name:    "CreateProfile",
 	Action:  ActionCreateProfile,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "CreateProfile"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "CreateProfileResponse"},
 }
 
 // CreateProfile is a service portType operation.
@@ -1124,12 +1134,14 @@ func CreateProfile(ctx context.Context, caller soap.Caller, req CreateProfileReq
 // ActionGetProfile is the SOAP action for GetProfile, as the WSDL binding writes it.
 const ActionGetProfile = "http://www.onvif.org/ver10/media/wsdlGetProfile/"
 
-// OpGetProfile describes GetProfile. The body element is the WSDL input element.
+// OpGetProfile describes GetProfile. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetProfile = soap.Operation{
 	Service: "http://www.onvif.org/ver10/media/wsdl",
 	Name:    "GetProfile",
 	Action:  ActionGetProfile,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "GetProfile"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "GetProfileResponse"},
 }
 
 // GetProfile is a service portType operation.
@@ -1145,12 +1157,14 @@ func GetProfile(ctx context.Context, caller soap.Caller, req GetProfileRequest) 
 // ActionGetProfiles is the SOAP action for GetProfiles, as the WSDL binding writes it.
 const ActionGetProfiles = "http://www.onvif.org/ver10/media/wsdl/GetProfiles"
 
-// OpGetProfiles describes GetProfiles. The body element is the WSDL input element.
+// OpGetProfiles describes GetProfiles. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetProfiles = soap.Operation{
 	Service: "http://www.onvif.org/ver10/media/wsdl",
 	Name:    "GetProfiles",
 	Action:  ActionGetProfiles,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "GetProfiles"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "GetProfilesResponse"},
 }
 
 // GetProfiles is a service portType operation.
@@ -1166,12 +1180,14 @@ func GetProfiles(ctx context.Context, caller soap.Caller, req GetProfilesRequest
 // ActionAddVideoEncoderConfiguration is the SOAP action for AddVideoEncoderConfiguration, as the WSDL binding writes it.
 const ActionAddVideoEncoderConfiguration = "http://www.onvif.org/ver10/media/wsdl/AddVideoEncoderConfiguration"
 
-// OpAddVideoEncoderConfiguration describes AddVideoEncoderConfiguration. The body element is the WSDL input element.
+// OpAddVideoEncoderConfiguration describes AddVideoEncoderConfiguration. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpAddVideoEncoderConfiguration = soap.Operation{
 	Service: "http://www.onvif.org/ver10/media/wsdl",
 	Name:    "AddVideoEncoderConfiguration",
 	Action:  ActionAddVideoEncoderConfiguration,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "AddVideoEncoderConfiguration"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "AddVideoEncoderConfigurationResponse"},
 }
 
 // AddVideoEncoderConfiguration is a service portType operation.
@@ -1187,12 +1203,14 @@ func AddVideoEncoderConfiguration(ctx context.Context, caller soap.Caller, req A
 // ActionRemoveVideoEncoderConfiguration is the SOAP action for RemoveVideoEncoderConfiguration, as the WSDL binding writes it.
 const ActionRemoveVideoEncoderConfiguration = "http://www.onvif.org/ver10/media/wsdl/RemoveVideoEncoderConfiguration"
 
-// OpRemoveVideoEncoderConfiguration describes RemoveVideoEncoderConfiguration. The body element is the WSDL input element.
+// OpRemoveVideoEncoderConfiguration describes RemoveVideoEncoderConfiguration. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpRemoveVideoEncoderConfiguration = soap.Operation{
 	Service: "http://www.onvif.org/ver10/media/wsdl",
 	Name:    "RemoveVideoEncoderConfiguration",
 	Action:  ActionRemoveVideoEncoderConfiguration,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "RemoveVideoEncoderConfiguration"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "RemoveVideoEncoderConfigurationResponse"},
 }
 
 // RemoveVideoEncoderConfiguration is a service portType operation.
@@ -1208,12 +1226,14 @@ func RemoveVideoEncoderConfiguration(ctx context.Context, caller soap.Caller, re
 // ActionAddVideoSourceConfiguration is the SOAP action for AddVideoSourceConfiguration, as the WSDL binding writes it.
 const ActionAddVideoSourceConfiguration = "http://www.onvif.org/ver10/media/wsdl/AddVideoSourceConfiguration"
 
-// OpAddVideoSourceConfiguration describes AddVideoSourceConfiguration. The body element is the WSDL input element.
+// OpAddVideoSourceConfiguration describes AddVideoSourceConfiguration. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpAddVideoSourceConfiguration = soap.Operation{
 	Service: "http://www.onvif.org/ver10/media/wsdl",
 	Name:    "AddVideoSourceConfiguration",
 	Action:  ActionAddVideoSourceConfiguration,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "AddVideoSourceConfiguration"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "AddVideoSourceConfigurationResponse"},
 }
 
 // AddVideoSourceConfiguration is a service portType operation.
@@ -1229,12 +1249,14 @@ func AddVideoSourceConfiguration(ctx context.Context, caller soap.Caller, req Ad
 // ActionRemoveVideoSourceConfiguration is the SOAP action for RemoveVideoSourceConfiguration, as the WSDL binding writes it.
 const ActionRemoveVideoSourceConfiguration = "http://www.onvif.org/ver10/media/wsdl/RemoveVideoSourceConfiguration"
 
-// OpRemoveVideoSourceConfiguration describes RemoveVideoSourceConfiguration. The body element is the WSDL input element.
+// OpRemoveVideoSourceConfiguration describes RemoveVideoSourceConfiguration. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpRemoveVideoSourceConfiguration = soap.Operation{
 	Service: "http://www.onvif.org/ver10/media/wsdl",
 	Name:    "RemoveVideoSourceConfiguration",
 	Action:  ActionRemoveVideoSourceConfiguration,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "RemoveVideoSourceConfiguration"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "RemoveVideoSourceConfigurationResponse"},
 }
 
 // RemoveVideoSourceConfiguration is a service portType operation.
@@ -1250,12 +1272,14 @@ func RemoveVideoSourceConfiguration(ctx context.Context, caller soap.Caller, req
 // ActionAddAudioEncoderConfiguration is the SOAP action for AddAudioEncoderConfiguration, as the WSDL binding writes it.
 const ActionAddAudioEncoderConfiguration = "http://www.onvif.org/ver10/media/wsdl/AddAudioEncoderConfiguration"
 
-// OpAddAudioEncoderConfiguration describes AddAudioEncoderConfiguration. The body element is the WSDL input element.
+// OpAddAudioEncoderConfiguration describes AddAudioEncoderConfiguration. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpAddAudioEncoderConfiguration = soap.Operation{
 	Service: "http://www.onvif.org/ver10/media/wsdl",
 	Name:    "AddAudioEncoderConfiguration",
 	Action:  ActionAddAudioEncoderConfiguration,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "AddAudioEncoderConfiguration"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "AddAudioEncoderConfigurationResponse"},
 }
 
 // AddAudioEncoderConfiguration is a service portType operation.
@@ -1271,12 +1295,14 @@ func AddAudioEncoderConfiguration(ctx context.Context, caller soap.Caller, req A
 // ActionRemoveAudioEncoderConfiguration is the SOAP action for RemoveAudioEncoderConfiguration, as the WSDL binding writes it.
 const ActionRemoveAudioEncoderConfiguration = "http://www.onvif.org/ver10/media/wsdl/RemoveAudioEncoderConfiguration"
 
-// OpRemoveAudioEncoderConfiguration describes RemoveAudioEncoderConfiguration. The body element is the WSDL input element.
+// OpRemoveAudioEncoderConfiguration describes RemoveAudioEncoderConfiguration. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpRemoveAudioEncoderConfiguration = soap.Operation{
 	Service: "http://www.onvif.org/ver10/media/wsdl",
 	Name:    "RemoveAudioEncoderConfiguration",
 	Action:  ActionRemoveAudioEncoderConfiguration,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "RemoveAudioEncoderConfiguration"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "RemoveAudioEncoderConfigurationResponse"},
 }
 
 // RemoveAudioEncoderConfiguration is a service portType operation.
@@ -1292,12 +1318,14 @@ func RemoveAudioEncoderConfiguration(ctx context.Context, caller soap.Caller, re
 // ActionAddAudioSourceConfiguration is the SOAP action for AddAudioSourceConfiguration, as the WSDL binding writes it.
 const ActionAddAudioSourceConfiguration = "http://www.onvif.org/ver10/media/wsdl/AddAudioSourceConfiguration"
 
-// OpAddAudioSourceConfiguration describes AddAudioSourceConfiguration. The body element is the WSDL input element.
+// OpAddAudioSourceConfiguration describes AddAudioSourceConfiguration. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpAddAudioSourceConfiguration = soap.Operation{
 	Service: "http://www.onvif.org/ver10/media/wsdl",
 	Name:    "AddAudioSourceConfiguration",
 	Action:  ActionAddAudioSourceConfiguration,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "AddAudioSourceConfiguration"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "AddAudioSourceConfigurationResponse"},
 }
 
 // AddAudioSourceConfiguration is a service portType operation.
@@ -1313,12 +1341,14 @@ func AddAudioSourceConfiguration(ctx context.Context, caller soap.Caller, req Ad
 // ActionRemoveAudioSourceConfiguration is the SOAP action for RemoveAudioSourceConfiguration, as the WSDL binding writes it.
 const ActionRemoveAudioSourceConfiguration = "http://www.onvif.org/ver10/media/wsdl/RemoveAudioSourceConfiguration"
 
-// OpRemoveAudioSourceConfiguration describes RemoveAudioSourceConfiguration. The body element is the WSDL input element.
+// OpRemoveAudioSourceConfiguration describes RemoveAudioSourceConfiguration. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpRemoveAudioSourceConfiguration = soap.Operation{
 	Service: "http://www.onvif.org/ver10/media/wsdl",
 	Name:    "RemoveAudioSourceConfiguration",
 	Action:  ActionRemoveAudioSourceConfiguration,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "RemoveAudioSourceConfiguration"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "RemoveAudioSourceConfigurationResponse"},
 }
 
 // RemoveAudioSourceConfiguration is a service portType operation.
@@ -1334,12 +1364,14 @@ func RemoveAudioSourceConfiguration(ctx context.Context, caller soap.Caller, req
 // ActionAddPTZConfiguration is the SOAP action for AddPTZConfiguration, as the WSDL binding writes it.
 const ActionAddPTZConfiguration = "http://www.onvif.org/ver10/media/wsdl/AddPTZConfiguration"
 
-// OpAddPTZConfiguration describes AddPTZConfiguration. The body element is the WSDL input element.
+// OpAddPTZConfiguration describes AddPTZConfiguration. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpAddPTZConfiguration = soap.Operation{
 	Service: "http://www.onvif.org/ver10/media/wsdl",
 	Name:    "AddPTZConfiguration",
 	Action:  ActionAddPTZConfiguration,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "AddPTZConfiguration"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "AddPTZConfigurationResponse"},
 }
 
 // AddPTZConfiguration is a service portType operation.
@@ -1355,12 +1387,14 @@ func AddPTZConfiguration(ctx context.Context, caller soap.Caller, req AddPTZConf
 // ActionRemovePTZConfiguration is the SOAP action for RemovePTZConfiguration, as the WSDL binding writes it.
 const ActionRemovePTZConfiguration = "http://www.onvif.org/ver10/media/wsdl/RemovePTZConfiguration"
 
-// OpRemovePTZConfiguration describes RemovePTZConfiguration. The body element is the WSDL input element.
+// OpRemovePTZConfiguration describes RemovePTZConfiguration. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpRemovePTZConfiguration = soap.Operation{
 	Service: "http://www.onvif.org/ver10/media/wsdl",
 	Name:    "RemovePTZConfiguration",
 	Action:  ActionRemovePTZConfiguration,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "RemovePTZConfiguration"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "RemovePTZConfigurationResponse"},
 }
 
 // RemovePTZConfiguration is a service portType operation.
@@ -1376,12 +1410,14 @@ func RemovePTZConfiguration(ctx context.Context, caller soap.Caller, req RemoveP
 // ActionAddVideoAnalyticsConfiguration is the SOAP action for AddVideoAnalyticsConfiguration, as the WSDL binding writes it.
 const ActionAddVideoAnalyticsConfiguration = "http://www.onvif.org/ver10/media/wsdl/AddVideoAnalyticsConfiguration"
 
-// OpAddVideoAnalyticsConfiguration describes AddVideoAnalyticsConfiguration. The body element is the WSDL input element.
+// OpAddVideoAnalyticsConfiguration describes AddVideoAnalyticsConfiguration. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpAddVideoAnalyticsConfiguration = soap.Operation{
 	Service: "http://www.onvif.org/ver10/media/wsdl",
 	Name:    "AddVideoAnalyticsConfiguration",
 	Action:  ActionAddVideoAnalyticsConfiguration,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "AddVideoAnalyticsConfiguration"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "AddVideoAnalyticsConfigurationResponse"},
 }
 
 // AddVideoAnalyticsConfiguration is a service portType operation.
@@ -1397,12 +1433,14 @@ func AddVideoAnalyticsConfiguration(ctx context.Context, caller soap.Caller, req
 // ActionRemoveVideoAnalyticsConfiguration is the SOAP action for RemoveVideoAnalyticsConfiguration, as the WSDL binding writes it.
 const ActionRemoveVideoAnalyticsConfiguration = "http://www.onvif.org/ver10/media/wsdl/RemoveVideoAnalyticsConfiguration"
 
-// OpRemoveVideoAnalyticsConfiguration describes RemoveVideoAnalyticsConfiguration. The body element is the WSDL input element.
+// OpRemoveVideoAnalyticsConfiguration describes RemoveVideoAnalyticsConfiguration. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpRemoveVideoAnalyticsConfiguration = soap.Operation{
 	Service: "http://www.onvif.org/ver10/media/wsdl",
 	Name:    "RemoveVideoAnalyticsConfiguration",
 	Action:  ActionRemoveVideoAnalyticsConfiguration,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "RemoveVideoAnalyticsConfiguration"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "RemoveVideoAnalyticsConfigurationResponse"},
 }
 
 // RemoveVideoAnalyticsConfiguration is a service portType operation.
@@ -1418,12 +1456,14 @@ func RemoveVideoAnalyticsConfiguration(ctx context.Context, caller soap.Caller, 
 // ActionAddMetadataConfiguration is the SOAP action for AddMetadataConfiguration, as the WSDL binding writes it.
 const ActionAddMetadataConfiguration = "http://www.onvif.org/ver10/media/wsdl/AddMetadataConfiguration"
 
-// OpAddMetadataConfiguration describes AddMetadataConfiguration. The body element is the WSDL input element.
+// OpAddMetadataConfiguration describes AddMetadataConfiguration. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpAddMetadataConfiguration = soap.Operation{
 	Service: "http://www.onvif.org/ver10/media/wsdl",
 	Name:    "AddMetadataConfiguration",
 	Action:  ActionAddMetadataConfiguration,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "AddMetadataConfiguration"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "AddMetadataConfigurationResponse"},
 }
 
 // AddMetadataConfiguration is a service portType operation.
@@ -1439,12 +1479,14 @@ func AddMetadataConfiguration(ctx context.Context, caller soap.Caller, req AddMe
 // ActionRemoveMetadataConfiguration is the SOAP action for RemoveMetadataConfiguration, as the WSDL binding writes it.
 const ActionRemoveMetadataConfiguration = "http://www.onvif.org/ver10/media/wsdl/RemoveMetadataConfiguration"
 
-// OpRemoveMetadataConfiguration describes RemoveMetadataConfiguration. The body element is the WSDL input element.
+// OpRemoveMetadataConfiguration describes RemoveMetadataConfiguration. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpRemoveMetadataConfiguration = soap.Operation{
 	Service: "http://www.onvif.org/ver10/media/wsdl",
 	Name:    "RemoveMetadataConfiguration",
 	Action:  ActionRemoveMetadataConfiguration,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "RemoveMetadataConfiguration"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "RemoveMetadataConfigurationResponse"},
 }
 
 // RemoveMetadataConfiguration is a service portType operation.
@@ -1460,12 +1502,14 @@ func RemoveMetadataConfiguration(ctx context.Context, caller soap.Caller, req Re
 // ActionAddAudioOutputConfiguration is the SOAP action for AddAudioOutputConfiguration, as the WSDL binding writes it.
 const ActionAddAudioOutputConfiguration = "http://www.onvif.org/ver10/media/wsdl/AddAudioOutputConfiguration"
 
-// OpAddAudioOutputConfiguration describes AddAudioOutputConfiguration. The body element is the WSDL input element.
+// OpAddAudioOutputConfiguration describes AddAudioOutputConfiguration. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpAddAudioOutputConfiguration = soap.Operation{
 	Service: "http://www.onvif.org/ver10/media/wsdl",
 	Name:    "AddAudioOutputConfiguration",
 	Action:  ActionAddAudioOutputConfiguration,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "AddAudioOutputConfiguration"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "AddAudioOutputConfigurationResponse"},
 }
 
 // AddAudioOutputConfiguration is a service portType operation.
@@ -1481,12 +1525,14 @@ func AddAudioOutputConfiguration(ctx context.Context, caller soap.Caller, req Ad
 // ActionRemoveAudioOutputConfiguration is the SOAP action for RemoveAudioOutputConfiguration, as the WSDL binding writes it.
 const ActionRemoveAudioOutputConfiguration = "http://www.onvif.org/ver10/media/wsdl/RemoveAudioOutputConfiguration"
 
-// OpRemoveAudioOutputConfiguration describes RemoveAudioOutputConfiguration. The body element is the WSDL input element.
+// OpRemoveAudioOutputConfiguration describes RemoveAudioOutputConfiguration. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpRemoveAudioOutputConfiguration = soap.Operation{
 	Service: "http://www.onvif.org/ver10/media/wsdl",
 	Name:    "RemoveAudioOutputConfiguration",
 	Action:  ActionRemoveAudioOutputConfiguration,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "RemoveAudioOutputConfiguration"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "RemoveAudioOutputConfigurationResponse"},
 }
 
 // RemoveAudioOutputConfiguration is a service portType operation.
@@ -1502,12 +1548,14 @@ func RemoveAudioOutputConfiguration(ctx context.Context, caller soap.Caller, req
 // ActionAddAudioDecoderConfiguration is the SOAP action for AddAudioDecoderConfiguration, as the WSDL binding writes it.
 const ActionAddAudioDecoderConfiguration = "http://www.onvif.org/ver10/media/wsdl/AddAudioDecoderConfiguration"
 
-// OpAddAudioDecoderConfiguration describes AddAudioDecoderConfiguration. The body element is the WSDL input element.
+// OpAddAudioDecoderConfiguration describes AddAudioDecoderConfiguration. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpAddAudioDecoderConfiguration = soap.Operation{
 	Service: "http://www.onvif.org/ver10/media/wsdl",
 	Name:    "AddAudioDecoderConfiguration",
 	Action:  ActionAddAudioDecoderConfiguration,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "AddAudioDecoderConfiguration"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "AddAudioDecoderConfigurationResponse"},
 }
 
 // AddAudioDecoderConfiguration is a service portType operation.
@@ -1523,12 +1571,14 @@ func AddAudioDecoderConfiguration(ctx context.Context, caller soap.Caller, req A
 // ActionRemoveAudioDecoderConfiguration is the SOAP action for RemoveAudioDecoderConfiguration, as the WSDL binding writes it.
 const ActionRemoveAudioDecoderConfiguration = "http://www.onvif.org/ver10/media/wsdl/RemoveAudioDecoderConfiguration"
 
-// OpRemoveAudioDecoderConfiguration describes RemoveAudioDecoderConfiguration. The body element is the WSDL input element.
+// OpRemoveAudioDecoderConfiguration describes RemoveAudioDecoderConfiguration. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpRemoveAudioDecoderConfiguration = soap.Operation{
 	Service: "http://www.onvif.org/ver10/media/wsdl",
 	Name:    "RemoveAudioDecoderConfiguration",
 	Action:  ActionRemoveAudioDecoderConfiguration,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "RemoveAudioDecoderConfiguration"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "RemoveAudioDecoderConfigurationResponse"},
 }
 
 // RemoveAudioDecoderConfiguration is a service portType operation.
@@ -1544,12 +1594,14 @@ func RemoveAudioDecoderConfiguration(ctx context.Context, caller soap.Caller, re
 // ActionDeleteProfile is the SOAP action for DeleteProfile, as the WSDL binding writes it.
 const ActionDeleteProfile = "http://www.onvif.org/ver10/media/wsdl/DeleteProfile"
 
-// OpDeleteProfile describes DeleteProfile. The body element is the WSDL input element.
+// OpDeleteProfile describes DeleteProfile. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpDeleteProfile = soap.Operation{
 	Service: "http://www.onvif.org/ver10/media/wsdl",
 	Name:    "DeleteProfile",
 	Action:  ActionDeleteProfile,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "DeleteProfile"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "DeleteProfileResponse"},
 }
 
 // DeleteProfile is a service portType operation.
@@ -1565,12 +1617,14 @@ func DeleteProfile(ctx context.Context, caller soap.Caller, req DeleteProfileReq
 // ActionGetVideoSourceConfigurations is the SOAP action for GetVideoSourceConfigurations, as the WSDL binding writes it.
 const ActionGetVideoSourceConfigurations = "http://www.onvif.org/ver10/media/wsdl/GetVideoSourceConfigurations"
 
-// OpGetVideoSourceConfigurations describes GetVideoSourceConfigurations. The body element is the WSDL input element.
+// OpGetVideoSourceConfigurations describes GetVideoSourceConfigurations. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetVideoSourceConfigurations = soap.Operation{
 	Service: "http://www.onvif.org/ver10/media/wsdl",
 	Name:    "GetVideoSourceConfigurations",
 	Action:  ActionGetVideoSourceConfigurations,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "GetVideoSourceConfigurations"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "GetVideoSourceConfigurationsResponse"},
 }
 
 // GetVideoSourceConfigurations is a service portType operation.
@@ -1586,12 +1640,14 @@ func GetVideoSourceConfigurations(ctx context.Context, caller soap.Caller, req G
 // ActionGetVideoEncoderConfigurations is the SOAP action for GetVideoEncoderConfigurations, as the WSDL binding writes it.
 const ActionGetVideoEncoderConfigurations = "http://www.onvif.org/ver10/media/wsdl/GetVideoEncoderConfigurations"
 
-// OpGetVideoEncoderConfigurations describes GetVideoEncoderConfigurations. The body element is the WSDL input element.
+// OpGetVideoEncoderConfigurations describes GetVideoEncoderConfigurations. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetVideoEncoderConfigurations = soap.Operation{
 	Service: "http://www.onvif.org/ver10/media/wsdl",
 	Name:    "GetVideoEncoderConfigurations",
 	Action:  ActionGetVideoEncoderConfigurations,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "GetVideoEncoderConfigurations"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "GetVideoEncoderConfigurationsResponse"},
 }
 
 // GetVideoEncoderConfigurations is a service portType operation.
@@ -1607,12 +1663,14 @@ func GetVideoEncoderConfigurations(ctx context.Context, caller soap.Caller, req 
 // ActionGetAudioSourceConfigurations is the SOAP action for GetAudioSourceConfigurations, as the WSDL binding writes it.
 const ActionGetAudioSourceConfigurations = "http://www.onvif.org/ver10/media/wsdlGetAudioSourceConfigurations/"
 
-// OpGetAudioSourceConfigurations describes GetAudioSourceConfigurations. The body element is the WSDL input element.
+// OpGetAudioSourceConfigurations describes GetAudioSourceConfigurations. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetAudioSourceConfigurations = soap.Operation{
 	Service: "http://www.onvif.org/ver10/media/wsdl",
 	Name:    "GetAudioSourceConfigurations",
 	Action:  ActionGetAudioSourceConfigurations,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "GetAudioSourceConfigurations"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "GetAudioSourceConfigurationsResponse"},
 }
 
 // GetAudioSourceConfigurations is a service portType operation.
@@ -1628,12 +1686,14 @@ func GetAudioSourceConfigurations(ctx context.Context, caller soap.Caller, req G
 // ActionGetAudioEncoderConfigurations is the SOAP action for GetAudioEncoderConfigurations, as the WSDL binding writes it.
 const ActionGetAudioEncoderConfigurations = "http://www.onvif.org/ver10/media/wsdl/GetAudioEncoderConfigurations"
 
-// OpGetAudioEncoderConfigurations describes GetAudioEncoderConfigurations. The body element is the WSDL input element.
+// OpGetAudioEncoderConfigurations describes GetAudioEncoderConfigurations. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetAudioEncoderConfigurations = soap.Operation{
 	Service: "http://www.onvif.org/ver10/media/wsdl",
 	Name:    "GetAudioEncoderConfigurations",
 	Action:  ActionGetAudioEncoderConfigurations,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "GetAudioEncoderConfigurations"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "GetAudioEncoderConfigurationsResponse"},
 }
 
 // GetAudioEncoderConfigurations is a service portType operation.
@@ -1649,12 +1709,14 @@ func GetAudioEncoderConfigurations(ctx context.Context, caller soap.Caller, req 
 // ActionGetVideoAnalyticsConfigurations is the SOAP action for GetVideoAnalyticsConfigurations, as the WSDL binding writes it.
 const ActionGetVideoAnalyticsConfigurations = "http://www.onvif.org/ver10/media/wsdl/GetVideoAnalyticsConfigurations"
 
-// OpGetVideoAnalyticsConfigurations describes GetVideoAnalyticsConfigurations. The body element is the WSDL input element.
+// OpGetVideoAnalyticsConfigurations describes GetVideoAnalyticsConfigurations. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetVideoAnalyticsConfigurations = soap.Operation{
 	Service: "http://www.onvif.org/ver10/media/wsdl",
 	Name:    "GetVideoAnalyticsConfigurations",
 	Action:  ActionGetVideoAnalyticsConfigurations,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "GetVideoAnalyticsConfigurations"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "GetVideoAnalyticsConfigurationsResponse"},
 }
 
 // GetVideoAnalyticsConfigurations is a service portType operation.
@@ -1670,12 +1732,14 @@ func GetVideoAnalyticsConfigurations(ctx context.Context, caller soap.Caller, re
 // ActionGetMetadataConfigurations is the SOAP action for GetMetadataConfigurations, as the WSDL binding writes it.
 const ActionGetMetadataConfigurations = "http://www.onvif.org/ver10/media/wsdl/GetMetadataConfigurations"
 
-// OpGetMetadataConfigurations describes GetMetadataConfigurations. The body element is the WSDL input element.
+// OpGetMetadataConfigurations describes GetMetadataConfigurations. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetMetadataConfigurations = soap.Operation{
 	Service: "http://www.onvif.org/ver10/media/wsdl",
 	Name:    "GetMetadataConfigurations",
 	Action:  ActionGetMetadataConfigurations,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "GetMetadataConfigurations"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "GetMetadataConfigurationsResponse"},
 }
 
 // GetMetadataConfigurations is a service portType operation.
@@ -1691,12 +1755,14 @@ func GetMetadataConfigurations(ctx context.Context, caller soap.Caller, req GetM
 // ActionGetAudioOutputConfigurations is the SOAP action for GetAudioOutputConfigurations, as the WSDL binding writes it.
 const ActionGetAudioOutputConfigurations = "http://www.onvif.org/ver10/media/wsdl/GetAudioOutputConfigurations"
 
-// OpGetAudioOutputConfigurations describes GetAudioOutputConfigurations. The body element is the WSDL input element.
+// OpGetAudioOutputConfigurations describes GetAudioOutputConfigurations. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetAudioOutputConfigurations = soap.Operation{
 	Service: "http://www.onvif.org/ver10/media/wsdl",
 	Name:    "GetAudioOutputConfigurations",
 	Action:  ActionGetAudioOutputConfigurations,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "GetAudioOutputConfigurations"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "GetAudioOutputConfigurationsResponse"},
 }
 
 // GetAudioOutputConfigurations is a service portType operation.
@@ -1712,12 +1778,14 @@ func GetAudioOutputConfigurations(ctx context.Context, caller soap.Caller, req G
 // ActionGetAudioDecoderConfigurations is the SOAP action for GetAudioDecoderConfigurations, as the WSDL binding writes it.
 const ActionGetAudioDecoderConfigurations = "http://www.onvif.org/ver10/media/wsdl/GetAudioDecoderConfigurations"
 
-// OpGetAudioDecoderConfigurations describes GetAudioDecoderConfigurations. The body element is the WSDL input element.
+// OpGetAudioDecoderConfigurations describes GetAudioDecoderConfigurations. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetAudioDecoderConfigurations = soap.Operation{
 	Service: "http://www.onvif.org/ver10/media/wsdl",
 	Name:    "GetAudioDecoderConfigurations",
 	Action:  ActionGetAudioDecoderConfigurations,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "GetAudioDecoderConfigurations"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "GetAudioDecoderConfigurationsResponse"},
 }
 
 // GetAudioDecoderConfigurations is a service portType operation.
@@ -1733,12 +1801,14 @@ func GetAudioDecoderConfigurations(ctx context.Context, caller soap.Caller, req 
 // ActionGetVideoSourceConfiguration is the SOAP action for GetVideoSourceConfiguration, as the WSDL binding writes it.
 const ActionGetVideoSourceConfiguration = "http://www.onvif.org/ver10/media/wsdl/GetVideoSourceConfiguration"
 
-// OpGetVideoSourceConfiguration describes GetVideoSourceConfiguration. The body element is the WSDL input element.
+// OpGetVideoSourceConfiguration describes GetVideoSourceConfiguration. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetVideoSourceConfiguration = soap.Operation{
 	Service: "http://www.onvif.org/ver10/media/wsdl",
 	Name:    "GetVideoSourceConfiguration",
 	Action:  ActionGetVideoSourceConfiguration,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "GetVideoSourceConfiguration"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "GetVideoSourceConfigurationResponse"},
 }
 
 // GetVideoSourceConfiguration is a service portType operation.
@@ -1754,12 +1824,14 @@ func GetVideoSourceConfiguration(ctx context.Context, caller soap.Caller, req Ge
 // ActionGetVideoEncoderConfiguration is the SOAP action for GetVideoEncoderConfiguration, as the WSDL binding writes it.
 const ActionGetVideoEncoderConfiguration = "http://www.onvif.org/ver10/media/wsdl/GetVideoEncoderConfiguration"
 
-// OpGetVideoEncoderConfiguration describes GetVideoEncoderConfiguration. The body element is the WSDL input element.
+// OpGetVideoEncoderConfiguration describes GetVideoEncoderConfiguration. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetVideoEncoderConfiguration = soap.Operation{
 	Service: "http://www.onvif.org/ver10/media/wsdl",
 	Name:    "GetVideoEncoderConfiguration",
 	Action:  ActionGetVideoEncoderConfiguration,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "GetVideoEncoderConfiguration"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "GetVideoEncoderConfigurationResponse"},
 }
 
 // GetVideoEncoderConfiguration is a service portType operation.
@@ -1775,12 +1847,14 @@ func GetVideoEncoderConfiguration(ctx context.Context, caller soap.Caller, req G
 // ActionGetAudioSourceConfiguration is the SOAP action for GetAudioSourceConfiguration, as the WSDL binding writes it.
 const ActionGetAudioSourceConfiguration = "http://www.onvif.org/ver10/media/wsdl/GetAudioSourceConfiguration"
 
-// OpGetAudioSourceConfiguration describes GetAudioSourceConfiguration. The body element is the WSDL input element.
+// OpGetAudioSourceConfiguration describes GetAudioSourceConfiguration. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetAudioSourceConfiguration = soap.Operation{
 	Service: "http://www.onvif.org/ver10/media/wsdl",
 	Name:    "GetAudioSourceConfiguration",
 	Action:  ActionGetAudioSourceConfiguration,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "GetAudioSourceConfiguration"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "GetAudioSourceConfigurationResponse"},
 }
 
 // GetAudioSourceConfiguration is a service portType operation.
@@ -1796,12 +1870,14 @@ func GetAudioSourceConfiguration(ctx context.Context, caller soap.Caller, req Ge
 // ActionGetAudioEncoderConfiguration is the SOAP action for GetAudioEncoderConfiguration, as the WSDL binding writes it.
 const ActionGetAudioEncoderConfiguration = "http://www.onvif.org/ver10/media/wsdl/GetAudioEncoderConfiguration"
 
-// OpGetAudioEncoderConfiguration describes GetAudioEncoderConfiguration. The body element is the WSDL input element.
+// OpGetAudioEncoderConfiguration describes GetAudioEncoderConfiguration. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetAudioEncoderConfiguration = soap.Operation{
 	Service: "http://www.onvif.org/ver10/media/wsdl",
 	Name:    "GetAudioEncoderConfiguration",
 	Action:  ActionGetAudioEncoderConfiguration,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "GetAudioEncoderConfiguration"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "GetAudioEncoderConfigurationResponse"},
 }
 
 // GetAudioEncoderConfiguration is a service portType operation.
@@ -1817,12 +1893,14 @@ func GetAudioEncoderConfiguration(ctx context.Context, caller soap.Caller, req G
 // ActionGetVideoAnalyticsConfiguration is the SOAP action for GetVideoAnalyticsConfiguration, as the WSDL binding writes it.
 const ActionGetVideoAnalyticsConfiguration = "http://www.onvif.org/ver10/media/wsdl/GetVideoAnalyticsConfiguration"
 
-// OpGetVideoAnalyticsConfiguration describes GetVideoAnalyticsConfiguration. The body element is the WSDL input element.
+// OpGetVideoAnalyticsConfiguration describes GetVideoAnalyticsConfiguration. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetVideoAnalyticsConfiguration = soap.Operation{
 	Service: "http://www.onvif.org/ver10/media/wsdl",
 	Name:    "GetVideoAnalyticsConfiguration",
 	Action:  ActionGetVideoAnalyticsConfiguration,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "GetVideoAnalyticsConfiguration"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "GetVideoAnalyticsConfigurationResponse"},
 }
 
 // GetVideoAnalyticsConfiguration is a service portType operation.
@@ -1838,12 +1916,14 @@ func GetVideoAnalyticsConfiguration(ctx context.Context, caller soap.Caller, req
 // ActionGetMetadataConfiguration is the SOAP action for GetMetadataConfiguration, as the WSDL binding writes it.
 const ActionGetMetadataConfiguration = "http://www.onvif.org/ver10/media/wsdl/GetMetadataConfiguration"
 
-// OpGetMetadataConfiguration describes GetMetadataConfiguration. The body element is the WSDL input element.
+// OpGetMetadataConfiguration describes GetMetadataConfiguration. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetMetadataConfiguration = soap.Operation{
 	Service: "http://www.onvif.org/ver10/media/wsdl",
 	Name:    "GetMetadataConfiguration",
 	Action:  ActionGetMetadataConfiguration,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "GetMetadataConfiguration"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "GetMetadataConfigurationResponse"},
 }
 
 // GetMetadataConfiguration is a service portType operation.
@@ -1859,12 +1939,14 @@ func GetMetadataConfiguration(ctx context.Context, caller soap.Caller, req GetMe
 // ActionGetAudioOutputConfiguration is the SOAP action for GetAudioOutputConfiguration, as the WSDL binding writes it.
 const ActionGetAudioOutputConfiguration = "http://www.onvif.org/ver10/media/wsdl/GetAudioOutputConfiguration"
 
-// OpGetAudioOutputConfiguration describes GetAudioOutputConfiguration. The body element is the WSDL input element.
+// OpGetAudioOutputConfiguration describes GetAudioOutputConfiguration. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetAudioOutputConfiguration = soap.Operation{
 	Service: "http://www.onvif.org/ver10/media/wsdl",
 	Name:    "GetAudioOutputConfiguration",
 	Action:  ActionGetAudioOutputConfiguration,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "GetAudioOutputConfiguration"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "GetAudioOutputConfigurationResponse"},
 }
 
 // GetAudioOutputConfiguration is a service portType operation.
@@ -1880,12 +1962,14 @@ func GetAudioOutputConfiguration(ctx context.Context, caller soap.Caller, req Ge
 // ActionGetAudioDecoderConfiguration is the SOAP action for GetAudioDecoderConfiguration, as the WSDL binding writes it.
 const ActionGetAudioDecoderConfiguration = "http://www.onvif.org/ver10/media/wsdl/GetAudioDecoderConfiguration"
 
-// OpGetAudioDecoderConfiguration describes GetAudioDecoderConfiguration. The body element is the WSDL input element.
+// OpGetAudioDecoderConfiguration describes GetAudioDecoderConfiguration. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetAudioDecoderConfiguration = soap.Operation{
 	Service: "http://www.onvif.org/ver10/media/wsdl",
 	Name:    "GetAudioDecoderConfiguration",
 	Action:  ActionGetAudioDecoderConfiguration,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "GetAudioDecoderConfiguration"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "GetAudioDecoderConfigurationResponse"},
 }
 
 // GetAudioDecoderConfiguration is a service portType operation.
@@ -1901,12 +1985,14 @@ func GetAudioDecoderConfiguration(ctx context.Context, caller soap.Caller, req G
 // ActionGetCompatibleVideoEncoderConfigurations is the SOAP action for GetCompatibleVideoEncoderConfigurations, as the WSDL binding writes it.
 const ActionGetCompatibleVideoEncoderConfigurations = "http://www.onvif.org/ver10/media/wsdl/GetCompatibleVideoEncoderConfigurations"
 
-// OpGetCompatibleVideoEncoderConfigurations describes GetCompatibleVideoEncoderConfigurations. The body element is the WSDL input element.
+// OpGetCompatibleVideoEncoderConfigurations describes GetCompatibleVideoEncoderConfigurations. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetCompatibleVideoEncoderConfigurations = soap.Operation{
 	Service: "http://www.onvif.org/ver10/media/wsdl",
 	Name:    "GetCompatibleVideoEncoderConfigurations",
 	Action:  ActionGetCompatibleVideoEncoderConfigurations,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "GetCompatibleVideoEncoderConfigurations"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "GetCompatibleVideoEncoderConfigurationsResponse"},
 }
 
 // GetCompatibleVideoEncoderConfigurations is a service portType operation.
@@ -1922,12 +2008,14 @@ func GetCompatibleVideoEncoderConfigurations(ctx context.Context, caller soap.Ca
 // ActionGetCompatibleVideoSourceConfigurations is the SOAP action for GetCompatibleVideoSourceConfigurations, as the WSDL binding writes it.
 const ActionGetCompatibleVideoSourceConfigurations = "http://www.onvif.org/ver10/media/wsdl/GetCompatibleVideoSourceConfigurations"
 
-// OpGetCompatibleVideoSourceConfigurations describes GetCompatibleVideoSourceConfigurations. The body element is the WSDL input element.
+// OpGetCompatibleVideoSourceConfigurations describes GetCompatibleVideoSourceConfigurations. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetCompatibleVideoSourceConfigurations = soap.Operation{
 	Service: "http://www.onvif.org/ver10/media/wsdl",
 	Name:    "GetCompatibleVideoSourceConfigurations",
 	Action:  ActionGetCompatibleVideoSourceConfigurations,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "GetCompatibleVideoSourceConfigurations"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "GetCompatibleVideoSourceConfigurationsResponse"},
 }
 
 // GetCompatibleVideoSourceConfigurations is a service portType operation.
@@ -1943,12 +2031,14 @@ func GetCompatibleVideoSourceConfigurations(ctx context.Context, caller soap.Cal
 // ActionGetCompatibleAudioEncoderConfigurations is the SOAP action for GetCompatibleAudioEncoderConfigurations, as the WSDL binding writes it.
 const ActionGetCompatibleAudioEncoderConfigurations = "http://www.onvif.org/ver10/media/wsdl/GetCompatibleAudioEncoderConfigurations"
 
-// OpGetCompatibleAudioEncoderConfigurations describes GetCompatibleAudioEncoderConfigurations. The body element is the WSDL input element.
+// OpGetCompatibleAudioEncoderConfigurations describes GetCompatibleAudioEncoderConfigurations. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetCompatibleAudioEncoderConfigurations = soap.Operation{
 	Service: "http://www.onvif.org/ver10/media/wsdl",
 	Name:    "GetCompatibleAudioEncoderConfigurations",
 	Action:  ActionGetCompatibleAudioEncoderConfigurations,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "GetCompatibleAudioEncoderConfigurations"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "GetCompatibleAudioEncoderConfigurationsResponse"},
 }
 
 // GetCompatibleAudioEncoderConfigurations is a service portType operation.
@@ -1964,12 +2054,14 @@ func GetCompatibleAudioEncoderConfigurations(ctx context.Context, caller soap.Ca
 // ActionGetCompatibleAudioSourceConfigurations is the SOAP action for GetCompatibleAudioSourceConfigurations, as the WSDL binding writes it.
 const ActionGetCompatibleAudioSourceConfigurations = "http://www.onvif.org/ver10/media/wsdl/GetCompatibleAudioSourceConfigurations"
 
-// OpGetCompatibleAudioSourceConfigurations describes GetCompatibleAudioSourceConfigurations. The body element is the WSDL input element.
+// OpGetCompatibleAudioSourceConfigurations describes GetCompatibleAudioSourceConfigurations. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetCompatibleAudioSourceConfigurations = soap.Operation{
 	Service: "http://www.onvif.org/ver10/media/wsdl",
 	Name:    "GetCompatibleAudioSourceConfigurations",
 	Action:  ActionGetCompatibleAudioSourceConfigurations,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "GetCompatibleAudioSourceConfigurations"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "GetCompatibleAudioSourceConfigurationsResponse"},
 }
 
 // GetCompatibleAudioSourceConfigurations is a service portType operation.
@@ -1985,12 +2077,14 @@ func GetCompatibleAudioSourceConfigurations(ctx context.Context, caller soap.Cal
 // ActionGetCompatibleVideoAnalyticsConfigurations is the SOAP action for GetCompatibleVideoAnalyticsConfigurations, as the WSDL binding writes it.
 const ActionGetCompatibleVideoAnalyticsConfigurations = "http://www.onvif.org/ver10/media/wsdl/GetCompatibleVideoAnalyticsConfigurations"
 
-// OpGetCompatibleVideoAnalyticsConfigurations describes GetCompatibleVideoAnalyticsConfigurations. The body element is the WSDL input element.
+// OpGetCompatibleVideoAnalyticsConfigurations describes GetCompatibleVideoAnalyticsConfigurations. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetCompatibleVideoAnalyticsConfigurations = soap.Operation{
 	Service: "http://www.onvif.org/ver10/media/wsdl",
 	Name:    "GetCompatibleVideoAnalyticsConfigurations",
 	Action:  ActionGetCompatibleVideoAnalyticsConfigurations,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "GetCompatibleVideoAnalyticsConfigurations"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "GetCompatibleVideoAnalyticsConfigurationsResponse"},
 }
 
 // GetCompatibleVideoAnalyticsConfigurations is a service portType operation.
@@ -2006,12 +2100,14 @@ func GetCompatibleVideoAnalyticsConfigurations(ctx context.Context, caller soap.
 // ActionGetCompatibleMetadataConfigurations is the SOAP action for GetCompatibleMetadataConfigurations, as the WSDL binding writes it.
 const ActionGetCompatibleMetadataConfigurations = "http://www.onvif.org/ver10/media/wsdl/GetCompatibleMetadataConfigurations"
 
-// OpGetCompatibleMetadataConfigurations describes GetCompatibleMetadataConfigurations. The body element is the WSDL input element.
+// OpGetCompatibleMetadataConfigurations describes GetCompatibleMetadataConfigurations. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetCompatibleMetadataConfigurations = soap.Operation{
 	Service: "http://www.onvif.org/ver10/media/wsdl",
 	Name:    "GetCompatibleMetadataConfigurations",
 	Action:  ActionGetCompatibleMetadataConfigurations,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "GetCompatibleMetadataConfigurations"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "GetCompatibleMetadataConfigurationsResponse"},
 }
 
 // GetCompatibleMetadataConfigurations is a service portType operation.
@@ -2027,12 +2123,14 @@ func GetCompatibleMetadataConfigurations(ctx context.Context, caller soap.Caller
 // ActionGetCompatibleAudioOutputConfigurations is the SOAP action for GetCompatibleAudioOutputConfigurations, as the WSDL binding writes it.
 const ActionGetCompatibleAudioOutputConfigurations = "http://www.onvif.org/ver10/media/wsdl/GetCompatibleAudioOutputConfigurations"
 
-// OpGetCompatibleAudioOutputConfigurations describes GetCompatibleAudioOutputConfigurations. The body element is the WSDL input element.
+// OpGetCompatibleAudioOutputConfigurations describes GetCompatibleAudioOutputConfigurations. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetCompatibleAudioOutputConfigurations = soap.Operation{
 	Service: "http://www.onvif.org/ver10/media/wsdl",
 	Name:    "GetCompatibleAudioOutputConfigurations",
 	Action:  ActionGetCompatibleAudioOutputConfigurations,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "GetCompatibleAudioOutputConfigurations"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "GetCompatibleAudioOutputConfigurationsResponse"},
 }
 
 // GetCompatibleAudioOutputConfigurations is a service portType operation.
@@ -2048,12 +2146,14 @@ func GetCompatibleAudioOutputConfigurations(ctx context.Context, caller soap.Cal
 // ActionGetCompatibleAudioDecoderConfigurations is the SOAP action for GetCompatibleAudioDecoderConfigurations, as the WSDL binding writes it.
 const ActionGetCompatibleAudioDecoderConfigurations = "http://www.onvif.org/ver10/media/wsdl/GetCompatibleAudioDecoderConfigurations"
 
-// OpGetCompatibleAudioDecoderConfigurations describes GetCompatibleAudioDecoderConfigurations. The body element is the WSDL input element.
+// OpGetCompatibleAudioDecoderConfigurations describes GetCompatibleAudioDecoderConfigurations. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetCompatibleAudioDecoderConfigurations = soap.Operation{
 	Service: "http://www.onvif.org/ver10/media/wsdl",
 	Name:    "GetCompatibleAudioDecoderConfigurations",
 	Action:  ActionGetCompatibleAudioDecoderConfigurations,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "GetCompatibleAudioDecoderConfigurations"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "GetCompatibleAudioDecoderConfigurationsResponse"},
 }
 
 // GetCompatibleAudioDecoderConfigurations is a service portType operation.
@@ -2069,12 +2169,14 @@ func GetCompatibleAudioDecoderConfigurations(ctx context.Context, caller soap.Ca
 // ActionSetVideoSourceConfiguration is the SOAP action for SetVideoSourceConfiguration, as the WSDL binding writes it.
 const ActionSetVideoSourceConfiguration = "http://www.onvif.org/ver10/media/wsdl/SetVideoSourceConfiguration"
 
-// OpSetVideoSourceConfiguration describes SetVideoSourceConfiguration. The body element is the WSDL input element.
+// OpSetVideoSourceConfiguration describes SetVideoSourceConfiguration. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpSetVideoSourceConfiguration = soap.Operation{
 	Service: "http://www.onvif.org/ver10/media/wsdl",
 	Name:    "SetVideoSourceConfiguration",
 	Action:  ActionSetVideoSourceConfiguration,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "SetVideoSourceConfiguration"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "SetVideoSourceConfigurationResponse"},
 }
 
 // SetVideoSourceConfiguration is a service portType operation.
@@ -2090,12 +2192,14 @@ func SetVideoSourceConfiguration(ctx context.Context, caller soap.Caller, req Se
 // ActionSetVideoEncoderConfiguration is the SOAP action for SetVideoEncoderConfiguration, as the WSDL binding writes it.
 const ActionSetVideoEncoderConfiguration = "http://www.onvif.org/ver10/media/wsdl/SetVideoEncoderConfiguration"
 
-// OpSetVideoEncoderConfiguration describes SetVideoEncoderConfiguration. The body element is the WSDL input element.
+// OpSetVideoEncoderConfiguration describes SetVideoEncoderConfiguration. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpSetVideoEncoderConfiguration = soap.Operation{
 	Service: "http://www.onvif.org/ver10/media/wsdl",
 	Name:    "SetVideoEncoderConfiguration",
 	Action:  ActionSetVideoEncoderConfiguration,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "SetVideoEncoderConfiguration"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "SetVideoEncoderConfigurationResponse"},
 }
 
 // SetVideoEncoderConfiguration is a service portType operation.
@@ -2111,12 +2215,14 @@ func SetVideoEncoderConfiguration(ctx context.Context, caller soap.Caller, req S
 // ActionSetAudioSourceConfiguration is the SOAP action for SetAudioSourceConfiguration, as the WSDL binding writes it.
 const ActionSetAudioSourceConfiguration = "http://www.onvif.org/ver10/media/wsdl/SetAudioSourceConfiguration"
 
-// OpSetAudioSourceConfiguration describes SetAudioSourceConfiguration. The body element is the WSDL input element.
+// OpSetAudioSourceConfiguration describes SetAudioSourceConfiguration. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpSetAudioSourceConfiguration = soap.Operation{
 	Service: "http://www.onvif.org/ver10/media/wsdl",
 	Name:    "SetAudioSourceConfiguration",
 	Action:  ActionSetAudioSourceConfiguration,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "SetAudioSourceConfiguration"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "SetAudioSourceConfigurationResponse"},
 }
 
 // SetAudioSourceConfiguration is a service portType operation.
@@ -2132,12 +2238,14 @@ func SetAudioSourceConfiguration(ctx context.Context, caller soap.Caller, req Se
 // ActionSetAudioEncoderConfiguration is the SOAP action for SetAudioEncoderConfiguration, as the WSDL binding writes it.
 const ActionSetAudioEncoderConfiguration = "http://www.onvif.org/ver10/media/wsdl/SetAudioEncoderConfiguration"
 
-// OpSetAudioEncoderConfiguration describes SetAudioEncoderConfiguration. The body element is the WSDL input element.
+// OpSetAudioEncoderConfiguration describes SetAudioEncoderConfiguration. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpSetAudioEncoderConfiguration = soap.Operation{
 	Service: "http://www.onvif.org/ver10/media/wsdl",
 	Name:    "SetAudioEncoderConfiguration",
 	Action:  ActionSetAudioEncoderConfiguration,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "SetAudioEncoderConfiguration"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "SetAudioEncoderConfigurationResponse"},
 }
 
 // SetAudioEncoderConfiguration is a service portType operation.
@@ -2153,12 +2261,14 @@ func SetAudioEncoderConfiguration(ctx context.Context, caller soap.Caller, req S
 // ActionSetVideoAnalyticsConfiguration is the SOAP action for SetVideoAnalyticsConfiguration, as the WSDL binding writes it.
 const ActionSetVideoAnalyticsConfiguration = "http://www.onvif.org/ver10/media/wsdl/SetVideoAnalyticsConfiguration"
 
-// OpSetVideoAnalyticsConfiguration describes SetVideoAnalyticsConfiguration. The body element is the WSDL input element.
+// OpSetVideoAnalyticsConfiguration describes SetVideoAnalyticsConfiguration. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpSetVideoAnalyticsConfiguration = soap.Operation{
 	Service: "http://www.onvif.org/ver10/media/wsdl",
 	Name:    "SetVideoAnalyticsConfiguration",
 	Action:  ActionSetVideoAnalyticsConfiguration,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "SetVideoAnalyticsConfiguration"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "SetVideoAnalyticsConfigurationResponse"},
 }
 
 // SetVideoAnalyticsConfiguration is a service portType operation.
@@ -2174,12 +2284,14 @@ func SetVideoAnalyticsConfiguration(ctx context.Context, caller soap.Caller, req
 // ActionSetMetadataConfiguration is the SOAP action for SetMetadataConfiguration, as the WSDL binding writes it.
 const ActionSetMetadataConfiguration = "http://www.onvif.org/ver10/media/wsdl/SetMetadataConfiguration"
 
-// OpSetMetadataConfiguration describes SetMetadataConfiguration. The body element is the WSDL input element.
+// OpSetMetadataConfiguration describes SetMetadataConfiguration. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpSetMetadataConfiguration = soap.Operation{
 	Service: "http://www.onvif.org/ver10/media/wsdl",
 	Name:    "SetMetadataConfiguration",
 	Action:  ActionSetMetadataConfiguration,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "SetMetadataConfiguration"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "SetMetadataConfigurationResponse"},
 }
 
 // SetMetadataConfiguration is a service portType operation.
@@ -2195,12 +2307,14 @@ func SetMetadataConfiguration(ctx context.Context, caller soap.Caller, req SetMe
 // ActionSetAudioOutputConfiguration is the SOAP action for SetAudioOutputConfiguration, as the WSDL binding writes it.
 const ActionSetAudioOutputConfiguration = "http://www.onvif.org/ver10/media/wsdl/SetAudioOutputConfiguration"
 
-// OpSetAudioOutputConfiguration describes SetAudioOutputConfiguration. The body element is the WSDL input element.
+// OpSetAudioOutputConfiguration describes SetAudioOutputConfiguration. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpSetAudioOutputConfiguration = soap.Operation{
 	Service: "http://www.onvif.org/ver10/media/wsdl",
 	Name:    "SetAudioOutputConfiguration",
 	Action:  ActionSetAudioOutputConfiguration,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "SetAudioOutputConfiguration"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "SetAudioOutputConfigurationResponse"},
 }
 
 // SetAudioOutputConfiguration is a service portType operation.
@@ -2216,12 +2330,14 @@ func SetAudioOutputConfiguration(ctx context.Context, caller soap.Caller, req Se
 // ActionSetAudioDecoderConfiguration is the SOAP action for SetAudioDecoderConfiguration, as the WSDL binding writes it.
 const ActionSetAudioDecoderConfiguration = "http://www.onvif.org/ver10/media/wsdl/SetAudioDecoderConfiguration"
 
-// OpSetAudioDecoderConfiguration describes SetAudioDecoderConfiguration. The body element is the WSDL input element.
+// OpSetAudioDecoderConfiguration describes SetAudioDecoderConfiguration. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpSetAudioDecoderConfiguration = soap.Operation{
 	Service: "http://www.onvif.org/ver10/media/wsdl",
 	Name:    "SetAudioDecoderConfiguration",
 	Action:  ActionSetAudioDecoderConfiguration,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "SetAudioDecoderConfiguration"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "SetAudioDecoderConfigurationResponse"},
 }
 
 // SetAudioDecoderConfiguration is a service portType operation.
@@ -2237,12 +2353,14 @@ func SetAudioDecoderConfiguration(ctx context.Context, caller soap.Caller, req S
 // ActionGetVideoSourceConfigurationOptions is the SOAP action for GetVideoSourceConfigurationOptions, as the WSDL binding writes it.
 const ActionGetVideoSourceConfigurationOptions = "http://www.onvif.org/ver10/media/wsdlGetVideoSourceConfigurationOptions/"
 
-// OpGetVideoSourceConfigurationOptions describes GetVideoSourceConfigurationOptions. The body element is the WSDL input element.
+// OpGetVideoSourceConfigurationOptions describes GetVideoSourceConfigurationOptions. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetVideoSourceConfigurationOptions = soap.Operation{
 	Service: "http://www.onvif.org/ver10/media/wsdl",
 	Name:    "GetVideoSourceConfigurationOptions",
 	Action:  ActionGetVideoSourceConfigurationOptions,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "GetVideoSourceConfigurationOptions"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "GetVideoSourceConfigurationOptionsResponse"},
 }
 
 // GetVideoSourceConfigurationOptions is a service portType operation.
@@ -2258,12 +2376,14 @@ func GetVideoSourceConfigurationOptions(ctx context.Context, caller soap.Caller,
 // ActionGetVideoEncoderConfigurationOptions is the SOAP action for GetVideoEncoderConfigurationOptions, as the WSDL binding writes it.
 const ActionGetVideoEncoderConfigurationOptions = "http://www.onvif.org/ver10/media/wsdl/GetVideoEncoderConfigurationOptions"
 
-// OpGetVideoEncoderConfigurationOptions describes GetVideoEncoderConfigurationOptions. The body element is the WSDL input element.
+// OpGetVideoEncoderConfigurationOptions describes GetVideoEncoderConfigurationOptions. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetVideoEncoderConfigurationOptions = soap.Operation{
 	Service: "http://www.onvif.org/ver10/media/wsdl",
 	Name:    "GetVideoEncoderConfigurationOptions",
 	Action:  ActionGetVideoEncoderConfigurationOptions,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "GetVideoEncoderConfigurationOptions"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "GetVideoEncoderConfigurationOptionsResponse"},
 }
 
 // GetVideoEncoderConfigurationOptions is a service portType operation.
@@ -2279,12 +2399,14 @@ func GetVideoEncoderConfigurationOptions(ctx context.Context, caller soap.Caller
 // ActionGetAudioSourceConfigurationOptions is the SOAP action for GetAudioSourceConfigurationOptions, as the WSDL binding writes it.
 const ActionGetAudioSourceConfigurationOptions = "http://www.onvif.org/ver10/media/wsdl/GetAudioSourceConfigurationOptions"
 
-// OpGetAudioSourceConfigurationOptions describes GetAudioSourceConfigurationOptions. The body element is the WSDL input element.
+// OpGetAudioSourceConfigurationOptions describes GetAudioSourceConfigurationOptions. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetAudioSourceConfigurationOptions = soap.Operation{
 	Service: "http://www.onvif.org/ver10/media/wsdl",
 	Name:    "GetAudioSourceConfigurationOptions",
 	Action:  ActionGetAudioSourceConfigurationOptions,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "GetAudioSourceConfigurationOptions"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "GetAudioSourceConfigurationOptionsResponse"},
 }
 
 // GetAudioSourceConfigurationOptions is a service portType operation.
@@ -2300,12 +2422,14 @@ func GetAudioSourceConfigurationOptions(ctx context.Context, caller soap.Caller,
 // ActionGetAudioEncoderConfigurationOptions is the SOAP action for GetAudioEncoderConfigurationOptions, as the WSDL binding writes it.
 const ActionGetAudioEncoderConfigurationOptions = "http://www.onvif.org/ver10/media/wsdl/GetAudioEncoderConfigurationOptions"
 
-// OpGetAudioEncoderConfigurationOptions describes GetAudioEncoderConfigurationOptions. The body element is the WSDL input element.
+// OpGetAudioEncoderConfigurationOptions describes GetAudioEncoderConfigurationOptions. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetAudioEncoderConfigurationOptions = soap.Operation{
 	Service: "http://www.onvif.org/ver10/media/wsdl",
 	Name:    "GetAudioEncoderConfigurationOptions",
 	Action:  ActionGetAudioEncoderConfigurationOptions,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "GetAudioEncoderConfigurationOptions"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "GetAudioEncoderConfigurationOptionsResponse"},
 }
 
 // GetAudioEncoderConfigurationOptions is a service portType operation.
@@ -2321,12 +2445,14 @@ func GetAudioEncoderConfigurationOptions(ctx context.Context, caller soap.Caller
 // ActionGetMetadataConfigurationOptions is the SOAP action for GetMetadataConfigurationOptions, as the WSDL binding writes it.
 const ActionGetMetadataConfigurationOptions = "http://www.onvif.org/ver10/media/wsdl/GetMetadataConfigurationOptions"
 
-// OpGetMetadataConfigurationOptions describes GetMetadataConfigurationOptions. The body element is the WSDL input element.
+// OpGetMetadataConfigurationOptions describes GetMetadataConfigurationOptions. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetMetadataConfigurationOptions = soap.Operation{
 	Service: "http://www.onvif.org/ver10/media/wsdl",
 	Name:    "GetMetadataConfigurationOptions",
 	Action:  ActionGetMetadataConfigurationOptions,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "GetMetadataConfigurationOptions"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "GetMetadataConfigurationOptionsResponse"},
 }
 
 // GetMetadataConfigurationOptions is a service portType operation.
@@ -2342,12 +2468,14 @@ func GetMetadataConfigurationOptions(ctx context.Context, caller soap.Caller, re
 // ActionGetAudioOutputConfigurationOptions is the SOAP action for GetAudioOutputConfigurationOptions, as the WSDL binding writes it.
 const ActionGetAudioOutputConfigurationOptions = "http://www.onvif.org/ver10/media/wsdl/GetAudioOutputConfigurationOptions"
 
-// OpGetAudioOutputConfigurationOptions describes GetAudioOutputConfigurationOptions. The body element is the WSDL input element.
+// OpGetAudioOutputConfigurationOptions describes GetAudioOutputConfigurationOptions. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetAudioOutputConfigurationOptions = soap.Operation{
 	Service: "http://www.onvif.org/ver10/media/wsdl",
 	Name:    "GetAudioOutputConfigurationOptions",
 	Action:  ActionGetAudioOutputConfigurationOptions,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "GetAudioOutputConfigurationOptions"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "GetAudioOutputConfigurationOptionsResponse"},
 }
 
 // GetAudioOutputConfigurationOptions is a service portType operation.
@@ -2363,12 +2491,14 @@ func GetAudioOutputConfigurationOptions(ctx context.Context, caller soap.Caller,
 // ActionGetAudioDecoderConfigurationOptions is the SOAP action for GetAudioDecoderConfigurationOptions, as the WSDL binding writes it.
 const ActionGetAudioDecoderConfigurationOptions = "http://www.onvif.org/ver10/media/wsdl/GetAudioDecoderConfigurationOptions"
 
-// OpGetAudioDecoderConfigurationOptions describes GetAudioDecoderConfigurationOptions. The body element is the WSDL input element.
+// OpGetAudioDecoderConfigurationOptions describes GetAudioDecoderConfigurationOptions. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetAudioDecoderConfigurationOptions = soap.Operation{
 	Service: "http://www.onvif.org/ver10/media/wsdl",
 	Name:    "GetAudioDecoderConfigurationOptions",
 	Action:  ActionGetAudioDecoderConfigurationOptions,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "GetAudioDecoderConfigurationOptions"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "GetAudioDecoderConfigurationOptionsResponse"},
 }
 
 // GetAudioDecoderConfigurationOptions is a service portType operation.
@@ -2384,12 +2514,14 @@ func GetAudioDecoderConfigurationOptions(ctx context.Context, caller soap.Caller
 // ActionGetGuaranteedNumberOfVideoEncoderInstances is the SOAP action for GetGuaranteedNumberOfVideoEncoderInstances, as the WSDL binding writes it.
 const ActionGetGuaranteedNumberOfVideoEncoderInstances = "http://www.onvif.org/ver10/media/wsdl/GetGuaranteedNumberOfVideoEncoderInstances"
 
-// OpGetGuaranteedNumberOfVideoEncoderInstances describes GetGuaranteedNumberOfVideoEncoderInstances. The body element is the WSDL input element.
+// OpGetGuaranteedNumberOfVideoEncoderInstances describes GetGuaranteedNumberOfVideoEncoderInstances. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetGuaranteedNumberOfVideoEncoderInstances = soap.Operation{
 	Service: "http://www.onvif.org/ver10/media/wsdl",
 	Name:    "GetGuaranteedNumberOfVideoEncoderInstances",
 	Action:  ActionGetGuaranteedNumberOfVideoEncoderInstances,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "GetGuaranteedNumberOfVideoEncoderInstances"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "GetGuaranteedNumberOfVideoEncoderInstancesResponse"},
 }
 
 // GetGuaranteedNumberOfVideoEncoderInstances is a service portType operation.
@@ -2405,12 +2537,14 @@ func GetGuaranteedNumberOfVideoEncoderInstances(ctx context.Context, caller soap
 // ActionGetStreamUri is the SOAP action for GetStreamUri, as the WSDL binding writes it.
 const ActionGetStreamUri = "http://www.onvif.org/ver10/media/wsdl/GetStreamUri"
 
-// OpGetStreamUri describes GetStreamUri. The body element is the WSDL input element.
+// OpGetStreamUri describes GetStreamUri. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetStreamUri = soap.Operation{
 	Service: "http://www.onvif.org/ver10/media/wsdl",
 	Name:    "GetStreamUri",
 	Action:  ActionGetStreamUri,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "GetStreamUri"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "GetStreamUriResponse"},
 }
 
 // GetStreamUri is a service portType operation.
@@ -2426,12 +2560,14 @@ func GetStreamUri(ctx context.Context, caller soap.Caller, req GetStreamUriReque
 // ActionStartMulticastStreaming is the SOAP action for StartMulticastStreaming, as the WSDL binding writes it.
 const ActionStartMulticastStreaming = "http://www.onvif.org/ver10/media/wsdl/StartMulticastStreaming"
 
-// OpStartMulticastStreaming describes StartMulticastStreaming. The body element is the WSDL input element.
+// OpStartMulticastStreaming describes StartMulticastStreaming. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpStartMulticastStreaming = soap.Operation{
 	Service: "http://www.onvif.org/ver10/media/wsdl",
 	Name:    "StartMulticastStreaming",
 	Action:  ActionStartMulticastStreaming,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "StartMulticastStreaming"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "StartMulticastStreamingResponse"},
 }
 
 // StartMulticastStreaming is a service portType operation.
@@ -2447,12 +2583,14 @@ func StartMulticastStreaming(ctx context.Context, caller soap.Caller, req StartM
 // ActionStopMulticastStreaming is the SOAP action for StopMulticastStreaming, as the WSDL binding writes it.
 const ActionStopMulticastStreaming = "http://www.onvif.org/ver10/media/wsdl/StopMulticastStreaming"
 
-// OpStopMulticastStreaming describes StopMulticastStreaming. The body element is the WSDL input element.
+// OpStopMulticastStreaming describes StopMulticastStreaming. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpStopMulticastStreaming = soap.Operation{
 	Service: "http://www.onvif.org/ver10/media/wsdl",
 	Name:    "StopMulticastStreaming",
 	Action:  ActionStopMulticastStreaming,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "StopMulticastStreaming"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "StopMulticastStreamingResponse"},
 }
 
 // StopMulticastStreaming is a service portType operation.
@@ -2468,12 +2606,14 @@ func StopMulticastStreaming(ctx context.Context, caller soap.Caller, req StopMul
 // ActionSetSynchronizationPoint is the SOAP action for SetSynchronizationPoint, as the WSDL binding writes it.
 const ActionSetSynchronizationPoint = "http://www.onvif.org/ver10/media/wsdl/SetSynchronizationPoint"
 
-// OpSetSynchronizationPoint describes SetSynchronizationPoint. The body element is the WSDL input element.
+// OpSetSynchronizationPoint describes SetSynchronizationPoint. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpSetSynchronizationPoint = soap.Operation{
 	Service: "http://www.onvif.org/ver10/media/wsdl",
 	Name:    "SetSynchronizationPoint",
 	Action:  ActionSetSynchronizationPoint,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "SetSynchronizationPoint"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "SetSynchronizationPointResponse"},
 }
 
 // SetSynchronizationPoint is a service portType operation.
@@ -2489,12 +2629,14 @@ func SetSynchronizationPoint(ctx context.Context, caller soap.Caller, req SetSyn
 // ActionGetSnapshotUri is the SOAP action for GetSnapshotUri, as the WSDL binding writes it.
 const ActionGetSnapshotUri = "http://www.onvif.org/ver10/media/wsdl/GetSnapshotUri"
 
-// OpGetSnapshotUri describes GetSnapshotUri. The body element is the WSDL input element.
+// OpGetSnapshotUri describes GetSnapshotUri. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetSnapshotUri = soap.Operation{
 	Service: "http://www.onvif.org/ver10/media/wsdl",
 	Name:    "GetSnapshotUri",
 	Action:  ActionGetSnapshotUri,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "GetSnapshotUri"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "GetSnapshotUriResponse"},
 }
 
 // GetSnapshotUri is a service portType operation.
@@ -2510,12 +2652,14 @@ func GetSnapshotUri(ctx context.Context, caller soap.Caller, req GetSnapshotUriR
 // ActionGetVideoSourceModes is the SOAP action for GetVideoSourceModes, as the WSDL binding writes it.
 const ActionGetVideoSourceModes = "http://www.onvif.org/ver10/media/wsdl/GetVideoSourceModes"
 
-// OpGetVideoSourceModes describes GetVideoSourceModes. The body element is the WSDL input element.
+// OpGetVideoSourceModes describes GetVideoSourceModes. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetVideoSourceModes = soap.Operation{
 	Service: "http://www.onvif.org/ver10/media/wsdl",
 	Name:    "GetVideoSourceModes",
 	Action:  ActionGetVideoSourceModes,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "GetVideoSourceModes"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "GetVideoSourceModesResponse"},
 }
 
 // GetVideoSourceModes is a service portType operation.
@@ -2531,12 +2675,14 @@ func GetVideoSourceModes(ctx context.Context, caller soap.Caller, req GetVideoSo
 // ActionSetVideoSourceMode is the SOAP action for SetVideoSourceMode, as the WSDL binding writes it.
 const ActionSetVideoSourceMode = "http://www.onvif.org/ver10/media/wsdl/SetVideoSourceMode"
 
-// OpSetVideoSourceMode describes SetVideoSourceMode. The body element is the WSDL input element.
+// OpSetVideoSourceMode describes SetVideoSourceMode. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpSetVideoSourceMode = soap.Operation{
 	Service: "http://www.onvif.org/ver10/media/wsdl",
 	Name:    "SetVideoSourceMode",
 	Action:  ActionSetVideoSourceMode,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "SetVideoSourceMode"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "SetVideoSourceModeResponse"},
 }
 
 // SetVideoSourceMode is a service portType operation.
@@ -2552,12 +2698,14 @@ func SetVideoSourceMode(ctx context.Context, caller soap.Caller, req SetVideoSou
 // ActionGetOSDs is the SOAP action for GetOSDs, as the WSDL binding writes it.
 const ActionGetOSDs = "http://www.onvif.org/ver10/media/wsdl/GetOSDs"
 
-// OpGetOSDs describes GetOSDs. The body element is the WSDL input element.
+// OpGetOSDs describes GetOSDs. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetOSDs = soap.Operation{
 	Service: "http://www.onvif.org/ver10/media/wsdl",
 	Name:    "GetOSDs",
 	Action:  ActionGetOSDs,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "GetOSDs"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "GetOSDsResponse"},
 }
 
 // GetOSDs is a service portType operation.
@@ -2573,12 +2721,14 @@ func GetOSDs(ctx context.Context, caller soap.Caller, req GetOSDsRequest) (*GetO
 // ActionGetOSD is the SOAP action for GetOSD, as the WSDL binding writes it.
 const ActionGetOSD = "http://www.onvif.org/ver10/media/wsdl/GetOSD"
 
-// OpGetOSD describes GetOSD. The body element is the WSDL input element.
+// OpGetOSD describes GetOSD. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetOSD = soap.Operation{
 	Service: "http://www.onvif.org/ver10/media/wsdl",
 	Name:    "GetOSD",
 	Action:  ActionGetOSD,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "GetOSD"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "GetOSDResponse"},
 }
 
 // GetOSD is a service portType operation.
@@ -2594,12 +2744,14 @@ func GetOSD(ctx context.Context, caller soap.Caller, req GetOSDRequest) (*GetOSD
 // ActionGetOSDOptions is the SOAP action for GetOSDOptions, as the WSDL binding writes it.
 const ActionGetOSDOptions = "http://www.onvif.org/ver10/media/wsdl/GetOSDOptions"
 
-// OpGetOSDOptions describes GetOSDOptions. The body element is the WSDL input element.
+// OpGetOSDOptions describes GetOSDOptions. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetOSDOptions = soap.Operation{
 	Service: "http://www.onvif.org/ver10/media/wsdl",
 	Name:    "GetOSDOptions",
 	Action:  ActionGetOSDOptions,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "GetOSDOptions"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "GetOSDOptionsResponse"},
 }
 
 // GetOSDOptions is a service portType operation.
@@ -2615,12 +2767,14 @@ func GetOSDOptions(ctx context.Context, caller soap.Caller, req GetOSDOptionsReq
 // ActionSetOSD is the SOAP action for SetOSD, as the WSDL binding writes it.
 const ActionSetOSD = "http://www.onvif.org/ver10/media/wsdl/SetOSD"
 
-// OpSetOSD describes SetOSD. The body element is the WSDL input element.
+// OpSetOSD describes SetOSD. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpSetOSD = soap.Operation{
 	Service: "http://www.onvif.org/ver10/media/wsdl",
 	Name:    "SetOSD",
 	Action:  ActionSetOSD,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "SetOSD"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "SetOSDResponse"},
 }
 
 // SetOSD is a service portType operation.
@@ -2636,12 +2790,14 @@ func SetOSD(ctx context.Context, caller soap.Caller, req SetOSDRequest) (*SetOSD
 // ActionCreateOSD is the SOAP action for CreateOSD, as the WSDL binding writes it.
 const ActionCreateOSD = "http://www.onvif.org/ver10/media/wsdl/CreateOSD"
 
-// OpCreateOSD describes CreateOSD. The body element is the WSDL input element.
+// OpCreateOSD describes CreateOSD. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpCreateOSD = soap.Operation{
 	Service: "http://www.onvif.org/ver10/media/wsdl",
 	Name:    "CreateOSD",
 	Action:  ActionCreateOSD,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "CreateOSD"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "CreateOSDResponse"},
 }
 
 // CreateOSD is a service portType operation.
@@ -2657,12 +2813,14 @@ func CreateOSD(ctx context.Context, caller soap.Caller, req CreateOSDRequest) (*
 // ActionDeleteOSD is the SOAP action for DeleteOSD, as the WSDL binding writes it.
 const ActionDeleteOSD = "http://www.onvif.org/ver10/media/wsdl/DeleteOSD"
 
-// OpDeleteOSD describes DeleteOSD. The body element is the WSDL input element.
+// OpDeleteOSD describes DeleteOSD. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpDeleteOSD = soap.Operation{
 	Service: "http://www.onvif.org/ver10/media/wsdl",
 	Name:    "DeleteOSD",
 	Action:  ActionDeleteOSD,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "DeleteOSD"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/media/wsdl", Local: "DeleteOSDResponse"},
 }
 
 // DeleteOSD is a service portType operation.

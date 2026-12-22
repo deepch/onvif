@@ -1037,7 +1037,7 @@ func writeAction(w http.ResponseWriter, action, base string) {
 	case device.ActionGetCapabilities:
 		writeEnvelope(w, capabilitiesXML(base))
 	default:
-		writeEnvelope(w, `<Reply/>`)
+		writeEnvelope(w, replyFor(action[strings.LastIndexByte(action, '/')+1:]))
 	}
 }
 

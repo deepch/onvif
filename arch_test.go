@@ -64,10 +64,16 @@ func (c *fakeCam) serve(w http.ResponseWriter, r *http.Request) {
 	answer := c.answers[req.element.Local]
 	c.mu.Unlock()
 	if answer == nil {
-		writeEnvelope(w, `<Reply/>`)
+		writeEnvelope(w, replyFor(req.element.Local))
 		return
 	}
 	answer(w, req)
+}
+
+// replyFor is an empty reply to the operation whose request element is
+// local, named as the WSDL output elements are.
+func replyFor(local string) string {
+	return "<" + local + "Response/>"
 }
 
 func (c *fakeCam) requests() []camReq {
@@ -426,7 +432,7 @@ func TestSessionCloseAndTimeout(t *testing.T) {
 		case <-release:
 		case <-time.After(5 * time.Second):
 		}
-		writeEnvelope(w, `<Reply/>`)
+		writeEnvelope(w, replyFor("GetDeviceInformation"))
 	}
 	defer close(release)
 

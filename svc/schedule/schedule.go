@@ -358,12 +358,14 @@ type SetSpecialDayGroupResponse struct {
 // ActionGetServiceCapabilities is the SOAP action for GetServiceCapabilities, as the WSDL binding writes it.
 const ActionGetServiceCapabilities = "http://www.onvif.org/ver10/schedule/wsdl/GetServiceCapabilities"
 
-// OpGetServiceCapabilities describes GetServiceCapabilities. The body element is the WSDL input element.
+// OpGetServiceCapabilities describes GetServiceCapabilities. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetServiceCapabilities = soap.Operation{
 	Service: "http://www.onvif.org/ver10/schedule/wsdl",
 	Name:    "GetServiceCapabilities",
 	Action:  ActionGetServiceCapabilities,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/schedule/wsdl", Local: "GetServiceCapabilities"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/schedule/wsdl", Local: "GetServiceCapabilitiesResponse"},
 }
 
 // GetServiceCapabilities is a service portType operation.
@@ -379,12 +381,14 @@ func GetServiceCapabilities(ctx context.Context, caller soap.Caller, req GetServ
 // ActionGetScheduleState is the SOAP action for GetScheduleState, as the WSDL binding writes it.
 const ActionGetScheduleState = "http://www.onvif.org/ver10/schedule/wsdl/GetScheduleState"
 
-// OpGetScheduleState describes GetScheduleState. The body element is the WSDL input element.
+// OpGetScheduleState describes GetScheduleState. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetScheduleState = soap.Operation{
 	Service: "http://www.onvif.org/ver10/schedule/wsdl",
 	Name:    "GetScheduleState",
 	Action:  ActionGetScheduleState,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/schedule/wsdl", Local: "GetScheduleState"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/schedule/wsdl", Local: "GetScheduleStateResponse"},
 }
 
 // GetScheduleState is a service portType operation.
@@ -400,12 +404,14 @@ func GetScheduleState(ctx context.Context, caller soap.Caller, req GetScheduleSt
 // ActionGetScheduleInfo is the SOAP action for GetScheduleInfo, as the WSDL binding writes it.
 const ActionGetScheduleInfo = "http://www.onvif.org/ver10/schedule/wsdl/GetScheduleInfo"
 
-// OpGetScheduleInfo describes GetScheduleInfo. The body element is the WSDL input element.
+// OpGetScheduleInfo describes GetScheduleInfo. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetScheduleInfo = soap.Operation{
 	Service: "http://www.onvif.org/ver10/schedule/wsdl",
 	Name:    "GetScheduleInfo",
 	Action:  ActionGetScheduleInfo,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/schedule/wsdl", Local: "GetScheduleInfo"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/schedule/wsdl", Local: "GetScheduleInfoResponse"},
 }
 
 // GetScheduleInfo is a service portType operation.
@@ -421,12 +427,14 @@ func GetScheduleInfo(ctx context.Context, caller soap.Caller, req GetScheduleInf
 // ActionGetScheduleInfoList is the SOAP action for GetScheduleInfoList, as the WSDL binding writes it.
 const ActionGetScheduleInfoList = "http://www.onvif.org/ver10/schedule/wsdl/GetScheduleInfoList"
 
-// OpGetScheduleInfoList describes GetScheduleInfoList. The body element is the WSDL input element.
+// OpGetScheduleInfoList describes GetScheduleInfoList. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetScheduleInfoList = soap.Operation{
 	Service: "http://www.onvif.org/ver10/schedule/wsdl",
 	Name:    "GetScheduleInfoList",
 	Action:  ActionGetScheduleInfoList,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/schedule/wsdl", Local: "GetScheduleInfoList"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/schedule/wsdl", Local: "GetScheduleInfoListResponse"},
 }
 
 // GetScheduleInfoList is a service portType operation.
@@ -442,12 +450,14 @@ func GetScheduleInfoList(ctx context.Context, caller soap.Caller, req GetSchedul
 // ActionGetSchedules is the SOAP action for GetSchedules, as the WSDL binding writes it.
 const ActionGetSchedules = "http://www.onvif.org/ver10/schedule/wsdl/GetSchedules"
 
-// OpGetSchedules describes GetSchedules. The body element is the WSDL input element.
+// OpGetSchedules describes GetSchedules. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetSchedules = soap.Operation{
 	Service: "http://www.onvif.org/ver10/schedule/wsdl",
 	Name:    "GetSchedules",
 	Action:  ActionGetSchedules,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/schedule/wsdl", Local: "GetSchedules"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/schedule/wsdl", Local: "GetSchedulesResponse"},
 }
 
 // GetSchedules is a service portType operation.
@@ -463,12 +473,14 @@ func GetSchedules(ctx context.Context, caller soap.Caller, req GetSchedulesReque
 // ActionGetScheduleList is the SOAP action for GetScheduleList, as the WSDL binding writes it.
 const ActionGetScheduleList = "http://www.onvif.org/ver10/schedule/wsdl/GetScheduleList"
 
-// OpGetScheduleList describes GetScheduleList. The body element is the WSDL input element.
+// OpGetScheduleList describes GetScheduleList. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetScheduleList = soap.Operation{
 	Service: "http://www.onvif.org/ver10/schedule/wsdl",
 	Name:    "GetScheduleList",
 	Action:  ActionGetScheduleList,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/schedule/wsdl", Local: "GetScheduleList"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/schedule/wsdl", Local: "GetScheduleListResponse"},
 }
 
 // GetScheduleList is a service portType operation.
@@ -484,12 +496,14 @@ func GetScheduleList(ctx context.Context, caller soap.Caller, req GetScheduleLis
 // ActionCreateSchedule is the SOAP action for CreateSchedule, as the WSDL binding writes it.
 const ActionCreateSchedule = "http://www.onvif.org/ver10/schedule/wsdl/CreateSchedule"
 
-// OpCreateSchedule describes CreateSchedule. The body element is the WSDL input element.
+// OpCreateSchedule describes CreateSchedule. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpCreateSchedule = soap.Operation{
 	Service: "http://www.onvif.org/ver10/schedule/wsdl",
 	Name:    "CreateSchedule",
 	Action:  ActionCreateSchedule,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/schedule/wsdl", Local: "CreateSchedule"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/schedule/wsdl", Local: "CreateScheduleResponse"},
 }
 
 // CreateSchedule is a service portType operation.
@@ -505,12 +519,14 @@ func CreateSchedule(ctx context.Context, caller soap.Caller, req CreateScheduleR
 // ActionSetSchedule is the SOAP action for SetSchedule, as the WSDL binding writes it.
 const ActionSetSchedule = "http://www.onvif.org/ver10/schedule/wsdl/SetSchedule"
 
-// OpSetSchedule describes SetSchedule. The body element is the WSDL input element.
+// OpSetSchedule describes SetSchedule. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpSetSchedule = soap.Operation{
 	Service: "http://www.onvif.org/ver10/schedule/wsdl",
 	Name:    "SetSchedule",
 	Action:  ActionSetSchedule,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/schedule/wsdl", Local: "SetSchedule"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/schedule/wsdl", Local: "SetScheduleResponse"},
 }
 
 // SetSchedule is a service portType operation.
@@ -526,12 +542,14 @@ func SetSchedule(ctx context.Context, caller soap.Caller, req SetScheduleRequest
 // ActionModifySchedule is the SOAP action for ModifySchedule, as the WSDL binding writes it.
 const ActionModifySchedule = "http://www.onvif.org/ver10/schedule/wsdl/ModifySchedule"
 
-// OpModifySchedule describes ModifySchedule. The body element is the WSDL input element.
+// OpModifySchedule describes ModifySchedule. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpModifySchedule = soap.Operation{
 	Service: "http://www.onvif.org/ver10/schedule/wsdl",
 	Name:    "ModifySchedule",
 	Action:  ActionModifySchedule,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/schedule/wsdl", Local: "ModifySchedule"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/schedule/wsdl", Local: "ModifyScheduleResponse"},
 }
 
 // ModifySchedule is a service portType operation.
@@ -547,12 +565,14 @@ func ModifySchedule(ctx context.Context, caller soap.Caller, req ModifyScheduleR
 // ActionDeleteSchedule is the SOAP action for DeleteSchedule, as the WSDL binding writes it.
 const ActionDeleteSchedule = "http://www.onvif.org/ver10/schedule/wsdl/DeleteSchedule"
 
-// OpDeleteSchedule describes DeleteSchedule. The body element is the WSDL input element.
+// OpDeleteSchedule describes DeleteSchedule. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpDeleteSchedule = soap.Operation{
 	Service: "http://www.onvif.org/ver10/schedule/wsdl",
 	Name:    "DeleteSchedule",
 	Action:  ActionDeleteSchedule,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/schedule/wsdl", Local: "DeleteSchedule"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/schedule/wsdl", Local: "DeleteScheduleResponse"},
 }
 
 // DeleteSchedule is a service portType operation.
@@ -568,12 +588,14 @@ func DeleteSchedule(ctx context.Context, caller soap.Caller, req DeleteScheduleR
 // ActionGetSpecialDayGroupInfo is the SOAP action for GetSpecialDayGroupInfo, as the WSDL binding writes it.
 const ActionGetSpecialDayGroupInfo = "http://www.onvif.org/ver10/schedule/wsdl/GetSpecialDayGroupInfo"
 
-// OpGetSpecialDayGroupInfo describes GetSpecialDayGroupInfo. The body element is the WSDL input element.
+// OpGetSpecialDayGroupInfo describes GetSpecialDayGroupInfo. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetSpecialDayGroupInfo = soap.Operation{
 	Service: "http://www.onvif.org/ver10/schedule/wsdl",
 	Name:    "GetSpecialDayGroupInfo",
 	Action:  ActionGetSpecialDayGroupInfo,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/schedule/wsdl", Local: "GetSpecialDayGroupInfo"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/schedule/wsdl", Local: "GetSpecialDayGroupInfoResponse"},
 }
 
 // GetSpecialDayGroupInfo is a service portType operation.
@@ -589,12 +611,14 @@ func GetSpecialDayGroupInfo(ctx context.Context, caller soap.Caller, req GetSpec
 // ActionGetSpecialDayGroupInfoList is the SOAP action for GetSpecialDayGroupInfoList, as the WSDL binding writes it.
 const ActionGetSpecialDayGroupInfoList = "http://www.onvif.org/ver10/schedule/wsdl/GetSpecialDayGroupInfoList"
 
-// OpGetSpecialDayGroupInfoList describes GetSpecialDayGroupInfoList. The body element is the WSDL input element.
+// OpGetSpecialDayGroupInfoList describes GetSpecialDayGroupInfoList. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetSpecialDayGroupInfoList = soap.Operation{
 	Service: "http://www.onvif.org/ver10/schedule/wsdl",
 	Name:    "GetSpecialDayGroupInfoList",
 	Action:  ActionGetSpecialDayGroupInfoList,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/schedule/wsdl", Local: "GetSpecialDayGroupInfoList"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/schedule/wsdl", Local: "GetSpecialDayGroupInfoListResponse"},
 }
 
 // GetSpecialDayGroupInfoList is a service portType operation.
@@ -610,12 +634,14 @@ func GetSpecialDayGroupInfoList(ctx context.Context, caller soap.Caller, req Get
 // ActionGetSpecialDayGroups is the SOAP action for GetSpecialDayGroups, as the WSDL binding writes it.
 const ActionGetSpecialDayGroups = "http://www.onvif.org/ver10/schedule/wsdl/GetSpecialDayGroups"
 
-// OpGetSpecialDayGroups describes GetSpecialDayGroups. The body element is the WSDL input element.
+// OpGetSpecialDayGroups describes GetSpecialDayGroups. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetSpecialDayGroups = soap.Operation{
 	Service: "http://www.onvif.org/ver10/schedule/wsdl",
 	Name:    "GetSpecialDayGroups",
 	Action:  ActionGetSpecialDayGroups,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/schedule/wsdl", Local: "GetSpecialDayGroups"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/schedule/wsdl", Local: "GetSpecialDayGroupsResponse"},
 }
 
 // GetSpecialDayGroups is a service portType operation.
@@ -631,12 +657,14 @@ func GetSpecialDayGroups(ctx context.Context, caller soap.Caller, req GetSpecial
 // ActionGetSpecialDayGroupList is the SOAP action for GetSpecialDayGroupList, as the WSDL binding writes it.
 const ActionGetSpecialDayGroupList = "http://www.onvif.org/ver10/schedule/wsdl/GetSpecialDayGroupList"
 
-// OpGetSpecialDayGroupList describes GetSpecialDayGroupList. The body element is the WSDL input element.
+// OpGetSpecialDayGroupList describes GetSpecialDayGroupList. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetSpecialDayGroupList = soap.Operation{
 	Service: "http://www.onvif.org/ver10/schedule/wsdl",
 	Name:    "GetSpecialDayGroupList",
 	Action:  ActionGetSpecialDayGroupList,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/schedule/wsdl", Local: "GetSpecialDayGroupList"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/schedule/wsdl", Local: "GetSpecialDayGroupListResponse"},
 }
 
 // GetSpecialDayGroupList is a service portType operation.
@@ -652,12 +680,14 @@ func GetSpecialDayGroupList(ctx context.Context, caller soap.Caller, req GetSpec
 // ActionCreateSpecialDayGroup is the SOAP action for CreateSpecialDayGroup, as the WSDL binding writes it.
 const ActionCreateSpecialDayGroup = "http://www.onvif.org/ver10/schedule/wsdl/CreateSpecialDayGroup"
 
-// OpCreateSpecialDayGroup describes CreateSpecialDayGroup. The body element is the WSDL input element.
+// OpCreateSpecialDayGroup describes CreateSpecialDayGroup. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpCreateSpecialDayGroup = soap.Operation{
 	Service: "http://www.onvif.org/ver10/schedule/wsdl",
 	Name:    "CreateSpecialDayGroup",
 	Action:  ActionCreateSpecialDayGroup,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/schedule/wsdl", Local: "CreateSpecialDayGroup"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/schedule/wsdl", Local: "CreateSpecialDayGroupResponse"},
 }
 
 // CreateSpecialDayGroup is a service portType operation.
@@ -673,12 +703,14 @@ func CreateSpecialDayGroup(ctx context.Context, caller soap.Caller, req CreateSp
 // ActionSetSpecialDayGroup is the SOAP action for SetSpecialDayGroup, as the WSDL binding writes it.
 const ActionSetSpecialDayGroup = "http://www.onvif.org/ver10/schedule/wsdl/SetSpecialDayGroup"
 
-// OpSetSpecialDayGroup describes SetSpecialDayGroup. The body element is the WSDL input element.
+// OpSetSpecialDayGroup describes SetSpecialDayGroup. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpSetSpecialDayGroup = soap.Operation{
 	Service: "http://www.onvif.org/ver10/schedule/wsdl",
 	Name:    "SetSpecialDayGroup",
 	Action:  ActionSetSpecialDayGroup,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/schedule/wsdl", Local: "SetSpecialDayGroup"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/schedule/wsdl", Local: "SetSpecialDayGroupResponse"},
 }
 
 // SetSpecialDayGroup is a service portType operation.
@@ -694,12 +726,14 @@ func SetSpecialDayGroup(ctx context.Context, caller soap.Caller, req SetSpecialD
 // ActionModifySpecialDayGroup is the SOAP action for ModifySpecialDayGroup, as the WSDL binding writes it.
 const ActionModifySpecialDayGroup = "http://www.onvif.org/ver10/schedule/wsdl/ModifySpecialDayGroup"
 
-// OpModifySpecialDayGroup describes ModifySpecialDayGroup. The body element is the WSDL input element.
+// OpModifySpecialDayGroup describes ModifySpecialDayGroup. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpModifySpecialDayGroup = soap.Operation{
 	Service: "http://www.onvif.org/ver10/schedule/wsdl",
 	Name:    "ModifySpecialDayGroup",
 	Action:  ActionModifySpecialDayGroup,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/schedule/wsdl", Local: "ModifySpecialDayGroup"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/schedule/wsdl", Local: "ModifySpecialDayGroupResponse"},
 }
 
 // ModifySpecialDayGroup is a service portType operation.
@@ -715,12 +749,14 @@ func ModifySpecialDayGroup(ctx context.Context, caller soap.Caller, req ModifySp
 // ActionDeleteSpecialDayGroup is the SOAP action for DeleteSpecialDayGroup, as the WSDL binding writes it.
 const ActionDeleteSpecialDayGroup = "http://www.onvif.org/ver10/schedule/wsdl/DeleteSpecialDayGroup"
 
-// OpDeleteSpecialDayGroup describes DeleteSpecialDayGroup. The body element is the WSDL input element.
+// OpDeleteSpecialDayGroup describes DeleteSpecialDayGroup. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpDeleteSpecialDayGroup = soap.Operation{
 	Service: "http://www.onvif.org/ver10/schedule/wsdl",
 	Name:    "DeleteSpecialDayGroup",
 	Action:  ActionDeleteSpecialDayGroup,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/schedule/wsdl", Local: "DeleteSpecialDayGroup"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/schedule/wsdl", Local: "DeleteSpecialDayGroupResponse"},
 }
 
 // DeleteSpecialDayGroup is a service portType operation.

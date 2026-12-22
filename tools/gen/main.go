@@ -348,12 +348,20 @@ func (g *generator) emitOps(ops []*op, kind string) error {
 		var b strings.Builder
 		fmt.Fprintf(&b, "// Action%s is the SOAP action for %s, as the WSDL binding writes it.\n", o.fn, o.fn)
 		fmt.Fprintf(&b, "const Action%s = %q\n\n", o.fn, o.action)
-		fmt.Fprintf(&b, "// Op%s describes %s. The body element is the WSDL input element.\n", o.fn, o.fn)
+		output := g.outputElement(o)
+		if output.local != "" {
+			fmt.Fprintf(&b, "// Op%s describes %s. The body element is the WSDL input element; the\n// reply body element is the WSDL output element.\n", o.fn, o.fn)
+		} else {
+			fmt.Fprintf(&b, "// Op%s describes %s. The body element is the WSDL input element.\n", o.fn, o.fn)
+		}
 		fmt.Fprintf(&b, "var Op%s = soap.Operation{\n", o.fn)
 		fmt.Fprintf(&b, "\tService: %q,\n", service)
 		fmt.Fprintf(&b, "\tName: %q,\n", o.name)
 		fmt.Fprintf(&b, "\tAction: Action%s,\n", o.fn)
 		fmt.Fprintf(&b, "\tInput: xml.Name{Space: %q, Local: %q},\n", input.space, input.local)
+		if output.local != "" {
+			fmt.Fprintf(&b, "\tOutput: xml.Name{Space: %q, Local: %q},\n", output.space, output.local)
+		}
 		b.WriteString("}\n\n")
 		fmt.Fprintf(&b, "// %s is a %s portType operation.\n", o.fn, kind)
 		if o.doc != "" {
@@ -392,6 +400,19 @@ func (g *generator) inputElement(o *op) (qname, error) {
 		return qname{}, fmt.Errorf("input message has %d parts", len(msg.parts))
 	}
 	return qname{o.portNS, o.name}, nil
+}
+
+// outputElement is the SOAP body element of the reply to o: the element
+// of the single part of the WSDL output message. An operation with no
+// output message, or whose output message has no single element part,
+// has none, and the reply body is not checked.
+func (g *generator) outputElement(o *op) qname {
+	msg := g.cat.messageOf(o.outMsg)
+	if msg == nil || len(msg.parts) != 1 || msg.parts[0].element == "" {
+		return qname{}
+	}
+	ns, local := qkey(msg.parts[0].element)
+	return qname{ns, local}
 }
 
 func importsIn(expr string) []string {

@@ -476,12 +476,14 @@ type SetVideoSourceConfigurationResponse struct {
 // ActionGetServiceCapabilities is the SOAP action for GetServiceCapabilities, as the WSDL binding writes it.
 const ActionGetServiceCapabilities = "http://www.onvif.org/ver10/deviceio/wsdl/GetServiceCapabilities"
 
-// OpGetServiceCapabilities describes GetServiceCapabilities. The body element is the WSDL input element.
+// OpGetServiceCapabilities describes GetServiceCapabilities. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetServiceCapabilities = soap.Operation{
 	Service: "http://www.onvif.org/ver10/deviceIO/wsdl",
 	Name:    "GetServiceCapabilities",
 	Action:  ActionGetServiceCapabilities,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/deviceIO/wsdl", Local: "GetServiceCapabilities"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/deviceIO/wsdl", Local: "GetServiceCapabilitiesResponse"},
 }
 
 // GetServiceCapabilities is a service portType operation.
@@ -497,12 +499,14 @@ func GetServiceCapabilities(ctx context.Context, caller soap.Caller, req GetServ
 // ActionGetRelayOutputOptions is the SOAP action for GetRelayOutputOptions, as the WSDL binding writes it.
 const ActionGetRelayOutputOptions = "http://www.onvif.org/ver10/deviceio/wsdl/GetRelayOutputOptions"
 
-// OpGetRelayOutputOptions describes GetRelayOutputOptions. The body element is the WSDL input element.
+// OpGetRelayOutputOptions describes GetRelayOutputOptions. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetRelayOutputOptions = soap.Operation{
 	Service: "http://www.onvif.org/ver10/deviceIO/wsdl",
 	Name:    "GetRelayOutputOptions",
 	Action:  ActionGetRelayOutputOptions,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/deviceIO/wsdl", Local: "GetRelayOutputOptions"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/deviceIO/wsdl", Local: "GetRelayOutputOptionsResponse"},
 }
 
 // GetRelayOutputOptions is a service portType operation.
@@ -525,12 +529,14 @@ type GetAudioSourcesResponse struct {
 // ActionGetAudioSources is the SOAP action for GetAudioSources, as the WSDL binding writes it.
 const ActionGetAudioSources = "http://www.onvif.org/ver10/deviceio/wsdl/GetAudioSources"
 
-// OpGetAudioSources describes GetAudioSources. The body element is the WSDL input element.
+// OpGetAudioSources describes GetAudioSources. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetAudioSources = soap.Operation{
 	Service: "http://www.onvif.org/ver10/deviceIO/wsdl",
 	Name:    "GetAudioSources",
 	Action:  ActionGetAudioSources,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/deviceIO/wsdl", Local: "GetAudioSources"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/deviceIO/wsdl", Local: "GetAudioSourcesResponse"},
 }
 
 // GetAudioSources is a service portType operation.
@@ -553,12 +559,14 @@ type GetAudioOutputsResponse struct {
 // ActionGetAudioOutputs is the SOAP action for GetAudioOutputs, as the WSDL binding writes it.
 const ActionGetAudioOutputs = "http://www.onvif.org/ver10/deviceio/wsdl/GetAudioOutputs"
 
-// OpGetAudioOutputs describes GetAudioOutputs. The body element is the WSDL input element.
+// OpGetAudioOutputs describes GetAudioOutputs. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetAudioOutputs = soap.Operation{
 	Service: "http://www.onvif.org/ver10/deviceIO/wsdl",
 	Name:    "GetAudioOutputs",
 	Action:  ActionGetAudioOutputs,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/deviceIO/wsdl", Local: "GetAudioOutputs"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/deviceIO/wsdl", Local: "GetAudioOutputsResponse"},
 }
 
 // GetAudioOutputs is a service portType operation.
@@ -581,12 +589,14 @@ type GetVideoSourcesResponse struct {
 // ActionGetVideoSources is the SOAP action for GetVideoSources, as the WSDL binding writes it.
 const ActionGetVideoSources = "http://www.onvif.org/ver10/deviceio/wsdl/GetVideoSources"
 
-// OpGetVideoSources describes GetVideoSources. The body element is the WSDL input element.
+// OpGetVideoSources describes GetVideoSources. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetVideoSources = soap.Operation{
 	Service: "http://www.onvif.org/ver10/deviceIO/wsdl",
 	Name:    "GetVideoSources",
 	Action:  ActionGetVideoSources,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/deviceIO/wsdl", Local: "GetVideoSources"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/deviceIO/wsdl", Local: "GetVideoSourcesResponse"},
 }
 
 // GetVideoSources is a service portType operation.
@@ -602,12 +612,14 @@ func GetVideoSources(ctx context.Context, caller soap.Caller, req Get) (*GetVide
 // ActionGetVideoOutputs is the SOAP action for GetVideoOutputs, as the WSDL binding writes it.
 const ActionGetVideoOutputs = "http://www.onvif.org/ver10/deviceio/wsdl/GetVideoOutputs"
 
-// OpGetVideoOutputs describes GetVideoOutputs. The body element is the WSDL input element.
+// OpGetVideoOutputs describes GetVideoOutputs. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetVideoOutputs = soap.Operation{
 	Service: "http://www.onvif.org/ver10/deviceIO/wsdl",
 	Name:    "GetVideoOutputs",
 	Action:  ActionGetVideoOutputs,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/deviceIO/wsdl", Local: "GetVideoOutputs"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/deviceIO/wsdl", Local: "GetVideoOutputsResponse"},
 }
 
 // GetVideoOutputs is a service portType operation.
@@ -623,12 +635,14 @@ func GetVideoOutputs(ctx context.Context, caller soap.Caller, req GetVideoOutput
 // ActionGetVideoSourceConfiguration is the SOAP action for GetVideoSourceConfiguration, as the WSDL binding writes it.
 const ActionGetVideoSourceConfiguration = "http://www.onvif.org/ver10/deviceio/wsdl/GetVideoSourceConfiguration"
 
-// OpGetVideoSourceConfiguration describes GetVideoSourceConfiguration. The body element is the WSDL input element.
+// OpGetVideoSourceConfiguration describes GetVideoSourceConfiguration. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetVideoSourceConfiguration = soap.Operation{
 	Service: "http://www.onvif.org/ver10/deviceIO/wsdl",
 	Name:    "GetVideoSourceConfiguration",
 	Action:  ActionGetVideoSourceConfiguration,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/deviceIO/wsdl", Local: "GetVideoSourceConfiguration"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/deviceIO/wsdl", Local: "GetVideoSourceConfigurationResponse"},
 }
 
 // GetVideoSourceConfiguration is a service portType operation.
@@ -644,12 +658,14 @@ func GetVideoSourceConfiguration(ctx context.Context, caller soap.Caller, req Ge
 // ActionGetVideoOutputConfiguration is the SOAP action for GetVideoOutputConfiguration, as the WSDL binding writes it.
 const ActionGetVideoOutputConfiguration = "http://www.onvif.org/ver10/deviceio/wsdl/GetVideoOutputConfiguration"
 
-// OpGetVideoOutputConfiguration describes GetVideoOutputConfiguration. The body element is the WSDL input element.
+// OpGetVideoOutputConfiguration describes GetVideoOutputConfiguration. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetVideoOutputConfiguration = soap.Operation{
 	Service: "http://www.onvif.org/ver10/deviceIO/wsdl",
 	Name:    "GetVideoOutputConfiguration",
 	Action:  ActionGetVideoOutputConfiguration,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/deviceIO/wsdl", Local: "GetVideoOutputConfiguration"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/deviceIO/wsdl", Local: "GetVideoOutputConfigurationResponse"},
 }
 
 // GetVideoOutputConfiguration is a service portType operation.
@@ -665,12 +681,14 @@ func GetVideoOutputConfiguration(ctx context.Context, caller soap.Caller, req Ge
 // ActionGetAudioSourceConfiguration is the SOAP action for GetAudioSourceConfiguration, as the WSDL binding writes it.
 const ActionGetAudioSourceConfiguration = "http://www.onvif.org/ver10/deviceio/wsdl/GetAudioSourceConfiguration"
 
-// OpGetAudioSourceConfiguration describes GetAudioSourceConfiguration. The body element is the WSDL input element.
+// OpGetAudioSourceConfiguration describes GetAudioSourceConfiguration. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetAudioSourceConfiguration = soap.Operation{
 	Service: "http://www.onvif.org/ver10/deviceIO/wsdl",
 	Name:    "GetAudioSourceConfiguration",
 	Action:  ActionGetAudioSourceConfiguration,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/deviceIO/wsdl", Local: "GetAudioSourceConfiguration"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/deviceIO/wsdl", Local: "GetAudioSourceConfigurationResponse"},
 }
 
 // GetAudioSourceConfiguration is a service portType operation.
@@ -686,12 +704,14 @@ func GetAudioSourceConfiguration(ctx context.Context, caller soap.Caller, req Ge
 // ActionGetAudioOutputConfiguration is the SOAP action for GetAudioOutputConfiguration, as the WSDL binding writes it.
 const ActionGetAudioOutputConfiguration = "http://www.onvif.org/ver10/deviceio/wsdl/GetAudioOutputConfiguration"
 
-// OpGetAudioOutputConfiguration describes GetAudioOutputConfiguration. The body element is the WSDL input element.
+// OpGetAudioOutputConfiguration describes GetAudioOutputConfiguration. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetAudioOutputConfiguration = soap.Operation{
 	Service: "http://www.onvif.org/ver10/deviceIO/wsdl",
 	Name:    "GetAudioOutputConfiguration",
 	Action:  ActionGetAudioOutputConfiguration,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/deviceIO/wsdl", Local: "GetAudioOutputConfiguration"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/deviceIO/wsdl", Local: "GetAudioOutputConfigurationResponse"},
 }
 
 // GetAudioOutputConfiguration is a service portType operation.
@@ -707,12 +727,14 @@ func GetAudioOutputConfiguration(ctx context.Context, caller soap.Caller, req Ge
 // ActionSetVideoSourceConfiguration is the SOAP action for SetVideoSourceConfiguration, as the WSDL binding writes it.
 const ActionSetVideoSourceConfiguration = "http://www.onvif.org/ver10/deviceio/wsdl/SetVideoSourceConfiguration"
 
-// OpSetVideoSourceConfiguration describes SetVideoSourceConfiguration. The body element is the WSDL input element.
+// OpSetVideoSourceConfiguration describes SetVideoSourceConfiguration. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpSetVideoSourceConfiguration = soap.Operation{
 	Service: "http://www.onvif.org/ver10/deviceIO/wsdl",
 	Name:    "SetVideoSourceConfiguration",
 	Action:  ActionSetVideoSourceConfiguration,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/deviceIO/wsdl", Local: "SetVideoSourceConfiguration"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/deviceIO/wsdl", Local: "SetVideoSourceConfigurationResponse"},
 }
 
 // SetVideoSourceConfiguration is a service portType operation.
@@ -728,12 +750,14 @@ func SetVideoSourceConfiguration(ctx context.Context, caller soap.Caller, req Se
 // ActionSetVideoOutputConfiguration is the SOAP action for SetVideoOutputConfiguration, as the WSDL binding writes it.
 const ActionSetVideoOutputConfiguration = "http://www.onvif.org/ver10/deviceio/wsdl/SetVideoOutputConfiguration"
 
-// OpSetVideoOutputConfiguration describes SetVideoOutputConfiguration. The body element is the WSDL input element.
+// OpSetVideoOutputConfiguration describes SetVideoOutputConfiguration. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpSetVideoOutputConfiguration = soap.Operation{
 	Service: "http://www.onvif.org/ver10/deviceIO/wsdl",
 	Name:    "SetVideoOutputConfiguration",
 	Action:  ActionSetVideoOutputConfiguration,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/deviceIO/wsdl", Local: "SetVideoOutputConfiguration"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/deviceIO/wsdl", Local: "SetVideoOutputConfigurationResponse"},
 }
 
 // SetVideoOutputConfiguration is a service portType operation.
@@ -749,12 +773,14 @@ func SetVideoOutputConfiguration(ctx context.Context, caller soap.Caller, req Se
 // ActionSetAudioSourceConfiguration is the SOAP action for SetAudioSourceConfiguration, as the WSDL binding writes it.
 const ActionSetAudioSourceConfiguration = "http://www.onvif.org/ver10/deviceio/wsdl/SetAudioSourceConfiguration"
 
-// OpSetAudioSourceConfiguration describes SetAudioSourceConfiguration. The body element is the WSDL input element.
+// OpSetAudioSourceConfiguration describes SetAudioSourceConfiguration. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpSetAudioSourceConfiguration = soap.Operation{
 	Service: "http://www.onvif.org/ver10/deviceIO/wsdl",
 	Name:    "SetAudioSourceConfiguration",
 	Action:  ActionSetAudioSourceConfiguration,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/deviceIO/wsdl", Local: "SetAudioSourceConfiguration"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/deviceIO/wsdl", Local: "SetAudioSourceConfigurationResponse"},
 }
 
 // SetAudioSourceConfiguration is a service portType operation.
@@ -770,12 +796,14 @@ func SetAudioSourceConfiguration(ctx context.Context, caller soap.Caller, req Se
 // ActionSetAudioOutputConfiguration is the SOAP action for SetAudioOutputConfiguration, as the WSDL binding writes it.
 const ActionSetAudioOutputConfiguration = "http://www.onvif.org/ver10/deviceio/wsdl/SetAudioOutputConfiguration"
 
-// OpSetAudioOutputConfiguration describes SetAudioOutputConfiguration. The body element is the WSDL input element.
+// OpSetAudioOutputConfiguration describes SetAudioOutputConfiguration. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpSetAudioOutputConfiguration = soap.Operation{
 	Service: "http://www.onvif.org/ver10/deviceIO/wsdl",
 	Name:    "SetAudioOutputConfiguration",
 	Action:  ActionSetAudioOutputConfiguration,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/deviceIO/wsdl", Local: "SetAudioOutputConfiguration"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/deviceIO/wsdl", Local: "SetAudioOutputConfigurationResponse"},
 }
 
 // SetAudioOutputConfiguration is a service portType operation.
@@ -791,12 +819,14 @@ func SetAudioOutputConfiguration(ctx context.Context, caller soap.Caller, req Se
 // ActionGetVideoSourceConfigurationOptions is the SOAP action for GetVideoSourceConfigurationOptions, as the WSDL binding writes it.
 const ActionGetVideoSourceConfigurationOptions = "http://www.onvif.org/ver10/deviceio/wsdl/GetVideoSourceConfigurationOptions"
 
-// OpGetVideoSourceConfigurationOptions describes GetVideoSourceConfigurationOptions. The body element is the WSDL input element.
+// OpGetVideoSourceConfigurationOptions describes GetVideoSourceConfigurationOptions. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetVideoSourceConfigurationOptions = soap.Operation{
 	Service: "http://www.onvif.org/ver10/deviceIO/wsdl",
 	Name:    "GetVideoSourceConfigurationOptions",
 	Action:  ActionGetVideoSourceConfigurationOptions,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/deviceIO/wsdl", Local: "GetVideoSourceConfigurationOptions"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/deviceIO/wsdl", Local: "GetVideoSourceConfigurationOptionsResponse"},
 }
 
 // GetVideoSourceConfigurationOptions is a service portType operation.
@@ -812,12 +842,14 @@ func GetVideoSourceConfigurationOptions(ctx context.Context, caller soap.Caller,
 // ActionGetVideoOutputConfigurationOptions is the SOAP action for GetVideoOutputConfigurationOptions, as the WSDL binding writes it.
 const ActionGetVideoOutputConfigurationOptions = "http://www.onvif.org/ver10/deviceio/wsdl/GetVideoOutputConfigurationOptions"
 
-// OpGetVideoOutputConfigurationOptions describes GetVideoOutputConfigurationOptions. The body element is the WSDL input element.
+// OpGetVideoOutputConfigurationOptions describes GetVideoOutputConfigurationOptions. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetVideoOutputConfigurationOptions = soap.Operation{
 	Service: "http://www.onvif.org/ver10/deviceIO/wsdl",
 	Name:    "GetVideoOutputConfigurationOptions",
 	Action:  ActionGetVideoOutputConfigurationOptions,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/deviceIO/wsdl", Local: "GetVideoOutputConfigurationOptions"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/deviceIO/wsdl", Local: "GetVideoOutputConfigurationOptionsResponse"},
 }
 
 // GetVideoOutputConfigurationOptions is a service portType operation.
@@ -833,12 +865,14 @@ func GetVideoOutputConfigurationOptions(ctx context.Context, caller soap.Caller,
 // ActionGetAudioSourceConfigurationOptions is the SOAP action for GetAudioSourceConfigurationOptions, as the WSDL binding writes it.
 const ActionGetAudioSourceConfigurationOptions = "http://www.onvif.org/ver10/deviceio/wsdl/GetAudioSourceConfigurationOptions"
 
-// OpGetAudioSourceConfigurationOptions describes GetAudioSourceConfigurationOptions. The body element is the WSDL input element.
+// OpGetAudioSourceConfigurationOptions describes GetAudioSourceConfigurationOptions. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetAudioSourceConfigurationOptions = soap.Operation{
 	Service: "http://www.onvif.org/ver10/deviceIO/wsdl",
 	Name:    "GetAudioSourceConfigurationOptions",
 	Action:  ActionGetAudioSourceConfigurationOptions,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/deviceIO/wsdl", Local: "GetAudioSourceConfigurationOptions"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/deviceIO/wsdl", Local: "GetAudioSourceConfigurationOptionsResponse"},
 }
 
 // GetAudioSourceConfigurationOptions is a service portType operation.
@@ -854,12 +888,14 @@ func GetAudioSourceConfigurationOptions(ctx context.Context, caller soap.Caller,
 // ActionGetAudioOutputConfigurationOptions is the SOAP action for GetAudioOutputConfigurationOptions, as the WSDL binding writes it.
 const ActionGetAudioOutputConfigurationOptions = "http://www.onvif.org/ver10/deviceio/wsdl/GetAudioOutputConfigurationOptions"
 
-// OpGetAudioOutputConfigurationOptions describes GetAudioOutputConfigurationOptions. The body element is the WSDL input element.
+// OpGetAudioOutputConfigurationOptions describes GetAudioOutputConfigurationOptions. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetAudioOutputConfigurationOptions = soap.Operation{
 	Service: "http://www.onvif.org/ver10/deviceIO/wsdl",
 	Name:    "GetAudioOutputConfigurationOptions",
 	Action:  ActionGetAudioOutputConfigurationOptions,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/deviceIO/wsdl", Local: "GetAudioOutputConfigurationOptions"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/deviceIO/wsdl", Local: "GetAudioOutputConfigurationOptionsResponse"},
 }
 
 // GetAudioOutputConfigurationOptions is a service portType operation.
@@ -875,12 +911,14 @@ func GetAudioOutputConfigurationOptions(ctx context.Context, caller soap.Caller,
 // ActionGetRelayOutputs is the SOAP action for GetRelayOutputs, as the WSDL binding writes it.
 const ActionGetRelayOutputs = "http://www.onvif.org/ver10/deviceio/wsdl/GetRelayOutputs"
 
-// OpGetRelayOutputs describes GetRelayOutputs. The body element is the WSDL input element.
+// OpGetRelayOutputs describes GetRelayOutputs. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetRelayOutputs = soap.Operation{
 	Service: "http://www.onvif.org/ver10/device/wsdl",
 	Name:    "GetRelayOutputs",
 	Action:  ActionGetRelayOutputs,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/device/wsdl", Local: "GetRelayOutputs"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/device/wsdl", Local: "GetRelayOutputsResponse"},
 }
 
 // GetRelayOutputs is a service portType operation.
@@ -896,12 +934,14 @@ func GetRelayOutputs(ctx context.Context, caller soap.Caller, req device.GetRela
 // ActionSetRelayOutputSettings is the SOAP action for SetRelayOutputSettings, as the WSDL binding writes it.
 const ActionSetRelayOutputSettings = "http://www.onvif.org/ver10/deviceio/wsdl/SetRelayOutputSettings"
 
-// OpSetRelayOutputSettings describes SetRelayOutputSettings. The body element is the WSDL input element.
+// OpSetRelayOutputSettings describes SetRelayOutputSettings. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpSetRelayOutputSettings = soap.Operation{
 	Service: "http://www.onvif.org/ver10/deviceIO/wsdl",
 	Name:    "SetRelayOutputSettings",
 	Action:  ActionSetRelayOutputSettings,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/deviceIO/wsdl", Local: "SetRelayOutputSettings"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/deviceIO/wsdl", Local: "SetRelayOutputSettingsResponse"},
 }
 
 // SetRelayOutputSettings is a service portType operation.
@@ -917,12 +957,14 @@ func SetRelayOutputSettings(ctx context.Context, caller soap.Caller, req SetRela
 // ActionSetRelayOutputState is the SOAP action for SetRelayOutputState, as the WSDL binding writes it.
 const ActionSetRelayOutputState = "http://www.onvif.org/ver10/deviceio/wsdl/SetRelayOutputState"
 
-// OpSetRelayOutputState describes SetRelayOutputState. The body element is the WSDL input element.
+// OpSetRelayOutputState describes SetRelayOutputState. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpSetRelayOutputState = soap.Operation{
 	Service: "http://www.onvif.org/ver10/device/wsdl",
 	Name:    "SetRelayOutputState",
 	Action:  ActionSetRelayOutputState,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/device/wsdl", Local: "SetRelayOutputState"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/device/wsdl", Local: "SetRelayOutputStateResponse"},
 }
 
 // SetRelayOutputState is a service portType operation.
@@ -938,12 +980,14 @@ func SetRelayOutputState(ctx context.Context, caller soap.Caller, req device.Set
 // ActionGetDigitalInputs is the SOAP action for GetDigitalInputs, as the WSDL binding writes it.
 const ActionGetDigitalInputs = "http://www.onvif.org/ver10/deviceio/wsdl/GetDigitalInputs"
 
-// OpGetDigitalInputs describes GetDigitalInputs. The body element is the WSDL input element.
+// OpGetDigitalInputs describes GetDigitalInputs. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetDigitalInputs = soap.Operation{
 	Service: "http://www.onvif.org/ver10/deviceIO/wsdl",
 	Name:    "GetDigitalInputs",
 	Action:  ActionGetDigitalInputs,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/deviceIO/wsdl", Local: "GetDigitalInputs"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/deviceIO/wsdl", Local: "GetDigitalInputsResponse"},
 }
 
 // GetDigitalInputs is a service portType operation.
@@ -959,12 +1003,14 @@ func GetDigitalInputs(ctx context.Context, caller soap.Caller, req GetDigitalInp
 // ActionGetDigitalInputConfigurationOptions is the SOAP action for GetDigitalInputConfigurationOptions, as the WSDL binding writes it.
 const ActionGetDigitalInputConfigurationOptions = "http://www.onvif.org/ver10/deviceio/wsdl/GetDigitalInputConfigurationOptions"
 
-// OpGetDigitalInputConfigurationOptions describes GetDigitalInputConfigurationOptions. The body element is the WSDL input element.
+// OpGetDigitalInputConfigurationOptions describes GetDigitalInputConfigurationOptions. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetDigitalInputConfigurationOptions = soap.Operation{
 	Service: "http://www.onvif.org/ver10/deviceIO/wsdl",
 	Name:    "GetDigitalInputConfigurationOptions",
 	Action:  ActionGetDigitalInputConfigurationOptions,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/deviceIO/wsdl", Local: "GetDigitalInputConfigurationOptions"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/deviceIO/wsdl", Local: "GetDigitalInputConfigurationOptionsResponse"},
 }
 
 // GetDigitalInputConfigurationOptions is a service portType operation.
@@ -980,12 +1026,14 @@ func GetDigitalInputConfigurationOptions(ctx context.Context, caller soap.Caller
 // ActionSetDigitalInputConfigurations is the SOAP action for SetDigitalInputConfigurations, as the WSDL binding writes it.
 const ActionSetDigitalInputConfigurations = "http://www.onvif.org/ver10/deviceio/wsdl/SetDigitalInputConfigurations"
 
-// OpSetDigitalInputConfigurations describes SetDigitalInputConfigurations. The body element is the WSDL input element.
+// OpSetDigitalInputConfigurations describes SetDigitalInputConfigurations. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpSetDigitalInputConfigurations = soap.Operation{
 	Service: "http://www.onvif.org/ver10/deviceIO/wsdl",
 	Name:    "SetDigitalInputConfigurations",
 	Action:  ActionSetDigitalInputConfigurations,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/deviceIO/wsdl", Local: "SetDigitalInputConfigurations"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/deviceIO/wsdl", Local: "SetDigitalInputConfigurationsResponse"},
 }
 
 // SetDigitalInputConfigurations is a service portType operation.
@@ -1001,12 +1049,14 @@ func SetDigitalInputConfigurations(ctx context.Context, caller soap.Caller, req 
 // ActionGetSerialPorts is the SOAP action for GetSerialPorts, as the WSDL binding writes it.
 const ActionGetSerialPorts = "http://www.onvif.org/ver10/deviceio/wsdl/GetSerialPorts"
 
-// OpGetSerialPorts describes GetSerialPorts. The body element is the WSDL input element.
+// OpGetSerialPorts describes GetSerialPorts. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetSerialPorts = soap.Operation{
 	Service: "http://www.onvif.org/ver10/deviceIO/wsdl",
 	Name:    "GetSerialPorts",
 	Action:  ActionGetSerialPorts,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/deviceIO/wsdl", Local: "GetSerialPorts"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/deviceIO/wsdl", Local: "GetSerialPortsResponse"},
 }
 
 // GetSerialPorts is a service portType operation.
@@ -1022,12 +1072,14 @@ func GetSerialPorts(ctx context.Context, caller soap.Caller, req GetSerialPortsR
 // ActionGetSerialPortConfiguration is the SOAP action for GetSerialPortConfiguration, as the WSDL binding writes it.
 const ActionGetSerialPortConfiguration = "http://www.onvif.org/ver10/deviceio/wsdl/GetSerialPortConfigurations"
 
-// OpGetSerialPortConfiguration describes GetSerialPortConfiguration. The body element is the WSDL input element.
+// OpGetSerialPortConfiguration describes GetSerialPortConfiguration. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetSerialPortConfiguration = soap.Operation{
 	Service: "http://www.onvif.org/ver10/deviceIO/wsdl",
 	Name:    "GetSerialPortConfiguration",
 	Action:  ActionGetSerialPortConfiguration,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/deviceIO/wsdl", Local: "GetSerialPortConfiguration"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/deviceIO/wsdl", Local: "GetSerialPortConfigurationResponse"},
 }
 
 // GetSerialPortConfiguration is a service portType operation.
@@ -1043,12 +1095,14 @@ func GetSerialPortConfiguration(ctx context.Context, caller soap.Caller, req Get
 // ActionSetSerialPortConfiguration is the SOAP action for SetSerialPortConfiguration, as the WSDL binding writes it.
 const ActionSetSerialPortConfiguration = "http://www.onvif.org/ver10/deviceio/wsdl/SetSerialPortConfiguration"
 
-// OpSetSerialPortConfiguration describes SetSerialPortConfiguration. The body element is the WSDL input element.
+// OpSetSerialPortConfiguration describes SetSerialPortConfiguration. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpSetSerialPortConfiguration = soap.Operation{
 	Service: "http://www.onvif.org/ver10/deviceIO/wsdl",
 	Name:    "SetSerialPortConfiguration",
 	Action:  ActionSetSerialPortConfiguration,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/deviceIO/wsdl", Local: "SetSerialPortConfiguration"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/deviceIO/wsdl", Local: "SetSerialPortConfigurationResponse"},
 }
 
 // SetSerialPortConfiguration is a service portType operation.
@@ -1064,12 +1118,14 @@ func SetSerialPortConfiguration(ctx context.Context, caller soap.Caller, req Set
 // ActionGetSerialPortConfigurationOptions is the SOAP action for GetSerialPortConfigurationOptions, as the WSDL binding writes it.
 const ActionGetSerialPortConfigurationOptions = "http://www.onvif.org/ver10/deviceio/wsdl/GetSerialPortConfigurationOptions"
 
-// OpGetSerialPortConfigurationOptions describes GetSerialPortConfigurationOptions. The body element is the WSDL input element.
+// OpGetSerialPortConfigurationOptions describes GetSerialPortConfigurationOptions. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetSerialPortConfigurationOptions = soap.Operation{
 	Service: "http://www.onvif.org/ver10/deviceIO/wsdl",
 	Name:    "GetSerialPortConfigurationOptions",
 	Action:  ActionGetSerialPortConfigurationOptions,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/deviceIO/wsdl", Local: "GetSerialPortConfigurationOptions"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/deviceIO/wsdl", Local: "GetSerialPortConfigurationOptionsResponse"},
 }
 
 // GetSerialPortConfigurationOptions is a service portType operation.
@@ -1085,12 +1141,14 @@ func GetSerialPortConfigurationOptions(ctx context.Context, caller soap.Caller, 
 // ActionSendReceiveSerialCommand is the SOAP action for SendReceiveSerialCommand, as the WSDL binding writes it.
 const ActionSendReceiveSerialCommand = "http://www.onvif.org/ver10/deviceio/wsdl/SendReceiveSerialCommand"
 
-// OpSendReceiveSerialCommand describes SendReceiveSerialCommand. The body element is the WSDL input element.
+// OpSendReceiveSerialCommand describes SendReceiveSerialCommand. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpSendReceiveSerialCommand = soap.Operation{
 	Service: "http://www.onvif.org/ver10/deviceIO/wsdl",
 	Name:    "SendReceiveSerialCommand",
 	Action:  ActionSendReceiveSerialCommand,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/deviceIO/wsdl", Local: "SendReceiveSerialCommand"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/deviceIO/wsdl", Local: "SendReceiveSerialCommandResponse"},
 }
 
 // SendReceiveSerialCommand is a service portType operation.

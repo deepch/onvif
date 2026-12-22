@@ -68,13 +68,13 @@ A bad optional XAddr does not fail the camera. The authentication mode that work
 
 ### Routing
 
-Each generated operation is an `onvif.Operation`: the service namespace, the operation name, the SOAP action, the WSDL input element, and an optional endpoint. The service is the namespace of the input element when that element belongs to another service. The two DeviceIO relay operations whose input elements are `tds` elements therefore go to the device service.
+Each generated operation is an `onvif.Operation`: the service namespace, the operation name, the SOAP action, the WSDL input element, the WSDL output element, and an optional endpoint. The service is the namespace of the input element when that element belongs to another service. The two DeviceIO relay operations whose input elements are `tds` elements therefore go to the device service.
 
 `Session.Call` routes an operation with no endpoint to the address bound for its service. The lookup takes an exact namespace match first, then a spelling that differs only by case, a trailing slash, or a known alias (`deviceIO`, `deviceio`, and `device/io`; `events` and `event`). When the camera advertised another spelling, the request declares the camera's spelling for that service's prefix. The device service falls back to the `Open` endpoint. Any other service that is missing returns `ErrNoService` and sends nothing. An operation with an endpoint, such as one wrapped with `onvif.At`, is sent to that address unchanged. `onvif.SameNamespace` exposes the spelling rule.
 
 ### Trusted hosts
 
-Credentials go only to the scheme and host name of the `Open` endpoint and of the `WithXAddr` addresses. The port is ignored. A service address on another host, or another scheme, receives the call without credentials. A redirect to another scheme or host is not followed.
+Credentials go only to the scheme and host name of the `Open` endpoint and of the `WithXAddr` addresses. The port is ignored. A service address on another host, or another scheme, receives the call without credentials. A redirect to another scheme or host is not followed. A client given with `WithHTTPClient` is copied; its own `CheckRedirect` runs after that rule, so it can refuse more redirects but not allow one the rule refuses.
 
 ### Snapshots
 
@@ -135,7 +135,7 @@ The ladder tries one mode at a time, in this order. A later call that receives H
 
 The security header is built by the SOAP encoder as the first header block. The ladder never edits the request bytes.
 
-The clock offset comes from `GetSystemDateAndTime`; an authenticated answer replaces an anonymous one. A PasswordDigest request carries the device time twice in the same Security header: in the UsernameToken `wsu:Created` and in a `wsu:Timestamp` with `wsu:Created` and `wsu:Expires`. Both Created values are the same string, the local clock plus that offset written in UTC with whole seconds. Expires is five minutes after Created, the freshness guideline of the UsernameToken profile. The digest hashes only the UsernameToken Created string; the Timestamp does not change the digest input. PasswordText, HTTP Digest, and HTTP Basic carry no Created or Timestamp.
+The clock offset comes from `GetSystemDateAndTime`; an authenticated answer replaces an anonymous one. A PasswordDigest request carries the device time twice in the same Security header: in the UsernameToken `wsu:Created` and in a `wsu:Timestamp` with `wsu:Created` and `wsu:Expires`. Both Created values are the same string, the local clock plus that offset written in UTC with whole seconds. Expires is five minutes after Created, the freshness guideline of the UsernameToken profile. `WithoutTimestamp` leaves the `wsu:Timestamp` out; the UsernameToken, its Created, Nonce, and digest are unchanged. The digest hashes only the UsernameToken Created string; the Timestamp does not change the digest input. PasswordText, HTTP Digest, and HTTP Basic carry no Created or Timestamp.
 
 A request does not send HTTP Digest and a UsernameToken as two competing defaults at once. The ladder tries the next mode on HTTP 401 or `NotAuthorized`.
 
@@ -151,7 +151,9 @@ A field tagged `,chardata` holds simple or mixed content. A `soap.Any` (`onvif.A
 
 A request header is structured: `soap.Header` carries WS-Addressing (`Action`, `To` with `mustUnderstand`, and reference parameters marked `IsReferenceParameter`) and extra blocks. The transport does not splice headers into the bytes.
 
-The answer is read as SOAP 1.2 or SOAP 1.1. The envelope has exactly one `Body`; a second `Body` fails the call. Bytes that are not UTF-8 are read as Latin-1 when the HTTP charset or the XML declaration names it, and otherwise each invalid byte becomes U+FFFD; an unknown charset does not fail the call.
+The answer is read as SOAP 1.2 or SOAP 1.1. The envelope has exactly one `Body`; a second `Body` fails the call. A fault comes first, then an HTTP status of 400 or higher. After that, the first `Body` element must be the operation's output element, compared by local name; the operation name followed by `Response`, the conventional spelling, is accepted as well. The two differ for one generated operation only: the WSDL names the output of media2 `SetEQPreset` `SetEQPresetConfigurationResponse`, and `SetEQPresetResponse` is accepted too. Another element fails with `UnexpectedResponseError` (`ErrUnexpectedResponse`) and the destination is not written. An operation with no output element, such as a hand-written one, is not checked; `WithoutResponseCheck` turns the check off for a session and `Unchecked` for the calls through one caller. The `GetSystemDateAndTime` read of `Connect` is best effort: a misnamed answer leaves the device time unknown, as an answer without a UTC time does.
+
+The transport reads at most the response limit, 4 MiB unless `WithMaxResponseSize` sets another, from every response, including each answer the authentication ladder reads. A longer body fails with `ErrResponseTooLarge`; with a status of 400 or higher it is dropped and the call fails with the status, on the authentication ladder as well, and the response hook does not run. `math.MaxInt64` reads without a limit. The element and depth caps below still apply. `WithResponseBody` passes the body that is decoded to the caller's functions, innermost first; a hook added inside a call, such as the one `Subscription.Pull` adds, does not hide the caller's. Bytes that are not UTF-8 are read as Latin-1 when the HTTP charset or the XML declaration names it, and otherwise each invalid byte becomes U+FFFD; an unknown charset does not fail the call.
 
 ## XML: lenient fields, strict document
 

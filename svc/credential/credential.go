@@ -561,12 +561,14 @@ type SetCredentialResponse struct {
 // ActionGetServiceCapabilities is the SOAP action for GetServiceCapabilities, as the WSDL binding writes it.
 const ActionGetServiceCapabilities = "http://www.onvif.org/ver10/credential/wsdl/GetServiceCapabilities"
 
-// OpGetServiceCapabilities describes GetServiceCapabilities. The body element is the WSDL input element.
+// OpGetServiceCapabilities describes GetServiceCapabilities. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetServiceCapabilities = soap.Operation{
 	Service: "http://www.onvif.org/ver10/credential/wsdl",
 	Name:    "GetServiceCapabilities",
 	Action:  ActionGetServiceCapabilities,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/credential/wsdl", Local: "GetServiceCapabilities"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/credential/wsdl", Local: "GetServiceCapabilitiesResponse"},
 }
 
 // GetServiceCapabilities is a service portType operation.
@@ -582,12 +584,14 @@ func GetServiceCapabilities(ctx context.Context, caller soap.Caller, req GetServ
 // ActionGetSupportedFormatTypes is the SOAP action for GetSupportedFormatTypes, as the WSDL binding writes it.
 const ActionGetSupportedFormatTypes = "http://www.onvif.org/ver10/credential/wsdl/GetSupportedFormatTypes"
 
-// OpGetSupportedFormatTypes describes GetSupportedFormatTypes. The body element is the WSDL input element.
+// OpGetSupportedFormatTypes describes GetSupportedFormatTypes. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetSupportedFormatTypes = soap.Operation{
 	Service: "http://www.onvif.org/ver10/credential/wsdl",
 	Name:    "GetSupportedFormatTypes",
 	Action:  ActionGetSupportedFormatTypes,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/credential/wsdl", Local: "GetSupportedFormatTypes"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/credential/wsdl", Local: "GetSupportedFormatTypesResponse"},
 }
 
 // GetSupportedFormatTypes is a service portType operation.
@@ -603,12 +607,14 @@ func GetSupportedFormatTypes(ctx context.Context, caller soap.Caller, req GetSup
 // ActionGetCredentialInfo is the SOAP action for GetCredentialInfo, as the WSDL binding writes it.
 const ActionGetCredentialInfo = "http://www.onvif.org/ver10/credential/wsdl/GetCredentialInfo"
 
-// OpGetCredentialInfo describes GetCredentialInfo. The body element is the WSDL input element.
+// OpGetCredentialInfo describes GetCredentialInfo. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetCredentialInfo = soap.Operation{
 	Service: "http://www.onvif.org/ver10/credential/wsdl",
 	Name:    "GetCredentialInfo",
 	Action:  ActionGetCredentialInfo,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/credential/wsdl", Local: "GetCredentialInfo"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/credential/wsdl", Local: "GetCredentialInfoResponse"},
 }
 
 // GetCredentialInfo is a service portType operation.
@@ -624,12 +630,14 @@ func GetCredentialInfo(ctx context.Context, caller soap.Caller, req GetCredentia
 // ActionGetCredentialInfoList is the SOAP action for GetCredentialInfoList, as the WSDL binding writes it.
 const ActionGetCredentialInfoList = "http://www.onvif.org/ver10/credential/wsdl/GetCredentialInfoList"
 
-// OpGetCredentialInfoList describes GetCredentialInfoList. The body element is the WSDL input element.
+// OpGetCredentialInfoList describes GetCredentialInfoList. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetCredentialInfoList = soap.Operation{
 	Service: "http://www.onvif.org/ver10/credential/wsdl",
 	Name:    "GetCredentialInfoList",
 	Action:  ActionGetCredentialInfoList,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/credential/wsdl", Local: "GetCredentialInfoList"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/credential/wsdl", Local: "GetCredentialInfoListResponse"},
 }
 
 // GetCredentialInfoList is a service portType operation.
@@ -645,12 +653,14 @@ func GetCredentialInfoList(ctx context.Context, caller soap.Caller, req GetCrede
 // ActionGetCredentials is the SOAP action for GetCredentials, as the WSDL binding writes it.
 const ActionGetCredentials = "http://www.onvif.org/ver10/credential/wsdl/GetCredentials"
 
-// OpGetCredentials describes GetCredentials. The body element is the WSDL input element.
+// OpGetCredentials describes GetCredentials. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetCredentials = soap.Operation{
 	Service: "http://www.onvif.org/ver10/credential/wsdl",
 	Name:    "GetCredentials",
 	Action:  ActionGetCredentials,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/credential/wsdl", Local: "GetCredentials"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/credential/wsdl", Local: "GetCredentialsResponse"},
 }
 
 // GetCredentials is a service portType operation.
@@ -666,12 +676,14 @@ func GetCredentials(ctx context.Context, caller soap.Caller, req GetCredentialsR
 // ActionGetCredentialList is the SOAP action for GetCredentialList, as the WSDL binding writes it.
 const ActionGetCredentialList = "http://www.onvif.org/ver10/credential/wsdl/GetCredentialList"
 
-// OpGetCredentialList describes GetCredentialList. The body element is the WSDL input element.
+// OpGetCredentialList describes GetCredentialList. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetCredentialList = soap.Operation{
 	Service: "http://www.onvif.org/ver10/credential/wsdl",
 	Name:    "GetCredentialList",
 	Action:  ActionGetCredentialList,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/credential/wsdl", Local: "GetCredentialList"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/credential/wsdl", Local: "GetCredentialListResponse"},
 }
 
 // GetCredentialList is a service portType operation.
@@ -687,12 +699,14 @@ func GetCredentialList(ctx context.Context, caller soap.Caller, req GetCredentia
 // ActionCreateCredential is the SOAP action for CreateCredential, as the WSDL binding writes it.
 const ActionCreateCredential = "http://www.onvif.org/ver10/credential/wsdl/CreateCredential"
 
-// OpCreateCredential describes CreateCredential. The body element is the WSDL input element.
+// OpCreateCredential describes CreateCredential. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpCreateCredential = soap.Operation{
 	Service: "http://www.onvif.org/ver10/credential/wsdl",
 	Name:    "CreateCredential",
 	Action:  ActionCreateCredential,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/credential/wsdl", Local: "CreateCredential"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/credential/wsdl", Local: "CreateCredentialResponse"},
 }
 
 // CreateCredential is a service portType operation.
@@ -708,12 +722,14 @@ func CreateCredential(ctx context.Context, caller soap.Caller, req CreateCredent
 // ActionSetCredential is the SOAP action for SetCredential, as the WSDL binding writes it.
 const ActionSetCredential = "http://www.onvif.org/ver10/credential/wsdl/SetCredential"
 
-// OpSetCredential describes SetCredential. The body element is the WSDL input element.
+// OpSetCredential describes SetCredential. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpSetCredential = soap.Operation{
 	Service: "http://www.onvif.org/ver10/credential/wsdl",
 	Name:    "SetCredential",
 	Action:  ActionSetCredential,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/credential/wsdl", Local: "SetCredential"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/credential/wsdl", Local: "SetCredentialResponse"},
 }
 
 // SetCredential is a service portType operation.
@@ -729,12 +745,14 @@ func SetCredential(ctx context.Context, caller soap.Caller, req SetCredentialReq
 // ActionModifyCredential is the SOAP action for ModifyCredential, as the WSDL binding writes it.
 const ActionModifyCredential = "http://www.onvif.org/ver10/credential/wsdl/ModifyCredential"
 
-// OpModifyCredential describes ModifyCredential. The body element is the WSDL input element.
+// OpModifyCredential describes ModifyCredential. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpModifyCredential = soap.Operation{
 	Service: "http://www.onvif.org/ver10/credential/wsdl",
 	Name:    "ModifyCredential",
 	Action:  ActionModifyCredential,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/credential/wsdl", Local: "ModifyCredential"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/credential/wsdl", Local: "ModifyCredentialResponse"},
 }
 
 // ModifyCredential is a service portType operation.
@@ -750,12 +768,14 @@ func ModifyCredential(ctx context.Context, caller soap.Caller, req ModifyCredent
 // ActionDeleteCredential is the SOAP action for DeleteCredential, as the WSDL binding writes it.
 const ActionDeleteCredential = "http://www.onvif.org/ver10/credential/wsdl/DeleteCredential"
 
-// OpDeleteCredential describes DeleteCredential. The body element is the WSDL input element.
+// OpDeleteCredential describes DeleteCredential. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpDeleteCredential = soap.Operation{
 	Service: "http://www.onvif.org/ver10/credential/wsdl",
 	Name:    "DeleteCredential",
 	Action:  ActionDeleteCredential,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/credential/wsdl", Local: "DeleteCredential"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/credential/wsdl", Local: "DeleteCredentialResponse"},
 }
 
 // DeleteCredential is a service portType operation.
@@ -771,12 +791,14 @@ func DeleteCredential(ctx context.Context, caller soap.Caller, req DeleteCredent
 // ActionGetCredentialState is the SOAP action for GetCredentialState, as the WSDL binding writes it.
 const ActionGetCredentialState = "http://www.onvif.org/ver10/credential/wsdl/GetCredentialState"
 
-// OpGetCredentialState describes GetCredentialState. The body element is the WSDL input element.
+// OpGetCredentialState describes GetCredentialState. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetCredentialState = soap.Operation{
 	Service: "http://www.onvif.org/ver10/credential/wsdl",
 	Name:    "GetCredentialState",
 	Action:  ActionGetCredentialState,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/credential/wsdl", Local: "GetCredentialState"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/credential/wsdl", Local: "GetCredentialStateResponse"},
 }
 
 // GetCredentialState is a service portType operation.
@@ -792,12 +814,14 @@ func GetCredentialState(ctx context.Context, caller soap.Caller, req GetCredenti
 // ActionEnableCredential is the SOAP action for EnableCredential, as the WSDL binding writes it.
 const ActionEnableCredential = "http://www.onvif.org/ver10/credential/wsdl/EnableCredential"
 
-// OpEnableCredential describes EnableCredential. The body element is the WSDL input element.
+// OpEnableCredential describes EnableCredential. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpEnableCredential = soap.Operation{
 	Service: "http://www.onvif.org/ver10/credential/wsdl",
 	Name:    "EnableCredential",
 	Action:  ActionEnableCredential,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/credential/wsdl", Local: "EnableCredential"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/credential/wsdl", Local: "EnableCredentialResponse"},
 }
 
 // EnableCredential is a service portType operation.
@@ -813,12 +837,14 @@ func EnableCredential(ctx context.Context, caller soap.Caller, req EnableCredent
 // ActionDisableCredential is the SOAP action for DisableCredential, as the WSDL binding writes it.
 const ActionDisableCredential = "http://www.onvif.org/ver10/credential/wsdl/DisableCredential"
 
-// OpDisableCredential describes DisableCredential. The body element is the WSDL input element.
+// OpDisableCredential describes DisableCredential. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpDisableCredential = soap.Operation{
 	Service: "http://www.onvif.org/ver10/credential/wsdl",
 	Name:    "DisableCredential",
 	Action:  ActionDisableCredential,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/credential/wsdl", Local: "DisableCredential"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/credential/wsdl", Local: "DisableCredentialResponse"},
 }
 
 // DisableCredential is a service portType operation.
@@ -834,12 +860,14 @@ func DisableCredential(ctx context.Context, caller soap.Caller, req DisableCrede
 // ActionResetAntipassbackViolation is the SOAP action for ResetAntipassbackViolation, as the WSDL binding writes it.
 const ActionResetAntipassbackViolation = "http://www.onvif.org/ver10/credential/wsdl/ResetAntipassbackViolation"
 
-// OpResetAntipassbackViolation describes ResetAntipassbackViolation. The body element is the WSDL input element.
+// OpResetAntipassbackViolation describes ResetAntipassbackViolation. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpResetAntipassbackViolation = soap.Operation{
 	Service: "http://www.onvif.org/ver10/credential/wsdl",
 	Name:    "ResetAntipassbackViolation",
 	Action:  ActionResetAntipassbackViolation,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/credential/wsdl", Local: "ResetAntipassbackViolation"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/credential/wsdl", Local: "ResetAntipassbackViolationResponse"},
 }
 
 // ResetAntipassbackViolation is a service portType operation.
@@ -855,12 +883,14 @@ func ResetAntipassbackViolation(ctx context.Context, caller soap.Caller, req Res
 // ActionGetCredentialIdentifiers is the SOAP action for GetCredentialIdentifiers, as the WSDL binding writes it.
 const ActionGetCredentialIdentifiers = "http://www.onvif.org/ver10/credential/wsdl/GetCredentialIdentifiers"
 
-// OpGetCredentialIdentifiers describes GetCredentialIdentifiers. The body element is the WSDL input element.
+// OpGetCredentialIdentifiers describes GetCredentialIdentifiers. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetCredentialIdentifiers = soap.Operation{
 	Service: "http://www.onvif.org/ver10/credential/wsdl",
 	Name:    "GetCredentialIdentifiers",
 	Action:  ActionGetCredentialIdentifiers,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/credential/wsdl", Local: "GetCredentialIdentifiers"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/credential/wsdl", Local: "GetCredentialIdentifiersResponse"},
 }
 
 // GetCredentialIdentifiers is a service portType operation.
@@ -876,12 +906,14 @@ func GetCredentialIdentifiers(ctx context.Context, caller soap.Caller, req GetCr
 // ActionSetCredentialIdentifier is the SOAP action for SetCredentialIdentifier, as the WSDL binding writes it.
 const ActionSetCredentialIdentifier = "http://www.onvif.org/ver10/credential/wsdl/SetCredentialIdentifier"
 
-// OpSetCredentialIdentifier describes SetCredentialIdentifier. The body element is the WSDL input element.
+// OpSetCredentialIdentifier describes SetCredentialIdentifier. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpSetCredentialIdentifier = soap.Operation{
 	Service: "http://www.onvif.org/ver10/credential/wsdl",
 	Name:    "SetCredentialIdentifier",
 	Action:  ActionSetCredentialIdentifier,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/credential/wsdl", Local: "SetCredentialIdentifier"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/credential/wsdl", Local: "SetCredentialIdentifierResponse"},
 }
 
 // SetCredentialIdentifier is a service portType operation.
@@ -897,12 +929,14 @@ func SetCredentialIdentifier(ctx context.Context, caller soap.Caller, req SetCre
 // ActionDeleteCredentialIdentifier is the SOAP action for DeleteCredentialIdentifier, as the WSDL binding writes it.
 const ActionDeleteCredentialIdentifier = "http://www.onvif.org/ver10/credential/wsdl/DeleteCredentialIdentifier"
 
-// OpDeleteCredentialIdentifier describes DeleteCredentialIdentifier. The body element is the WSDL input element.
+// OpDeleteCredentialIdentifier describes DeleteCredentialIdentifier. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpDeleteCredentialIdentifier = soap.Operation{
 	Service: "http://www.onvif.org/ver10/credential/wsdl",
 	Name:    "DeleteCredentialIdentifier",
 	Action:  ActionDeleteCredentialIdentifier,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/credential/wsdl", Local: "DeleteCredentialIdentifier"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/credential/wsdl", Local: "DeleteCredentialIdentifierResponse"},
 }
 
 // DeleteCredentialIdentifier is a service portType operation.
@@ -918,12 +952,14 @@ func DeleteCredentialIdentifier(ctx context.Context, caller soap.Caller, req Del
 // ActionGetCredentialAccessProfiles is the SOAP action for GetCredentialAccessProfiles, as the WSDL binding writes it.
 const ActionGetCredentialAccessProfiles = "http://www.onvif.org/ver10/credential/wsdl/GetCredentialAccessProfiles"
 
-// OpGetCredentialAccessProfiles describes GetCredentialAccessProfiles. The body element is the WSDL input element.
+// OpGetCredentialAccessProfiles describes GetCredentialAccessProfiles. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetCredentialAccessProfiles = soap.Operation{
 	Service: "http://www.onvif.org/ver10/credential/wsdl",
 	Name:    "GetCredentialAccessProfiles",
 	Action:  ActionGetCredentialAccessProfiles,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/credential/wsdl", Local: "GetCredentialAccessProfiles"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/credential/wsdl", Local: "GetCredentialAccessProfilesResponse"},
 }
 
 // GetCredentialAccessProfiles is a service portType operation.
@@ -939,12 +975,14 @@ func GetCredentialAccessProfiles(ctx context.Context, caller soap.Caller, req Ge
 // ActionSetCredentialAccessProfiles is the SOAP action for SetCredentialAccessProfiles, as the WSDL binding writes it.
 const ActionSetCredentialAccessProfiles = "http://www.onvif.org/ver10/credential/wsdl/SetCredentialAccessProfiles"
 
-// OpSetCredentialAccessProfiles describes SetCredentialAccessProfiles. The body element is the WSDL input element.
+// OpSetCredentialAccessProfiles describes SetCredentialAccessProfiles. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpSetCredentialAccessProfiles = soap.Operation{
 	Service: "http://www.onvif.org/ver10/credential/wsdl",
 	Name:    "SetCredentialAccessProfiles",
 	Action:  ActionSetCredentialAccessProfiles,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/credential/wsdl", Local: "SetCredentialAccessProfiles"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/credential/wsdl", Local: "SetCredentialAccessProfilesResponse"},
 }
 
 // SetCredentialAccessProfiles is a service portType operation.
@@ -960,12 +998,14 @@ func SetCredentialAccessProfiles(ctx context.Context, caller soap.Caller, req Se
 // ActionDeleteCredentialAccessProfiles is the SOAP action for DeleteCredentialAccessProfiles, as the WSDL binding writes it.
 const ActionDeleteCredentialAccessProfiles = "http://www.onvif.org/ver10/credential/wsdl/DeleteCredentialAccessProfiles"
 
-// OpDeleteCredentialAccessProfiles describes DeleteCredentialAccessProfiles. The body element is the WSDL input element.
+// OpDeleteCredentialAccessProfiles describes DeleteCredentialAccessProfiles. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpDeleteCredentialAccessProfiles = soap.Operation{
 	Service: "http://www.onvif.org/ver10/credential/wsdl",
 	Name:    "DeleteCredentialAccessProfiles",
 	Action:  ActionDeleteCredentialAccessProfiles,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/credential/wsdl", Local: "DeleteCredentialAccessProfiles"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/credential/wsdl", Local: "DeleteCredentialAccessProfilesResponse"},
 }
 
 // DeleteCredentialAccessProfiles is a service portType operation.
@@ -981,12 +1021,14 @@ func DeleteCredentialAccessProfiles(ctx context.Context, caller soap.Caller, req
 // ActionGetWhitelist is the SOAP action for GetWhitelist, as the WSDL binding writes it.
 const ActionGetWhitelist = "http://www.onvif.org/ver10/credential/wsdl/GetWhitelist"
 
-// OpGetWhitelist describes GetWhitelist. The body element is the WSDL input element.
+// OpGetWhitelist describes GetWhitelist. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetWhitelist = soap.Operation{
 	Service: "http://www.onvif.org/ver10/credential/wsdl",
 	Name:    "GetWhitelist",
 	Action:  ActionGetWhitelist,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/credential/wsdl", Local: "GetWhitelist"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/credential/wsdl", Local: "GetWhitelistResponse"},
 }
 
 // GetWhitelist is a service portType operation.
@@ -1002,12 +1044,14 @@ func GetWhitelist(ctx context.Context, caller soap.Caller, req GetWhitelistReque
 // ActionAddToWhitelist is the SOAP action for AddToWhitelist, as the WSDL binding writes it.
 const ActionAddToWhitelist = "http://www.onvif.org/ver10/credential/wsdl/AddToWhitelist"
 
-// OpAddToWhitelist describes AddToWhitelist. The body element is the WSDL input element.
+// OpAddToWhitelist describes AddToWhitelist. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpAddToWhitelist = soap.Operation{
 	Service: "http://www.onvif.org/ver10/credential/wsdl",
 	Name:    "AddToWhitelist",
 	Action:  ActionAddToWhitelist,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/credential/wsdl", Local: "AddToWhitelist"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/credential/wsdl", Local: "AddToWhitelistResponse"},
 }
 
 // AddToWhitelist is a service portType operation.
@@ -1023,12 +1067,14 @@ func AddToWhitelist(ctx context.Context, caller soap.Caller, req AddToWhitelistR
 // ActionRemoveFromWhitelist is the SOAP action for RemoveFromWhitelist, as the WSDL binding writes it.
 const ActionRemoveFromWhitelist = "http://www.onvif.org/ver10/credential/wsdl/RemoveFromWhitelist"
 
-// OpRemoveFromWhitelist describes RemoveFromWhitelist. The body element is the WSDL input element.
+// OpRemoveFromWhitelist describes RemoveFromWhitelist. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpRemoveFromWhitelist = soap.Operation{
 	Service: "http://www.onvif.org/ver10/credential/wsdl",
 	Name:    "RemoveFromWhitelist",
 	Action:  ActionRemoveFromWhitelist,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/credential/wsdl", Local: "RemoveFromWhitelist"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/credential/wsdl", Local: "RemoveFromWhitelistResponse"},
 }
 
 // RemoveFromWhitelist is a service portType operation.
@@ -1044,12 +1090,14 @@ func RemoveFromWhitelist(ctx context.Context, caller soap.Caller, req RemoveFrom
 // ActionDeleteWhitelist is the SOAP action for DeleteWhitelist, as the WSDL binding writes it.
 const ActionDeleteWhitelist = "http://www.onvif.org/ver10/credential/wsdl/DeleteWhitelist"
 
-// OpDeleteWhitelist describes DeleteWhitelist. The body element is the WSDL input element.
+// OpDeleteWhitelist describes DeleteWhitelist. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpDeleteWhitelist = soap.Operation{
 	Service: "http://www.onvif.org/ver10/credential/wsdl",
 	Name:    "DeleteWhitelist",
 	Action:  ActionDeleteWhitelist,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/credential/wsdl", Local: "DeleteWhitelist"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/credential/wsdl", Local: "DeleteWhitelistResponse"},
 }
 
 // DeleteWhitelist is a service portType operation.
@@ -1065,12 +1113,14 @@ func DeleteWhitelist(ctx context.Context, caller soap.Caller, req DeleteWhitelis
 // ActionGetBlacklist is the SOAP action for GetBlacklist, as the WSDL binding writes it.
 const ActionGetBlacklist = "http://www.onvif.org/ver10/credential/wsdl/GetBlacklist"
 
-// OpGetBlacklist describes GetBlacklist. The body element is the WSDL input element.
+// OpGetBlacklist describes GetBlacklist. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetBlacklist = soap.Operation{
 	Service: "http://www.onvif.org/ver10/credential/wsdl",
 	Name:    "GetBlacklist",
 	Action:  ActionGetBlacklist,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/credential/wsdl", Local: "GetBlacklist"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/credential/wsdl", Local: "GetBlacklistResponse"},
 }
 
 // GetBlacklist is a service portType operation.
@@ -1086,12 +1136,14 @@ func GetBlacklist(ctx context.Context, caller soap.Caller, req GetBlacklistReque
 // ActionAddToBlacklist is the SOAP action for AddToBlacklist, as the WSDL binding writes it.
 const ActionAddToBlacklist = "http://www.onvif.org/ver10/credential/wsdl/AddToBlacklist"
 
-// OpAddToBlacklist describes AddToBlacklist. The body element is the WSDL input element.
+// OpAddToBlacklist describes AddToBlacklist. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpAddToBlacklist = soap.Operation{
 	Service: "http://www.onvif.org/ver10/credential/wsdl",
 	Name:    "AddToBlacklist",
 	Action:  ActionAddToBlacklist,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/credential/wsdl", Local: "AddToBlacklist"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/credential/wsdl", Local: "AddToBlacklistResponse"},
 }
 
 // AddToBlacklist is a service portType operation.
@@ -1107,12 +1159,14 @@ func AddToBlacklist(ctx context.Context, caller soap.Caller, req AddToBlacklistR
 // ActionRemoveFromBlacklist is the SOAP action for RemoveFromBlacklist, as the WSDL binding writes it.
 const ActionRemoveFromBlacklist = "http://www.onvif.org/ver10/credential/wsdl/RemoveFromBlacklist"
 
-// OpRemoveFromBlacklist describes RemoveFromBlacklist. The body element is the WSDL input element.
+// OpRemoveFromBlacklist describes RemoveFromBlacklist. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpRemoveFromBlacklist = soap.Operation{
 	Service: "http://www.onvif.org/ver10/credential/wsdl",
 	Name:    "RemoveFromBlacklist",
 	Action:  ActionRemoveFromBlacklist,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/credential/wsdl", Local: "RemoveFromBlacklist"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/credential/wsdl", Local: "RemoveFromBlacklistResponse"},
 }
 
 // RemoveFromBlacklist is a service portType operation.
@@ -1128,12 +1182,14 @@ func RemoveFromBlacklist(ctx context.Context, caller soap.Caller, req RemoveFrom
 // ActionDeleteBlacklist is the SOAP action for DeleteBlacklist, as the WSDL binding writes it.
 const ActionDeleteBlacklist = "http://www.onvif.org/ver10/credential/wsdl/DeleteBlacklist"
 
-// OpDeleteBlacklist describes DeleteBlacklist. The body element is the WSDL input element.
+// OpDeleteBlacklist describes DeleteBlacklist. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpDeleteBlacklist = soap.Operation{
 	Service: "http://www.onvif.org/ver10/credential/wsdl",
 	Name:    "DeleteBlacklist",
 	Action:  ActionDeleteBlacklist,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/credential/wsdl", Local: "DeleteBlacklist"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/credential/wsdl", Local: "DeleteBlacklistResponse"},
 }
 
 // DeleteBlacklist is a service portType operation.

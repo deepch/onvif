@@ -175,12 +175,14 @@ type ZoomMoveResponse struct {
 // ActionGetServiceCapabilities is the SOAP action for GetServiceCapabilities, as the WSDL binding writes it.
 const ActionGetServiceCapabilities = "http://www.onvif.org/ver10/provisioning/wsdl/GetServiceCapabilities"
 
-// OpGetServiceCapabilities describes GetServiceCapabilities. The body element is the WSDL input element.
+// OpGetServiceCapabilities describes GetServiceCapabilities. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetServiceCapabilities = soap.Operation{
 	Service: "http://www.onvif.org/ver10/provisioning/wsdl",
 	Name:    "GetServiceCapabilities",
 	Action:  ActionGetServiceCapabilities,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/provisioning/wsdl", Local: "GetServiceCapabilities"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/provisioning/wsdl", Local: "GetServiceCapabilitiesResponse"},
 }
 
 // GetServiceCapabilities is a service portType operation.
@@ -196,12 +198,14 @@ func GetServiceCapabilities(ctx context.Context, caller soap.Caller, req GetServ
 // ActionPanMove is the SOAP action for PanMove, as the WSDL binding writes it.
 const ActionPanMove = "http://www.onvif.org/ver10/provisioning/wsdl/PanMove"
 
-// OpPanMove describes PanMove. The body element is the WSDL input element.
+// OpPanMove describes PanMove. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpPanMove = soap.Operation{
 	Service: "http://www.onvif.org/ver10/provisioning/wsdl",
 	Name:    "PanMove",
 	Action:  ActionPanMove,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/provisioning/wsdl", Local: "PanMove"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/provisioning/wsdl", Local: "PanMoveResponse"},
 }
 
 // PanMove is a service portType operation.
@@ -217,12 +221,14 @@ func PanMove(ctx context.Context, caller soap.Caller, req PanMoveRequest) (*PanM
 // ActionTiltMove is the SOAP action for TiltMove, as the WSDL binding writes it.
 const ActionTiltMove = "http://www.onvif.org/ver10/provisioning/wsdl/TiltMove"
 
-// OpTiltMove describes TiltMove. The body element is the WSDL input element.
+// OpTiltMove describes TiltMove. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpTiltMove = soap.Operation{
 	Service: "http://www.onvif.org/ver10/provisioning/wsdl",
 	Name:    "TiltMove",
 	Action:  ActionTiltMove,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/provisioning/wsdl", Local: "TiltMove"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/provisioning/wsdl", Local: "TiltMoveResponse"},
 }
 
 // TiltMove is a service portType operation.
@@ -238,12 +244,14 @@ func TiltMove(ctx context.Context, caller soap.Caller, req TiltMoveRequest) (*Ti
 // ActionZoomMove is the SOAP action for ZoomMove, as the WSDL binding writes it.
 const ActionZoomMove = "http://www.onvif.org/ver10/provisioning/wsdl/ZoomMove"
 
-// OpZoomMove describes ZoomMove. The body element is the WSDL input element.
+// OpZoomMove describes ZoomMove. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpZoomMove = soap.Operation{
 	Service: "http://www.onvif.org/ver10/provisioning/wsdl",
 	Name:    "ZoomMove",
 	Action:  ActionZoomMove,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/provisioning/wsdl", Local: "ZoomMove"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/provisioning/wsdl", Local: "ZoomMoveResponse"},
 }
 
 // ZoomMove is a service portType operation.
@@ -259,12 +267,14 @@ func ZoomMove(ctx context.Context, caller soap.Caller, req ZoomMoveRequest) (*Zo
 // ActionRollMove is the SOAP action for RollMove, as the WSDL binding writes it.
 const ActionRollMove = "http://www.onvif.org/ver10/provisioning/wsdl/RollMove"
 
-// OpRollMove describes RollMove. The body element is the WSDL input element.
+// OpRollMove describes RollMove. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpRollMove = soap.Operation{
 	Service: "http://www.onvif.org/ver10/provisioning/wsdl",
 	Name:    "RollMove",
 	Action:  ActionRollMove,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/provisioning/wsdl", Local: "RollMove"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/provisioning/wsdl", Local: "RollMoveResponse"},
 }
 
 // RollMove is a service portType operation.
@@ -280,12 +290,14 @@ func RollMove(ctx context.Context, caller soap.Caller, req RollMoveRequest) (*Ro
 // ActionFocusMove is the SOAP action for FocusMove, as the WSDL binding writes it.
 const ActionFocusMove = "http://www.onvif.org/ver10/provisioning/wsdl/FocusMove"
 
-// OpFocusMove describes FocusMove. The body element is the WSDL input element.
+// OpFocusMove describes FocusMove. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpFocusMove = soap.Operation{
 	Service: "http://www.onvif.org/ver10/provisioning/wsdl",
 	Name:    "FocusMove",
 	Action:  ActionFocusMove,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/provisioning/wsdl", Local: "FocusMove"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/provisioning/wsdl", Local: "FocusMoveResponse"},
 }
 
 // FocusMove is a service portType operation.
@@ -301,12 +313,14 @@ func FocusMove(ctx context.Context, caller soap.Caller, req FocusMoveRequest) (*
 // ActionStop is the SOAP action for Stop, as the WSDL binding writes it.
 const ActionStop = "http://www.onvif.org/ver10/provisioning/wsdl/Stop"
 
-// OpStop describes Stop. The body element is the WSDL input element.
+// OpStop describes Stop. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpStop = soap.Operation{
 	Service: "http://www.onvif.org/ver10/provisioning/wsdl",
 	Name:    "Stop",
 	Action:  ActionStop,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/provisioning/wsdl", Local: "Stop"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/provisioning/wsdl", Local: "StopResponse"},
 }
 
 // Stop is a service portType operation.
@@ -322,12 +336,14 @@ func Stop(ctx context.Context, caller soap.Caller, req StopRequest) (*StopRespon
 // ActionGetUsage is the SOAP action for GetUsage, as the WSDL binding writes it.
 const ActionGetUsage = "http://www.onvif.org/ver10/provisioning/wsdl/Usage"
 
-// OpGetUsage describes GetUsage. The body element is the WSDL input element.
+// OpGetUsage describes GetUsage. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetUsage = soap.Operation{
 	Service: "http://www.onvif.org/ver10/provisioning/wsdl",
 	Name:    "GetUsage",
 	Action:  ActionGetUsage,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/provisioning/wsdl", Local: "GetUsage"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/provisioning/wsdl", Local: "GetUsageResponse"},
 }
 
 // GetUsage is a service portType operation.

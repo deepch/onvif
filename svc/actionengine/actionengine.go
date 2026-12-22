@@ -583,12 +583,14 @@ type ModifyActionsResponse struct {
 // ActionGetSupportedActions is the SOAP action for GetSupportedActions, as the WSDL binding writes it.
 const ActionGetSupportedActions = "http://www.onvif.org/ver10/actionengine/wsdl/GetSupportedActions"
 
-// OpGetSupportedActions describes GetSupportedActions. The body element is the WSDL input element.
+// OpGetSupportedActions describes GetSupportedActions. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetSupportedActions = soap.Operation{
 	Service: "http://www.onvif.org/ver10/actionengine/wsdl",
 	Name:    "GetSupportedActions",
 	Action:  ActionGetSupportedActions,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/actionengine/wsdl", Local: "GetSupportedActions"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/actionengine/wsdl", Local: "GetSupportedActionsResponse"},
 }
 
 // GetSupportedActions is a service portType operation.
@@ -604,12 +606,14 @@ func GetSupportedActions(ctx context.Context, caller soap.Caller, req GetSupport
 // ActionGetActions is the SOAP action for GetActions, as the WSDL binding writes it.
 const ActionGetActions = "http://www.onvif.org/ver10/actionengine/wsdl/GetActions"
 
-// OpGetActions describes GetActions. The body element is the WSDL input element.
+// OpGetActions describes GetActions. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetActions = soap.Operation{
 	Service: "http://www.onvif.org/ver10/actionengine/wsdl",
 	Name:    "GetActions",
 	Action:  ActionGetActions,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/actionengine/wsdl", Local: "GetActions"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/actionengine/wsdl", Local: "GetActionsResponse"},
 }
 
 // GetActions is a service portType operation.
@@ -625,12 +629,14 @@ func GetActions(ctx context.Context, caller soap.Caller, req GetActionsRequest) 
 // ActionCreateActions is the SOAP action for CreateActions, as the WSDL binding writes it.
 const ActionCreateActions = "http://www.onvif.org/ver10/actionengine/wsdl/CreateActions"
 
-// OpCreateActions describes CreateActions. The body element is the WSDL input element.
+// OpCreateActions describes CreateActions. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpCreateActions = soap.Operation{
 	Service: "http://www.onvif.org/ver10/actionengine/wsdl",
 	Name:    "CreateActions",
 	Action:  ActionCreateActions,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/actionengine/wsdl", Local: "CreateActions"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/actionengine/wsdl", Local: "CreateActionsResponse"},
 }
 
 // CreateActions is a service portType operation.
@@ -646,12 +652,14 @@ func CreateActions(ctx context.Context, caller soap.Caller, req CreateActionsReq
 // ActionDeleteActions is the SOAP action for DeleteActions, as the WSDL binding writes it.
 const ActionDeleteActions = "http://www.onvif.org/ver10/actionengine/wsdl/DeleteActions"
 
-// OpDeleteActions describes DeleteActions. The body element is the WSDL input element.
+// OpDeleteActions describes DeleteActions. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpDeleteActions = soap.Operation{
 	Service: "http://www.onvif.org/ver10/actionengine/wsdl",
 	Name:    "DeleteActions",
 	Action:  ActionDeleteActions,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/actionengine/wsdl", Local: "DeleteActions"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/actionengine/wsdl", Local: "DeleteActionsResponse"},
 }
 
 // DeleteActions is a service portType operation.
@@ -667,12 +675,14 @@ func DeleteActions(ctx context.Context, caller soap.Caller, req DeleteActionsReq
 // ActionModifyActions is the SOAP action for ModifyActions, as the WSDL binding writes it.
 const ActionModifyActions = "http://www.onvif.org/ver10/actionengine/wsdl/ModifyActions"
 
-// OpModifyActions describes ModifyActions. The body element is the WSDL input element.
+// OpModifyActions describes ModifyActions. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpModifyActions = soap.Operation{
 	Service: "http://www.onvif.org/ver10/actionengine/wsdl",
 	Name:    "ModifyActions",
 	Action:  ActionModifyActions,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/actionengine/wsdl", Local: "ModifyActions"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/actionengine/wsdl", Local: "ModifyActionsResponse"},
 }
 
 // ModifyActions is a service portType operation.
@@ -688,12 +698,14 @@ func ModifyActions(ctx context.Context, caller soap.Caller, req ModifyActionsReq
 // ActionGetServiceCapabilities is the SOAP action for GetServiceCapabilities, as the WSDL binding writes it.
 const ActionGetServiceCapabilities = "http://www.onvif.org/ver10/actionengine/wsdl/GetServiceCapabilities"
 
-// OpGetServiceCapabilities describes GetServiceCapabilities. The body element is the WSDL input element.
+// OpGetServiceCapabilities describes GetServiceCapabilities. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetServiceCapabilities = soap.Operation{
 	Service: "http://www.onvif.org/ver10/actionengine/wsdl",
 	Name:    "GetServiceCapabilities",
 	Action:  ActionGetServiceCapabilities,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/actionengine/wsdl", Local: "GetServiceCapabilities"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/actionengine/wsdl", Local: "GetServiceCapabilitiesResponse"},
 }
 
 // GetServiceCapabilities is a service portType operation.
@@ -709,12 +721,14 @@ func GetServiceCapabilities(ctx context.Context, caller soap.Caller, req GetServ
 // ActionGetActionTriggers is the SOAP action for GetActionTriggers, as the WSDL binding writes it.
 const ActionGetActionTriggers = "http://www.onvif.org/ver10/actionengine/wsdl/GetActionTriggers"
 
-// OpGetActionTriggers describes GetActionTriggers. The body element is the WSDL input element.
+// OpGetActionTriggers describes GetActionTriggers. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetActionTriggers = soap.Operation{
 	Service: "http://www.onvif.org/ver10/actionengine/wsdl",
 	Name:    "GetActionTriggers",
 	Action:  ActionGetActionTriggers,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/actionengine/wsdl", Local: "GetActionTriggers"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/actionengine/wsdl", Local: "GetActionTriggersResponse"},
 }
 
 // GetActionTriggers is a service portType operation.
@@ -730,12 +744,14 @@ func GetActionTriggers(ctx context.Context, caller soap.Caller, req GetActionTri
 // ActionCreateActionTriggers is the SOAP action for CreateActionTriggers, as the WSDL binding writes it.
 const ActionCreateActionTriggers = "http://www.onvif.org/ver10/actionengine/wsdl/CreateActionTriggers"
 
-// OpCreateActionTriggers describes CreateActionTriggers. The body element is the WSDL input element.
+// OpCreateActionTriggers describes CreateActionTriggers. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpCreateActionTriggers = soap.Operation{
 	Service: "http://www.onvif.org/ver10/actionengine/wsdl",
 	Name:    "CreateActionTriggers",
 	Action:  ActionCreateActionTriggers,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/actionengine/wsdl", Local: "CreateActionTriggers"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/actionengine/wsdl", Local: "CreateActionTriggersResponse"},
 }
 
 // CreateActionTriggers is a service portType operation.
@@ -751,12 +767,14 @@ func CreateActionTriggers(ctx context.Context, caller soap.Caller, req CreateAct
 // ActionDeleteActionTriggers is the SOAP action for DeleteActionTriggers, as the WSDL binding writes it.
 const ActionDeleteActionTriggers = "http://www.onvif.org/ver10/actionengine/wsdl/DeleteActionTriggers"
 
-// OpDeleteActionTriggers describes DeleteActionTriggers. The body element is the WSDL input element.
+// OpDeleteActionTriggers describes DeleteActionTriggers. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpDeleteActionTriggers = soap.Operation{
 	Service: "http://www.onvif.org/ver10/actionengine/wsdl",
 	Name:    "DeleteActionTriggers",
 	Action:  ActionDeleteActionTriggers,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/actionengine/wsdl", Local: "DeleteActionTriggers"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/actionengine/wsdl", Local: "DeleteActionTriggersResponse"},
 }
 
 // DeleteActionTriggers is a service portType operation.
@@ -772,12 +790,14 @@ func DeleteActionTriggers(ctx context.Context, caller soap.Caller, req DeleteAct
 // ActionModifyActionTriggers is the SOAP action for ModifyActionTriggers, as the WSDL binding writes it.
 const ActionModifyActionTriggers = "http://www.onvif.org/ver10/actionengine/wsdl/ModifyActionTriggers"
 
-// OpModifyActionTriggers describes ModifyActionTriggers. The body element is the WSDL input element.
+// OpModifyActionTriggers describes ModifyActionTriggers. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpModifyActionTriggers = soap.Operation{
 	Service: "http://www.onvif.org/ver10/actionengine/wsdl",
 	Name:    "ModifyActionTriggers",
 	Action:  ActionModifyActionTriggers,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/actionengine/wsdl", Local: "ModifyActionTriggers"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/actionengine/wsdl", Local: "ModifyActionTriggersResponse"},
 }
 
 // ModifyActionTriggers is a service portType operation.

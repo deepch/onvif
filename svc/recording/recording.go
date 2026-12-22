@@ -430,12 +430,14 @@ type StopExportRecordedSegmentsResponse struct {
 // ActionGetServiceCapabilities is the SOAP action for GetServiceCapabilities, as the WSDL binding writes it.
 const ActionGetServiceCapabilities = "http://www.onvif.org/ver10/recording/wsdl/GetServiceCapabilities"
 
-// OpGetServiceCapabilities describes GetServiceCapabilities. The body element is the WSDL input element.
+// OpGetServiceCapabilities describes GetServiceCapabilities. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetServiceCapabilities = soap.Operation{
 	Service: "http://www.onvif.org/ver10/recording/wsdl",
 	Name:    "GetServiceCapabilities",
 	Action:  ActionGetServiceCapabilities,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/recording/wsdl", Local: "GetServiceCapabilities"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/recording/wsdl", Local: "GetServiceCapabilitiesResponse"},
 }
 
 // GetServiceCapabilities is a service portType operation.
@@ -451,12 +453,14 @@ func GetServiceCapabilities(ctx context.Context, caller soap.Caller, req GetServ
 // ActionCreateRecording is the SOAP action for CreateRecording, as the WSDL binding writes it.
 const ActionCreateRecording = "http://www.onvif.org/ver10/recording/wsdl/CreateRecording"
 
-// OpCreateRecording describes CreateRecording. The body element is the WSDL input element.
+// OpCreateRecording describes CreateRecording. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpCreateRecording = soap.Operation{
 	Service: "http://www.onvif.org/ver10/recording/wsdl",
 	Name:    "CreateRecording",
 	Action:  ActionCreateRecording,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/recording/wsdl", Local: "CreateRecording"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/recording/wsdl", Local: "CreateRecordingResponse"},
 }
 
 // CreateRecording is a service portType operation.
@@ -472,12 +476,14 @@ func CreateRecording(ctx context.Context, caller soap.Caller, req CreateRecordin
 // ActionDeleteRecording is the SOAP action for DeleteRecording, as the WSDL binding writes it.
 const ActionDeleteRecording = "http://www.onvif.org/ver10/recording/wsdl/DeleteRecording"
 
-// OpDeleteRecording describes DeleteRecording. The body element is the WSDL input element.
+// OpDeleteRecording describes DeleteRecording. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpDeleteRecording = soap.Operation{
 	Service: "http://www.onvif.org/ver10/recording/wsdl",
 	Name:    "DeleteRecording",
 	Action:  ActionDeleteRecording,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/recording/wsdl", Local: "DeleteRecording"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/recording/wsdl", Local: "DeleteRecordingResponse"},
 }
 
 // DeleteRecording is a service portType operation.
@@ -493,12 +499,14 @@ func DeleteRecording(ctx context.Context, caller soap.Caller, req DeleteRecordin
 // ActionGetRecordings is the SOAP action for GetRecordings, as the WSDL binding writes it.
 const ActionGetRecordings = "http://www.onvif.org/ver10/recording/wsdl/GetRecordings"
 
-// OpGetRecordings describes GetRecordings. The body element is the WSDL input element.
+// OpGetRecordings describes GetRecordings. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetRecordings = soap.Operation{
 	Service: "http://www.onvif.org/ver10/recording/wsdl",
 	Name:    "GetRecordings",
 	Action:  ActionGetRecordings,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/recording/wsdl", Local: "GetRecordings"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/recording/wsdl", Local: "GetRecordingsResponse"},
 }
 
 // GetRecordings is a service portType operation.
@@ -514,12 +522,14 @@ func GetRecordings(ctx context.Context, caller soap.Caller, req GetRecordingsReq
 // ActionSetRecordingConfiguration is the SOAP action for SetRecordingConfiguration, as the WSDL binding writes it.
 const ActionSetRecordingConfiguration = "http://www.onvif.org/ver10/recording/wsdl/SetRecordingConfiguration"
 
-// OpSetRecordingConfiguration describes SetRecordingConfiguration. The body element is the WSDL input element.
+// OpSetRecordingConfiguration describes SetRecordingConfiguration. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpSetRecordingConfiguration = soap.Operation{
 	Service: "http://www.onvif.org/ver10/recording/wsdl",
 	Name:    "SetRecordingConfiguration",
 	Action:  ActionSetRecordingConfiguration,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/recording/wsdl", Local: "SetRecordingConfiguration"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/recording/wsdl", Local: "SetRecordingConfigurationResponse"},
 }
 
 // SetRecordingConfiguration is a service portType operation.
@@ -535,12 +545,14 @@ func SetRecordingConfiguration(ctx context.Context, caller soap.Caller, req SetR
 // ActionGetRecordingConfiguration is the SOAP action for GetRecordingConfiguration, as the WSDL binding writes it.
 const ActionGetRecordingConfiguration = "http://www.onvif.org/ver10/recording/wsdl/GetRecordingConfiguration"
 
-// OpGetRecordingConfiguration describes GetRecordingConfiguration. The body element is the WSDL input element.
+// OpGetRecordingConfiguration describes GetRecordingConfiguration. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetRecordingConfiguration = soap.Operation{
 	Service: "http://www.onvif.org/ver10/recording/wsdl",
 	Name:    "GetRecordingConfiguration",
 	Action:  ActionGetRecordingConfiguration,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/recording/wsdl", Local: "GetRecordingConfiguration"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/recording/wsdl", Local: "GetRecordingConfigurationResponse"},
 }
 
 // GetRecordingConfiguration is a service portType operation.
@@ -556,12 +568,14 @@ func GetRecordingConfiguration(ctx context.Context, caller soap.Caller, req GetR
 // ActionGetRecordingOptions is the SOAP action for GetRecordingOptions, as the WSDL binding writes it.
 const ActionGetRecordingOptions = "http://www.onvif.org/ver10/recording/wsdl/GetRecordingOptions"
 
-// OpGetRecordingOptions describes GetRecordingOptions. The body element is the WSDL input element.
+// OpGetRecordingOptions describes GetRecordingOptions. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetRecordingOptions = soap.Operation{
 	Service: "http://www.onvif.org/ver10/recording/wsdl",
 	Name:    "GetRecordingOptions",
 	Action:  ActionGetRecordingOptions,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/recording/wsdl", Local: "GetRecordingOptions"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/recording/wsdl", Local: "GetRecordingOptionsResponse"},
 }
 
 // GetRecordingOptions is a service portType operation.
@@ -577,12 +591,14 @@ func GetRecordingOptions(ctx context.Context, caller soap.Caller, req GetRecordi
 // ActionCreateTrack is the SOAP action for CreateTrack, as the WSDL binding writes it.
 const ActionCreateTrack = "http://www.onvif.org/ver10/recording/wsdl/CreateTrack"
 
-// OpCreateTrack describes CreateTrack. The body element is the WSDL input element.
+// OpCreateTrack describes CreateTrack. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpCreateTrack = soap.Operation{
 	Service: "http://www.onvif.org/ver10/recording/wsdl",
 	Name:    "CreateTrack",
 	Action:  ActionCreateTrack,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/recording/wsdl", Local: "CreateTrack"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/recording/wsdl", Local: "CreateTrackResponse"},
 }
 
 // CreateTrack is a service portType operation.
@@ -598,12 +614,14 @@ func CreateTrack(ctx context.Context, caller soap.Caller, req CreateTrackRequest
 // ActionDeleteTrack is the SOAP action for DeleteTrack, as the WSDL binding writes it.
 const ActionDeleteTrack = "http://www.onvif.org/ver10/recording/wsdl/DeleteTrack"
 
-// OpDeleteTrack describes DeleteTrack. The body element is the WSDL input element.
+// OpDeleteTrack describes DeleteTrack. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpDeleteTrack = soap.Operation{
 	Service: "http://www.onvif.org/ver10/recording/wsdl",
 	Name:    "DeleteTrack",
 	Action:  ActionDeleteTrack,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/recording/wsdl", Local: "DeleteTrack"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/recording/wsdl", Local: "DeleteTrackResponse"},
 }
 
 // DeleteTrack is a service portType operation.
@@ -619,12 +637,14 @@ func DeleteTrack(ctx context.Context, caller soap.Caller, req DeleteTrackRequest
 // ActionGetTrackConfiguration is the SOAP action for GetTrackConfiguration, as the WSDL binding writes it.
 const ActionGetTrackConfiguration = "http://www.onvif.org/ver10/recording/wsdl/GetTrackConfiguration"
 
-// OpGetTrackConfiguration describes GetTrackConfiguration. The body element is the WSDL input element.
+// OpGetTrackConfiguration describes GetTrackConfiguration. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetTrackConfiguration = soap.Operation{
 	Service: "http://www.onvif.org/ver10/recording/wsdl",
 	Name:    "GetTrackConfiguration",
 	Action:  ActionGetTrackConfiguration,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/recording/wsdl", Local: "GetTrackConfiguration"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/recording/wsdl", Local: "GetTrackConfigurationResponse"},
 }
 
 // GetTrackConfiguration is a service portType operation.
@@ -640,12 +660,14 @@ func GetTrackConfiguration(ctx context.Context, caller soap.Caller, req GetTrack
 // ActionSetTrackConfiguration is the SOAP action for SetTrackConfiguration, as the WSDL binding writes it.
 const ActionSetTrackConfiguration = "http://www.onvif.org/ver10/recording/wsdl/SetTrackConfiguration"
 
-// OpSetTrackConfiguration describes SetTrackConfiguration. The body element is the WSDL input element.
+// OpSetTrackConfiguration describes SetTrackConfiguration. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpSetTrackConfiguration = soap.Operation{
 	Service: "http://www.onvif.org/ver10/recording/wsdl",
 	Name:    "SetTrackConfiguration",
 	Action:  ActionSetTrackConfiguration,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/recording/wsdl", Local: "SetTrackConfiguration"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/recording/wsdl", Local: "SetTrackConfigurationResponse"},
 }
 
 // SetTrackConfiguration is a service portType operation.
@@ -661,12 +683,14 @@ func SetTrackConfiguration(ctx context.Context, caller soap.Caller, req SetTrack
 // ActionCreateRecordingJob is the SOAP action for CreateRecordingJob, as the WSDL binding writes it.
 const ActionCreateRecordingJob = "http://www.onvif.org/ver10/recording/wsdl/CreateRecordingJob"
 
-// OpCreateRecordingJob describes CreateRecordingJob. The body element is the WSDL input element.
+// OpCreateRecordingJob describes CreateRecordingJob. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpCreateRecordingJob = soap.Operation{
 	Service: "http://www.onvif.org/ver10/recording/wsdl",
 	Name:    "CreateRecordingJob",
 	Action:  ActionCreateRecordingJob,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/recording/wsdl", Local: "CreateRecordingJob"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/recording/wsdl", Local: "CreateRecordingJobResponse"},
 }
 
 // CreateRecordingJob is a service portType operation.
@@ -682,12 +706,14 @@ func CreateRecordingJob(ctx context.Context, caller soap.Caller, req CreateRecor
 // ActionDeleteRecordingJob is the SOAP action for DeleteRecordingJob, as the WSDL binding writes it.
 const ActionDeleteRecordingJob = "http://www.onvif.org/ver10/recording/wsdl/DeleteRecordingJob"
 
-// OpDeleteRecordingJob describes DeleteRecordingJob. The body element is the WSDL input element.
+// OpDeleteRecordingJob describes DeleteRecordingJob. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpDeleteRecordingJob = soap.Operation{
 	Service: "http://www.onvif.org/ver10/recording/wsdl",
 	Name:    "DeleteRecordingJob",
 	Action:  ActionDeleteRecordingJob,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/recording/wsdl", Local: "DeleteRecordingJob"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/recording/wsdl", Local: "DeleteRecordingJobResponse"},
 }
 
 // DeleteRecordingJob is a service portType operation.
@@ -703,12 +729,14 @@ func DeleteRecordingJob(ctx context.Context, caller soap.Caller, req DeleteRecor
 // ActionGetRecordingJobs is the SOAP action for GetRecordingJobs, as the WSDL binding writes it.
 const ActionGetRecordingJobs = "http://www.onvif.org/ver10/recording/wsdl/GetRecordingJobs"
 
-// OpGetRecordingJobs describes GetRecordingJobs. The body element is the WSDL input element.
+// OpGetRecordingJobs describes GetRecordingJobs. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetRecordingJobs = soap.Operation{
 	Service: "http://www.onvif.org/ver10/recording/wsdl",
 	Name:    "GetRecordingJobs",
 	Action:  ActionGetRecordingJobs,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/recording/wsdl", Local: "GetRecordingJobs"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/recording/wsdl", Local: "GetRecordingJobsResponse"},
 }
 
 // GetRecordingJobs is a service portType operation.
@@ -724,12 +752,14 @@ func GetRecordingJobs(ctx context.Context, caller soap.Caller, req GetRecordingJ
 // ActionSetRecordingJobConfiguration is the SOAP action for SetRecordingJobConfiguration, as the WSDL binding writes it.
 const ActionSetRecordingJobConfiguration = "http://www.onvif.org/ver10/recording/wsdl/SetRecordingJobConfiguration"
 
-// OpSetRecordingJobConfiguration describes SetRecordingJobConfiguration. The body element is the WSDL input element.
+// OpSetRecordingJobConfiguration describes SetRecordingJobConfiguration. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpSetRecordingJobConfiguration = soap.Operation{
 	Service: "http://www.onvif.org/ver10/recording/wsdl",
 	Name:    "SetRecordingJobConfiguration",
 	Action:  ActionSetRecordingJobConfiguration,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/recording/wsdl", Local: "SetRecordingJobConfiguration"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/recording/wsdl", Local: "SetRecordingJobConfigurationResponse"},
 }
 
 // SetRecordingJobConfiguration is a service portType operation.
@@ -745,12 +775,14 @@ func SetRecordingJobConfiguration(ctx context.Context, caller soap.Caller, req S
 // ActionGetRecordingJobConfiguration is the SOAP action for GetRecordingJobConfiguration, as the WSDL binding writes it.
 const ActionGetRecordingJobConfiguration = "http://www.onvif.org/ver10/recording/wsdl/GetRecordingJobConfiguration"
 
-// OpGetRecordingJobConfiguration describes GetRecordingJobConfiguration. The body element is the WSDL input element.
+// OpGetRecordingJobConfiguration describes GetRecordingJobConfiguration. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetRecordingJobConfiguration = soap.Operation{
 	Service: "http://www.onvif.org/ver10/recording/wsdl",
 	Name:    "GetRecordingJobConfiguration",
 	Action:  ActionGetRecordingJobConfiguration,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/recording/wsdl", Local: "GetRecordingJobConfiguration"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/recording/wsdl", Local: "GetRecordingJobConfigurationResponse"},
 }
 
 // GetRecordingJobConfiguration is a service portType operation.
@@ -766,12 +798,14 @@ func GetRecordingJobConfiguration(ctx context.Context, caller soap.Caller, req G
 // ActionSetRecordingJobMode is the SOAP action for SetRecordingJobMode, as the WSDL binding writes it.
 const ActionSetRecordingJobMode = "http://www.onvif.org/ver10/recording/wsdl/SetRecordingJobMode"
 
-// OpSetRecordingJobMode describes SetRecordingJobMode. The body element is the WSDL input element.
+// OpSetRecordingJobMode describes SetRecordingJobMode. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpSetRecordingJobMode = soap.Operation{
 	Service: "http://www.onvif.org/ver10/recording/wsdl",
 	Name:    "SetRecordingJobMode",
 	Action:  ActionSetRecordingJobMode,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/recording/wsdl", Local: "SetRecordingJobMode"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/recording/wsdl", Local: "SetRecordingJobModeResponse"},
 }
 
 // SetRecordingJobMode is a service portType operation.
@@ -787,12 +821,14 @@ func SetRecordingJobMode(ctx context.Context, caller soap.Caller, req SetRecordi
 // ActionGetRecordingJobState is the SOAP action for GetRecordingJobState, as the WSDL binding writes it.
 const ActionGetRecordingJobState = "http://www.onvif.org/ver10/recording/wsdl/GetRecordingJobState"
 
-// OpGetRecordingJobState describes GetRecordingJobState. The body element is the WSDL input element.
+// OpGetRecordingJobState describes GetRecordingJobState. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetRecordingJobState = soap.Operation{
 	Service: "http://www.onvif.org/ver10/recording/wsdl",
 	Name:    "GetRecordingJobState",
 	Action:  ActionGetRecordingJobState,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/recording/wsdl", Local: "GetRecordingJobState"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/recording/wsdl", Local: "GetRecordingJobStateResponse"},
 }
 
 // GetRecordingJobState is a service portType operation.
@@ -808,12 +844,14 @@ func GetRecordingJobState(ctx context.Context, caller soap.Caller, req GetRecord
 // ActionListRecordedSegments is the SOAP action for ListRecordedSegments, as the WSDL binding writes it.
 const ActionListRecordedSegments = "http://www.onvif.org/ver10/recording/wsdl/ListRecordedSegments"
 
-// OpListRecordedSegments describes ListRecordedSegments. The body element is the WSDL input element.
+// OpListRecordedSegments describes ListRecordedSegments. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpListRecordedSegments = soap.Operation{
 	Service: "http://www.onvif.org/ver10/recording/wsdl",
 	Name:    "ListRecordedSegments",
 	Action:  ActionListRecordedSegments,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/recording/wsdl", Local: "ListRecordedSegments"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/recording/wsdl", Local: "ListRecordedSegmentsResponse"},
 }
 
 // ListRecordedSegments is a service portType operation.
@@ -829,12 +867,14 @@ func ListRecordedSegments(ctx context.Context, caller soap.Caller, req ListRecor
 // ActionExportRecordedSegments is the SOAP action for ExportRecordedSegments, as the WSDL binding writes it.
 const ActionExportRecordedSegments = "http://www.onvif.org/ver10/recording/wsdl/ExportRecordedSegments"
 
-// OpExportRecordedSegments describes ExportRecordedSegments. The body element is the WSDL input element.
+// OpExportRecordedSegments describes ExportRecordedSegments. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpExportRecordedSegments = soap.Operation{
 	Service: "http://www.onvif.org/ver10/recording/wsdl",
 	Name:    "ExportRecordedSegments",
 	Action:  ActionExportRecordedSegments,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/recording/wsdl", Local: "ExportRecordedSegments"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/recording/wsdl", Local: "ExportRecordedSegmentsResponse"},
 }
 
 // ExportRecordedSegments is a service portType operation.
@@ -850,12 +890,14 @@ func ExportRecordedSegments(ctx context.Context, caller soap.Caller, req ExportR
 // ActionStopExportRecordedSegments is the SOAP action for StopExportRecordedSegments, as the WSDL binding writes it.
 const ActionStopExportRecordedSegments = "http://www.onvif.org/ver10/recording/wsdl/StopExportRecordedSegments"
 
-// OpStopExportRecordedSegments describes StopExportRecordedSegments. The body element is the WSDL input element.
+// OpStopExportRecordedSegments describes StopExportRecordedSegments. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpStopExportRecordedSegments = soap.Operation{
 	Service: "http://www.onvif.org/ver10/recording/wsdl",
 	Name:    "StopExportRecordedSegments",
 	Action:  ActionStopExportRecordedSegments,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/recording/wsdl", Local: "StopExportRecordedSegments"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/recording/wsdl", Local: "StopExportRecordedSegmentsResponse"},
 }
 
 // StopExportRecordedSegments is a service portType operation.
@@ -871,12 +913,14 @@ func StopExportRecordedSegments(ctx context.Context, caller soap.Caller, req Sto
 // ActionExportRecordedData is the SOAP action for ExportRecordedData, as the WSDL binding writes it.
 const ActionExportRecordedData = "http://www.onvif.org/ver10/recording/wsdl/ExportRecordedData"
 
-// OpExportRecordedData describes ExportRecordedData. The body element is the WSDL input element.
+// OpExportRecordedData describes ExportRecordedData. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpExportRecordedData = soap.Operation{
 	Service: "http://www.onvif.org/ver10/recording/wsdl",
 	Name:    "ExportRecordedData",
 	Action:  ActionExportRecordedData,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/recording/wsdl", Local: "ExportRecordedData"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/recording/wsdl", Local: "ExportRecordedDataResponse"},
 }
 
 // ExportRecordedData is a service portType operation.
@@ -892,12 +936,14 @@ func ExportRecordedData(ctx context.Context, caller soap.Caller, req ExportRecor
 // ActionStopExportRecordedData is the SOAP action for StopExportRecordedData, as the WSDL binding writes it.
 const ActionStopExportRecordedData = "http://www.onvif.org/ver10/recording/wsdl/StopExportRecordedData"
 
-// OpStopExportRecordedData describes StopExportRecordedData. The body element is the WSDL input element.
+// OpStopExportRecordedData describes StopExportRecordedData. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpStopExportRecordedData = soap.Operation{
 	Service: "http://www.onvif.org/ver10/recording/wsdl",
 	Name:    "StopExportRecordedData",
 	Action:  ActionStopExportRecordedData,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/recording/wsdl", Local: "StopExportRecordedData"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/recording/wsdl", Local: "StopExportRecordedDataResponse"},
 }
 
 // StopExportRecordedData is a service portType operation.
@@ -913,12 +959,14 @@ func StopExportRecordedData(ctx context.Context, caller soap.Caller, req StopExp
 // ActionGetExportRecordedDataState is the SOAP action for GetExportRecordedDataState, as the WSDL binding writes it.
 const ActionGetExportRecordedDataState = "http://www.onvif.org/ver10/recording/wsdl/GetExportRecordedDataState"
 
-// OpGetExportRecordedDataState describes GetExportRecordedDataState. The body element is the WSDL input element.
+// OpGetExportRecordedDataState describes GetExportRecordedDataState. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpGetExportRecordedDataState = soap.Operation{
 	Service: "http://www.onvif.org/ver10/recording/wsdl",
 	Name:    "GetExportRecordedDataState",
 	Action:  ActionGetExportRecordedDataState,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/recording/wsdl", Local: "GetExportRecordedDataState"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/recording/wsdl", Local: "GetExportRecordedDataStateResponse"},
 }
 
 // GetExportRecordedDataState is a service portType operation.
@@ -934,12 +982,14 @@ func GetExportRecordedDataState(ctx context.Context, caller soap.Caller, req Get
 // ActionOverrideSegmentDuration is the SOAP action for OverrideSegmentDuration, as the WSDL binding writes it.
 const ActionOverrideSegmentDuration = "http://www.onvif.org/ver10/recording/wsdl/OverrideSegmentDuration"
 
-// OpOverrideSegmentDuration describes OverrideSegmentDuration. The body element is the WSDL input element.
+// OpOverrideSegmentDuration describes OverrideSegmentDuration. The body element is the WSDL input element; the
+// reply body element is the WSDL output element.
 var OpOverrideSegmentDuration = soap.Operation{
 	Service: "http://www.onvif.org/ver10/recording/wsdl",
 	Name:    "OverrideSegmentDuration",
 	Action:  ActionOverrideSegmentDuration,
 	Input:   xml.Name{Space: "http://www.onvif.org/ver10/recording/wsdl", Local: "OverrideSegmentDuration"},
+	Output:  xml.Name{Space: "http://www.onvif.org/ver10/recording/wsdl", Local: "OverrideSegmentDurationResponse"},
 }
 
 // OverrideSegmentDuration is a service portType operation.
