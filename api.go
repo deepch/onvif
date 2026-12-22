@@ -2,6 +2,7 @@ package onvif
 
 import (
 	"context"
+	"encoding/xml"
 
 	"github.com/deepch/onvif/internal/soap"
 )
@@ -42,6 +43,16 @@ func At(next Caller, endpoint string) Caller {
 	return soap.At(next, endpoint)
 }
 
+// Unchecked returns a caller that decodes every reply whatever element
+// its SOAP Body holds, like WithoutResponseCheck but for the calls made
+// through it only. Use it for one operation a camera answers with a
+// misnamed element:
+//
+//	resp, err := media.GetOSDs(ctx, onvif.Unchecked(session), req)
+func Unchecked(next Caller) Caller {
+	return soap.With(next, func(op *Operation) { op.Output = xml.Name{} })
+}
+
 // SameNamespace reports whether two spellings of a service namespace
 // name the same service. It ignores case and a trailing slash and
 // accepts the known aliases some cameras send, such as deviceIO for
@@ -58,8 +69,11 @@ func SameNamespace(a, b string) bool {
 // fn runs once per response the call decodes: also for a SOAP fault, an
 // HTTP error status, and a reply with an unexpected body element. When
 // the authentication ladder retries, fn sees the final response only. fn
-// does not run for a body over the size limit. The slice is only valid
-// until fn returns; copy it to keep it. fn runs on the calling goroutine.
+// does not run for a body over the size limit, with or without
+// authentication. The slice is only valid until fn returns, and fn must
+// not change it: the call decodes the same bytes afterwards. Copy it to
+// keep it. fn runs on the calling goroutine; calls that share ctx from
+// several goroutines run fn concurrently. ctx must not be nil.
 //
 // A context may carry more than one function. Each runs, the innermost
 // first, so a hook set by the caller still runs inside calls, such as

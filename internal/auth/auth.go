@@ -153,7 +153,8 @@ func (c *Client) SetTimestamp(on bool) {
 // less uses soap.DefaultMaxResponseBytes, 4 MiB. A longer body with a
 // status below 400 fails Do with an error that matches
 // soap.ErrResponseTooLarge. A longer body with a status of 400 or higher
-// is dropped, and the status alone decides the next step.
+// is dropped, and the status alone decides the next step; reading the
+// body of such a response returns the soap.ErrResponseTooLarge error.
 func (c *Client) SetMaxResponseBytes(n int64) {
 	c.mu.Lock()
 	c.maxBody = n
@@ -494,13 +495,24 @@ func (c *Client) send(ctx context.Context, client *http.Client, ex Exchange, sec
 			return nil, nil, err
 		}
 		// An error status decides the ladder by itself. The body is
-		// dropped, as the SOAP transport drops it.
-		respBody = nil
+		// dropped, as the SOAP transport drops it, and a later read of
+		// it fails with the same error, so the caller sees the body was
+		// over the limit and not an empty one.
+		resp.Body = tooLargeBody{err: err}
+		resp.ContentLength = -1
+		return resp, nil, nil
 	}
 	resp.Body = io.NopCloser(bytes.NewReader(respBody))
 	resp.ContentLength = int64(len(respBody))
 	return resp, respBody, nil
 }
+
+// tooLargeBody stands for a response body over the limit that was not
+// kept. Read returns the limit error.
+type tooLargeBody struct{ err error }
+
+func (b tooLargeBody) Read([]byte) (int, error) { return 0, b.err }
+func (b tooLargeBody) Close() error             { return nil }
 
 func decide(status int, body []byte) decision {
 	if status == http.StatusUnauthorized || isNotAuthorizedFault(body) {

@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -422,29 +423,52 @@ func TestWithResponseBody(t *testing.T) {
 		{"fault", 500, faultDoc("InvalidArgVal"), true, true},
 		{"unexpected element", 200, envelopeOf(`<Other/>`), true, true},
 		{"over the limit", 200, paddedEnvelope(t, deviceInfoReply, 4097), true, false},
+		{"error status over the limit", 500, paddedEnvelope(t, faultBody("InvalidArgVal"), 4097), true, false},
 	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			cam := newScriptCam(t, func(*http.Request, string) (int, string) { return tt.status, tt.doc })
-			s := cam.open(t, Config{}, WithMaxResponseSize(4096))
-			var got [][]byte
-			ctx := WithResponseBody(context.Background(), func(b []byte) {
-				got = append(got, bytes.Clone(b))
+	paths := []struct {
+		name string
+		cfg  Config
+		opts []Option
+	}{
+		{"anonymous", Config{}, nil},
+		{"auth ladder", Config{Username: "admin", Password: "secret"}, []Option{WithAuth(AuthPasswordDigest)}},
+	}
+	for _, path := range paths {
+		for _, tt := range tests {
+			t.Run(path.name+"/"+tt.name, func(t *testing.T) {
+				testResponseHook(t, path.cfg, append([]Option{WithMaxResponseSize(4096)}, path.opts...), tt.status, tt.doc, tt.wantErr, tt.hook)
 			})
-			_, err := device.GetDeviceInformation(ctx, s, device.GetDeviceInformationRequest{})
-			if (err != nil) != tt.wantErr {
-				t.Fatalf("err = %v", err)
-			}
-			if !tt.hook {
-				if len(got) != 0 {
-					t.Fatalf("hook ran %d times", len(got))
-				}
-				return
-			}
-			if len(got) != 1 || string(got[0]) != tt.doc {
-				t.Fatalf("hook saw %q", got)
-			}
-		})
+		}
+	}
+}
+
+func testResponseHook(t *testing.T, cfg Config, opts []Option, status int, doc string, wantErr, wantHook bool) {
+	t.Helper()
+	cam := newScriptCam(t, func(*http.Request, string) (int, string) { return status, doc })
+	s := cam.open(t, cfg, opts...)
+	var got [][]byte
+	ctx := WithResponseBody(context.Background(), func(b []byte) {
+		got = append(got, bytes.Clone(b))
+	})
+	_, err := device.GetDeviceInformation(ctx, s, device.GetDeviceInformationRequest{})
+	if (err != nil) != wantErr {
+		t.Fatalf("err = %v", err)
+	}
+	if status >= 400 {
+		var se *HTTPStatusError
+		var f *Fault
+		if !errors.As(err, &se) && !errors.As(err, &f) {
+			t.Fatalf("err = %v", err)
+		}
+	}
+	if !wantHook {
+		if len(got) != 0 {
+			t.Fatalf("hook ran %d times, first with %d bytes", len(got), len(got[0]))
+		}
+		return
+	}
+	if len(got) != 1 || string(got[0]) != doc {
+		t.Fatalf("hook saw %q", got)
 	}
 }
 
@@ -593,5 +617,58 @@ func TestHardeningOptionsConcurrent(t *testing.T) {
 	}
 	if bodies.Load() == 0 {
 		t.Fatal("response hook never ran")
+	}
+}
+
+// The clock read of Connect stays best effort: a misnamed answer leaves
+// the device time unknown and Connect goes on, with or without
+// credentials.
+func TestConnectToleratesMisnamedClockAnswer(t *testing.T) {
+	for _, cfg := range []Config{{}, {Username: "admin", Password: "secret"}} {
+		cam := newFakeCam(t)
+		cam.answers["GetSystemDateAndTime"] = func(w http.ResponseWriter, _ camReq) {
+			writeEnvelope(w, `<tds:GetSystemDateAndTimeResponse2 xmlns:tds="http://www.onvif.org/ver10/device/wsdl"/>`)
+		}
+		cam.services = func(base string) string {
+			return servicesList([2]string{NamespaceDevice, base + "/onvif/device_service"})
+		}
+		s := connectFake(t, cam, cfg)
+		if addrOf(s, NamespaceDevice) == "" {
+			t.Fatalf("%+v: device service not bound", cfg)
+		}
+		// The check still applies to the call itself.
+		if _, err := device.GetSystemDateAndTime(context.Background(), s, device.GetSystemDateAndTimeRequest{}); !errors.Is(err, ErrUnexpectedResponse) {
+			t.Fatalf("%+v: err = %v", cfg, err)
+		}
+	}
+}
+
+func TestMaxResponseSizeNoLimit(t *testing.T) {
+	doc := paddedEnvelope(t, deviceInfoReply, DefaultMaxResponseSize+1)
+	for _, cfg := range []Config{{}, {Username: "admin", Password: "secret"}} {
+		cam := newScriptCam(t, func(*http.Request, string) (int, string) { return 200, doc })
+		s := cam.open(t, cfg, WithAuth(AuthPasswordDigest), WithMaxResponseSize(math.MaxInt64))
+		resp, err := device.GetDeviceInformation(context.Background(), s, device.GetDeviceInformationRequest{})
+		if err != nil || resp.Model != "M1" {
+			t.Fatalf("%+v: resp = %+v, err = %v", cfg, resp, err)
+		}
+	}
+}
+
+func TestUncheckedCaller(t *testing.T) {
+	cam := newScriptCam(t, func(*http.Request, string) (int, string) {
+		return 200, envelopeOf(`<Other><Model>M9</Model></Other>`)
+	})
+	s := cam.open(t, Config{})
+	if _, err := device.GetDeviceInformation(context.Background(), s, device.GetDeviceInformationRequest{}); !errors.Is(err, ErrUnexpectedResponse) {
+		t.Fatalf("session: err = %v", err)
+	}
+	resp, err := device.GetDeviceInformation(context.Background(), Unchecked(s), device.GetDeviceInformationRequest{})
+	if err != nil || resp.Model != "M9" {
+		t.Fatalf("unchecked: resp = %+v, err = %v", resp, err)
+	}
+	// The wrapper does not change the operation for other callers.
+	if device.OpGetDeviceInformation.Output.Local != "GetDeviceInformationResponse" {
+		t.Fatal("Output was cleared on the shared operation")
 	}
 }

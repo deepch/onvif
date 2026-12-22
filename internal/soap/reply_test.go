@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/xml"
 	"errors"
+	"math"
 	"net/http"
 	"strings"
 	"testing"
@@ -132,6 +133,8 @@ func TestReadLimited(t *testing.T) {
 		{"over", 11, 10, false},
 		{"zero limit uses the default, at it", soap.DefaultMaxResponseBytes, 0, true},
 		{"negative limit uses the default, over it", soap.DefaultMaxResponseBytes + 1, -5, false},
+		{"no limit", soap.DefaultMaxResponseBytes + 1, math.MaxInt64, true},
+		{"one below no limit", 64, math.MaxInt64 - 1, true},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			data, err := soap.ReadLimited(bytes.NewReader(make([]byte, tt.size)), tt.limit)

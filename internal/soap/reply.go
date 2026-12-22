@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 )
 
 // DefaultMaxResponseBytes is the response body limit of a Transport whose
@@ -28,9 +29,11 @@ var (
 //
 // Only the local names are compared, because the decoder matches fields
 // by local name and some cameras answer in another spelling of the
-// service namespace. The operation name followed by "Response" is also
-// accepted, for the WSDL outputs that are named otherwise. Got keeps the
-// namespace the camera sent.
+// service namespace. The operation name followed by "Response", the
+// conventional spelling, is accepted as well. It differs from the WSDL
+// output for one operation: the WSDL names the output of media2
+// SetEQPreset SetEQPresetConfigurationResponse. Got keeps the namespace
+// the camera sent.
 type UnexpectedElementError struct {
 	Operation string
 	Expected  xml.Name
@@ -69,15 +72,19 @@ func ResponseLimit(limit int64) int64 {
 // ReadLimited reads all of r, at most limit bytes. A body of exactly
 // limit bytes is accepted. A longer body returns an error that matches
 // ErrResponseTooLarge. A limit of zero or less uses
-// DefaultMaxResponseBytes.
+// DefaultMaxResponseBytes; math.MaxInt64 reads the whole body.
 func ReadLimited(r io.Reader, limit int64) ([]byte, error) {
 	limit = ResponseLimit(limit)
+	if limit == math.MaxInt64 {
+		// limit+1 would overflow; no body can be longer anyway.
+		return io.ReadAll(r)
+	}
 	data, err := io.ReadAll(io.LimitReader(r, limit+1))
 	if err != nil {
 		return nil, err
 	}
 	if int64(len(data)) > limit {
-		return nil, fmt.Errorf("%w (%d bytes)", ErrResponseTooLarge, limit)
+		return nil, fmt.Errorf("%w (limit %d bytes)", ErrResponseTooLarge, limit)
 	}
 	return data, nil
 }

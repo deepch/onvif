@@ -144,6 +144,15 @@ func TestSetMaxResponseBytes(t *testing.T) {
 			if resp.StatusCode != tt.status {
 				t.Fatalf("status = %d", resp.StatusCode)
 			}
+			if tt.status >= 400 {
+				// The dropped body reads as the limit error, not as an
+				// empty body.
+				defer resp.Body.Close()
+				if b, err := io.ReadAll(resp.Body); len(b) != 0 || !errors.Is(err, soap.ErrResponseTooLarge) {
+					t.Fatalf("dropped body read %d bytes, err = %v", len(b), err)
+				}
+				return
+			}
 			if got := len(readResp(t, resp)); got != tt.wantLen {
 				t.Fatalf("body is %d bytes, want %d", got, tt.wantLen)
 			}

@@ -150,8 +150,10 @@ const DefaultMaxResponseSize = soap.DefaultMaxResponseBytes
 // bytes is accepted. A longer body with a status below 400 fails the call
 // with an error that matches ErrResponseTooLarge; with a status of 400 or
 // higher the call fails with an HTTPStatusError. Zero or less uses
-// DefaultMaxResponseSize. Snapshot images have their own limit,
-// SnapshotLimit.
+// DefaultMaxResponseSize; math.MaxInt64 sets no limit. Snapshot images
+// have their own limit, SnapshotLimit. A larger limit does not lift the
+// decoder's caps on element count and nesting depth (65,536 elements,
+// depth 64), which still apply to every reply.
 func WithMaxResponseSize(n int64) Option {
 	return func(o *options) { o.maxResponse = n }
 }
@@ -170,7 +172,8 @@ func WithoutTimestamp() Option {
 // body element is not the operation's WSDL output element, compared by
 // local name, fails with an *UnexpectedResponseError that matches
 // ErrUnexpectedResponse. Use it for a camera that answers with a
-// misnamed element.
+// misnamed element. Unchecked turns the check off for chosen calls only.
+// The clock read of Connect never fails on a misnamed element.
 func WithoutResponseCheck() Option {
 	return func(o *options) { o.noCheck = true }
 }
@@ -428,8 +431,15 @@ func (s *Session) syncClock(ctx context.Context) error {
 	return nil
 }
 
+// dateAndTime reads the device clock. An answer with another body
+// element than GetSystemDateAndTimeResponse is read as a clock the camera
+// did not report, as before the reply element check: the time stays
+// unknown and Connect goes on.
 func (s *Session) dateAndTime(ctx context.Context) (*device.GetSystemDateAndTimeResponse, time.Time, error) {
 	resp, err := device.GetSystemDateAndTime(ctx, s, device.GetSystemDateAndTimeRequest{})
+	if errors.Is(err, ErrUnexpectedResponse) {
+		return nil, time.Now(), nil
+	}
 	return resp, time.Now(), err
 }
 

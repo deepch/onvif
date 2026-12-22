@@ -156,9 +156,11 @@ type expectation struct {
 }
 
 // accepts reports whether got is the expected reply element. Only local
-// names are compared. The operation name plus "Response" is accepted as
-// well, the spelling cameras use where the WSDL names its output element
-// otherwise (media2 SetEQPreset answers SetEQPresetConfigurationResponse).
+// names are compared. The operation name plus "Response", the
+// conventional spelling, is accepted as well. For every generated
+// operation but one it equals the WSDL output; the WSDL names the output
+// of media2 SetEQPreset SetEQPresetConfigurationResponse, and
+// SetEQPresetResponse is accepted too.
 func (e *expectation) accepts(got xml.Name) bool {
 	return got.Local == e.name.Local || (e.operation != "" && got.Local == e.operation+"Response")
 }
