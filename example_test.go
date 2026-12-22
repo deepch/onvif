@@ -255,15 +255,14 @@ func Example_ptzStatus() {
 }
 
 // WithResponseBody hands the raw SOAP answer to a function before it is
-// decoded, for logging or debugging. The options bound the response size
-// and leave the wsu:Timestamp out of the WS-Security header.
+// decoded, for logging or debugging. WithMaxResponseSize bounds the
+// answers the session reads.
 func ExampleWithResponseBody() {
 	camera := exampleCamera()
 	defer camera.Close()
 
 	session, err := onvif.Open(onvif.Config{Endpoint: camera.URL + exampleDevicePath},
 		onvif.WithMaxResponseSize(1<<20),
-		onvif.WithoutTimestamp(),
 	)
 	if err != nil {
 		log.Fatal(err)

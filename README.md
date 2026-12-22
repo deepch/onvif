@@ -88,6 +88,8 @@ CGO_ENABLED=0 go build -o onvif-ui .
 go get github.com/deepch/onvif
 ```
 
+Changes between releases are listed in [CHANGELOG.md](CHANGELOG.md).
+
 The license is MIT.
 
 ## Session
@@ -114,9 +116,9 @@ Runnable `Example` functions in `example_test.go` show `Connect`, `GetDeviceInfo
 
 ## Responses
 
-A reply whose SOAP Body holds another element than the operation's WSDL output element fails with `ErrUnexpectedResponse`, instead of decoding into an empty value. Only the local name is compared, so a camera that answers in another spelling of the namespace still works. `errors.As` with `*onvif.UnexpectedResponseError` gives the operation, the expected element, and the element that arrived. A SOAP fault is still a `*onvif.Fault`. `WithoutResponseCheck` turns the check off for a camera that misnames its answers.
+A reply whose SOAP Body holds another element than the operation's WSDL output element fails with `ErrUnexpectedResponse`, instead of decoding into an empty value. Only the local name is compared, so a camera that answers in another spelling of the namespace still works. The operation name followed by `Response` is accepted as well; it differs from the WSDL output only for media2 `SetEQPreset`, whose output the WSDL names `SetEQPresetConfigurationResponse`. `errors.As` with `*onvif.UnexpectedResponseError` gives the operation, the expected element, and the element that arrived. A SOAP fault is still a `*onvif.Fault`. `WithoutResponseCheck` turns the check off for a session, and `onvif.Unchecked(session)` for the calls made through it. The device clock read in `Connect` stays best effort: a misnamed answer there leaves the time unknown and does not fail `Connect`.
 
-Every SOAP response body is capped at 4 MiB (`DefaultMaxResponseSize`), also on the authentication ladder. `WithMaxResponseSize` sets another cap. A longer body fails with `ErrResponseTooLarge`, or with an `*onvif.HTTPStatusError` when the status is 400 or higher.
+Every SOAP response body is capped at 4 MiB (`DefaultMaxResponseSize`), also on the authentication ladder. `WithMaxResponseSize` sets another cap; `math.MaxInt64` sets none. A longer body fails with `ErrResponseTooLarge`, or with an `*onvif.HTTPStatusError` when the status is 400 or higher. The decoder's caps of 65,536 elements and depth 64 still apply to every reply, whatever the size cap.
 
 `WithResponseBody` hands the raw response to a function before it is decoded, without wrapping the HTTP transport:
 
