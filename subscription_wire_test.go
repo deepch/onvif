@@ -65,7 +65,7 @@ func newPullCam(t *testing.T) *pullCam {
 		case "Unsubscribe":
 			writeEnvelope(w, `<wsnt:UnsubscribeResponse `+ns+`/>`)
 		default:
-			writeEnvelope(w, `<Reply/>`)
+			writeEnvelope(w, replyFor(el))
 		}
 	}))
 	t.Cleanup(c.srv.Close)

@@ -20,4 +20,15 @@ var (
 	// fall through to the next service. Any other fault stops the
 	// ladder. Use errors.Is.
 	ErrActionNotSupported = soap.ErrActionNotSupported
+
+	// ErrUnexpectedResponse matches a reply whose SOAP Body holds another
+	// element than the operation's WSDL output element, for example
+	// <Other/> for GetDeviceInformation. errors.As reads the details as
+	// an *UnexpectedResponseError. A SOAP fault is a Fault, not this
+	// error. WithoutResponseCheck turns the check off.
+	ErrUnexpectedResponse = soap.ErrUnexpectedElement
+
+	// ErrResponseTooLarge matches a response body longer than the
+	// session limit; see WithMaxResponseSize. Use errors.Is.
+	ErrResponseTooLarge = soap.ErrResponseTooLarge
 )

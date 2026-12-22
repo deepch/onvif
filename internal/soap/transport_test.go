@@ -228,7 +228,7 @@ func TestCallOversizedBody(t *testing.T) {
 
 	var got sampleResponse
 	err := new(soap.Transport).Call(context.Background(), testOp(srv.URL, sampleAction), sampleRequest{}, &got)
-	if !errors.Is(err, soap.ErrDocumentTooLarge) {
+	if !errors.Is(err, soap.ErrResponseTooLarge) {
 		t.Fatalf("error = %v", err)
 	}
 }

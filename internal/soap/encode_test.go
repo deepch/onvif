@@ -50,8 +50,10 @@ func newRecorder(t *testing.T) *recorder {
 	return r
 }
 
+// caller posts to the recorder. The recorder checks requests only, so
+// its one canned reply is accepted for every operation.
 func (r *recorder) caller() soap.Caller {
-	return soap.At(new(soap.Transport), r.srv.URL)
+	return soap.At(&soap.Transport{SkipElementCheck: true}, r.srv.URL)
 }
 
 // bodyElement returns the namespace and local name of the SOAP body's
@@ -354,7 +356,7 @@ func TestElementNamespaceComesFromSchema(t *testing.T) {
 func TestAddressingHeader(t *testing.T) {
 	rec := newRecorder(t)
 	refs := soap.Any{XML: `<dom:SubscriptionId xmlns:dom="urn:example">42</dom:SubscriptionId>`}
-	caller := soap.With(new(soap.Transport), func(op *soap.Operation) {
+	caller := soap.With(&soap.Transport{SkipElementCheck: true}, func(op *soap.Operation) {
 		op.Endpoint = rec.srv.URL + "/pull"
 		op.Header.Addressing = &soap.Addressing{ReferenceParameters: refs}
 	})
@@ -379,7 +381,7 @@ func TestAddressingHeader(t *testing.T) {
 func TestAliasNamespaceIsSent(t *testing.T) {
 	const camera = "http://www.onvif.org/ver10/deviceio/wsdl"
 	rec := newRecorder(t)
-	caller := soap.With(new(soap.Transport), func(op *soap.Operation) {
+	caller := soap.With(&soap.Transport{SkipElementCheck: true}, func(op *soap.Operation) {
 		op.Endpoint = rec.srv.URL
 		op.Alias = camera
 	})

@@ -28,6 +28,17 @@ type Transport struct {
 	// Send posts one request. Nil posts it with HTTP and no WS-Security
 	// header.
 	Send func(ctx context.Context, req *Request) (*http.Response, error)
+
+	// MaxResponseBytes caps the response body Call reads. A longer body
+	// fails the call with ErrResponseTooLarge, or with a StatusError when
+	// the HTTP status is 400 or higher. Zero or less uses
+	// DefaultMaxResponseBytes.
+	MaxResponseBytes int64
+
+	// SkipElementCheck decodes a reply whatever its body element is. By
+	// default a reply whose body element is not Operation.Output fails
+	// with an *UnexpectedElementError.
+	SkipElementCheck bool
 }
 
 // Request is one call ready to post.
@@ -74,7 +85,9 @@ func cloneURL(u *url.URL) *url.URL {
 }
 
 // Call implements Caller. It POSTs a SOAP 1.2 envelope. A SOAP fault,
-// or an HTTP status of 400 or higher, returns an error. The response
+// or an HTTP status of 400 or higher, returns an error. A reply whose
+// body element is not op.Output returns an *UnexpectedElementError,
+// unless SkipElementCheck is set or op.Output is empty. The response
 // body is decoded with Decode.
 func (t *Transport) Call(ctx context.Context, op Operation, request, response any) error {
 	if t == nil {
@@ -121,15 +134,33 @@ func (t *Transport) Call(ctx context.Context, op Operation, request, response an
 		return err
 	}
 	defer resp.Body.Close()
-	data, err := readLimited(resp.Body)
+	data, err := ReadLimited(resp.Body, t.MaxResponseBytes)
 	if err != nil {
-		if errors.Is(err, ErrDocumentTooLarge) && resp.StatusCode >= 400 {
+		if errors.Is(err, ErrResponseTooLarge) && resp.StatusCode >= 400 {
 			return &StatusError{StatusCode: resp.StatusCode}
 		}
 		return err
 	}
 	responseBody(ctx, data)
-	return decodeResponse(resp.StatusCode, resp.Header.Get("Content-Type"), data, response)
+	var expect *expectation
+	if !t.SkipElementCheck && op.Output.Local != "" {
+		expect = &expectation{operation: op.Name, name: op.Output}
+	}
+	return decodeResponse(resp.StatusCode, resp.Header.Get("Content-Type"), data, response, expect)
+}
+
+// expectation is the reply body element one call accepts.
+type expectation struct {
+	operation string
+	name      xml.Name
+}
+
+// accepts reports whether got is the expected reply element. Only local
+// names are compared. The operation name plus "Response" is accepted as
+// well, the spelling cameras use where the WSDL names its output element
+// otherwise (media2 SetEQPreset answers SetEQPresetConfigurationResponse).
+func (e *expectation) accepts(got xml.Name) bool {
+	return got.Local == e.name.Local || (e.operation != "" && got.Local == e.operation+"Response")
 }
 
 func (t *Transport) send(ctx context.Context, req *Request) (*http.Response, error) {
@@ -236,24 +267,14 @@ func contentType(action string) string {
 	return b.String()
 }
 
-func readLimited(r io.Reader) ([]byte, error) {
-	data, err := io.ReadAll(io.LimitReader(r, int64(MaxDocumentBytes)+1))
-	if err != nil {
-		return nil, err
-	}
-	if len(data) > MaxDocumentBytes {
-		return nil, ErrDocumentTooLarge
-	}
-	return data, nil
-}
-
-// DecodeResponse decodes one HTTP response body the way Call does.
-// contentType is the response Content-Type, used for its charset.
+// DecodeResponse decodes one HTTP response body the way Call does, but
+// without the body element check. contentType is the response
+// Content-Type, used for its charset.
 func DecodeResponse(status int, contentType string, data []byte, response any) error {
-	return decodeResponse(status, contentType, data, response)
+	return decodeResponse(status, contentType, data, response, nil)
 }
 
-func decodeResponse(status int, contentType string, data []byte, response any) error {
+func decodeResponse(status int, contentType string, data []byte, response any, expect *expectation) error {
 	fail := func(err error) error {
 		if status >= 400 {
 			return &StatusError{StatusCode: status}
@@ -278,6 +299,13 @@ func decodeResponse(status int, contentType string, data []byte, response any) e
 	}
 	if status >= 400 {
 		return &StatusError{StatusCode: status}
+	}
+	if expect != nil && !expect.accepts(body.start.Name) {
+		return &UnexpectedElementError{
+			Operation: expect.operation,
+			Expected:  expect.name,
+			Got:       body.start.Name,
+		}
 	}
 	return decodeScoped(body.raw, response, body.scope)
 }

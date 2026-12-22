@@ -108,10 +108,13 @@ const (
 type Option func(*options)
 
 type options struct {
-	timeout time.Duration
-	client  *http.Client
-	auth    AuthMode
-	xaddrs  []Service
+	timeout     time.Duration
+	client      *http.Client
+	auth        AuthMode
+	xaddrs      []Service
+	maxResponse int64
+	noTimestamp bool
+	noCheck     bool
 }
 
 // WithTimeout sets the bound of a call whose context has no deadline.
@@ -121,8 +124,14 @@ func WithTimeout(d time.Duration) Option {
 }
 
 // WithHTTPClient sends calls with client instead of a client built from
-// Config.TLS. The session keeps its own redirect rule: a redirect to
-// another scheme or host is not followed.
+// Config.TLS. The client is copied; the caller's value is not changed.
+//
+// The session keeps its own redirect rule: a redirect to another scheme
+// or host is not followed, so credentials never leave the configured
+// hosts. That rule runs first. A CheckRedirect on client then runs for
+// the redirects the session allows, so it can refuse more, for example
+// every redirect with http.ErrUseLastResponse, but cannot allow one the
+// session refuses.
 func WithHTTPClient(client *http.Client) Option {
 	return func(o *options) { o.client = client }
 }
@@ -130,6 +139,40 @@ func WithHTTPClient(client *http.Client) Option {
 // WithAuth selects the authentication mode. The default is AuthAuto.
 func WithAuth(mode AuthMode) Option {
 	return func(o *options) { o.auth = mode }
+}
+
+// DefaultMaxResponseSize is the response body limit of a session opened
+// without WithMaxResponseSize: 4 MiB.
+const DefaultMaxResponseSize = soap.DefaultMaxResponseBytes
+
+// WithMaxResponseSize caps every SOAP response body the session reads,
+// also the ones the authentication ladder reads. A body of exactly n
+// bytes is accepted. A longer body with a status below 400 fails the call
+// with an error that matches ErrResponseTooLarge; with a status of 400 or
+// higher the call fails with an HTTPStatusError. Zero or less uses
+// DefaultMaxResponseSize. Snapshot images have their own limit,
+// SnapshotLimit.
+func WithMaxResponseSize(n int64) Option {
+	return func(o *options) { o.maxResponse = n }
+}
+
+// WithoutTimestamp leaves the wsu:Timestamp out of the WS-Security header
+// of a PasswordDigest request. By default the header carries one, with
+// Created and an Expires five minutes later. Some cameras whose clock is
+// off reject the Timestamp although they accept the UsernameToken. The
+// UsernameToken, its Nonce, Created, and digest are sent the same way.
+func WithoutTimestamp() Option {
+	return func(o *options) { o.noTimestamp = true }
+}
+
+// WithoutResponseCheck decodes a reply whatever element its SOAP Body
+// holds, as releases before this option did. By default a reply whose
+// body element is not the operation's WSDL output element, compared by
+// local name, fails with an *UnexpectedResponseError that matches
+// ErrUnexpectedResponse. Use it for a camera that answers with a
+// misnamed element.
+func WithoutResponseCheck() Option {
+	return func(o *options) { o.noCheck = true }
 }
 
 // WithXAddr routes namespace to xaddr instead of the address the camera
@@ -261,15 +304,19 @@ func Open(cfg Config, opts ...Option) (*Session, error) {
 			cancel()
 			return nil, fmt.Errorf("onvif: %w", err)
 		}
+		s.auth.SetTimestamp(!o.noTimestamp)
+		s.auth.SetMaxResponseBytes(o.maxResponse)
 		if o.auth != AuthAuto {
 			// The caller chose the mode. Use it from the first call.
 			s.authOn = true
 		}
 	}
 	s.transport = &soap.Transport{
-		HTTP:    s.client,
-		Resolve: s.route,
-		Send:    s.send,
+		HTTP:             s.client,
+		Resolve:          s.route,
+		Send:             s.send,
+		MaxResponseBytes: o.maxResponse,
+		SkipElementCheck: o.noCheck,
 	}
 	return s, nil
 }

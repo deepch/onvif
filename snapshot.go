@@ -88,6 +88,9 @@ func (s *Session) Snapshot(ctx context.Context, uri string) ([]byte, string, err
 			if err := c.SetMode(mode); err != nil {
 				return nil, "", err
 			}
+			// limitedTransport already stops one byte past the
+			// image limit; the size check below reports it.
+			c.SetMaxResponseBytes(SnapshotLimit + 1)
 			got, err := c.Do(ctx, &client, get, strings.EqualFold(u.Scheme, "https"))
 			if err != nil && !errors.Is(err, auth.ErrNotAuthorized) {
 				if got != nil {

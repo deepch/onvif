@@ -21,7 +21,11 @@
 // Created comes from an injected clock plus the offset learned from one
 // device UTC time. The digest hashes that exact Created string. A
 // PasswordDigest request also carries a wsu:Timestamp with the same Created
-// and an Expires five minutes later; the Timestamp is not hashed.
+// and an Expires five minutes later, unless SetTimestamp turns it off; the
+// Timestamp is not hashed.
+//
+// Every response body the ladder reads is capped by SetMaxResponseBytes,
+// 4 MiB by default.
 package auth
 
 import (
@@ -34,6 +38,8 @@ import (
 	"net/http"
 	"sync"
 	"time"
+
+	"github.com/deepch/onvif/internal/soap"
 )
 
 const (
@@ -87,6 +93,8 @@ type Client struct {
 	rememberedAt time.Time
 	digest       *digestChallenge
 	nc           uint32
+	noTimestamp  bool
+	maxBody      int64
 }
 
 // Exchange builds one HTTP request. security is a complete WS-Security
@@ -129,6 +137,26 @@ func (c *Client) SetMode(mode Mode) error {
 func (c *Client) SetClock(now func() time.Time) {
 	c.mu.Lock()
 	c.clock = now
+	c.mu.Unlock()
+}
+
+// SetTimestamp selects whether a PasswordDigest request carries a
+// wsu:Timestamp. It does by default. The UsernameToken Created, Nonce,
+// and digest are the same either way.
+func (c *Client) SetTimestamp(on bool) {
+	c.mu.Lock()
+	c.noTimestamp = !on
+	c.mu.Unlock()
+}
+
+// SetMaxResponseBytes caps every response body the ladder reads. Zero or
+// less uses soap.DefaultMaxResponseBytes, 4 MiB. A longer body with a
+// status below 400 fails Do with an error that matches
+// soap.ErrResponseTooLarge. A longer body with a status of 400 or higher
+// is dropped, and the status alone decides the next step.
+func (c *Client) SetMaxResponseBytes(n int64) {
+	c.mu.Lock()
+	c.maxBody = n
 	c.mu.Unlock()
 }
 
@@ -382,7 +410,9 @@ func (c *Client) securityHeader(digest bool) (string, error) {
 		}
 		now := c.deviceNow()
 		created = formatTime(now)
-		expires = formatTime(now.Add(timestampTTL))
+		if !c.noTimestamp {
+			expires = formatTime(now.Add(timestampTTL))
+		}
 	}
 	return usernameToken("s", soap12NS, c.username, c.password, digest, nonce, created, expires), nil
 }
@@ -454,10 +484,18 @@ func (c *Client) send(ctx context.Context, client *http.Client, ex Exchange, sec
 	if err != nil {
 		return nil, nil, err
 	}
-	respBody, err := io.ReadAll(resp.Body)
+	c.mu.Lock()
+	limit := c.maxBody
+	c.mu.Unlock()
+	respBody, err := soap.ReadLimited(resp.Body, limit)
 	resp.Body.Close()
 	if err != nil {
-		return nil, nil, err
+		if !errors.Is(err, soap.ErrResponseTooLarge) || resp.StatusCode < 400 {
+			return nil, nil, err
+		}
+		// An error status decides the ladder by itself. The body is
+		// dropped, as the SOAP transport drops it.
+		respBody = nil
 	}
 	resp.Body = io.NopCloser(bytes.NewReader(respBody))
 	resp.ContentLength = int64(len(respBody))

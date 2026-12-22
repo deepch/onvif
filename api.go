@@ -1,6 +1,10 @@
 package onvif
 
-import "github.com/deepch/onvif/internal/soap"
+import (
+	"context"
+
+	"github.com/deepch/onvif/internal/soap"
+)
 
 // Operation describes one generated WSDL operation: the service that
 // hosts it, its SOAP action, and its body element. Generated functions
@@ -20,6 +24,12 @@ type Fault = soap.FaultError
 // SOAP fault. errors.Is matches ErrNotAuthorized for HTTP 401.
 type HTTPStatusError = soap.StatusError
 
+// UnexpectedResponseError is a reply whose first SOAP Body element is not
+// the operation's WSDL output element. Operation is the operation name,
+// Expected the output element, and Got the element the camera sent. Only
+// local names are compared. errors.Is matches ErrUnexpectedResponse.
+type UnexpectedResponseError = soap.UnexpectedElementError
+
 // DecodeIssue is one malformed field of a response. The call still
 // succeeded; the field was left unset.
 type DecodeIssue = soap.Issue
@@ -38,4 +48,22 @@ func At(next Caller, endpoint string) Caller {
 // deviceio.
 func SameNamespace(a, b string) bool {
 	return soap.SameNamespace(a, b)
+}
+
+// WithResponseBody returns a context that passes the raw body of each
+// SOAP response a call made with it reads to fn, before the body is
+// decoded. Use it to log or keep what the camera sent without wrapping
+// the HTTP transport.
+//
+// fn runs once per response the call decodes: also for a SOAP fault, an
+// HTTP error status, and a reply with an unexpected body element. When
+// the authentication ladder retries, fn sees the final response only. fn
+// does not run for a body over the size limit. The slice is only valid
+// until fn returns; copy it to keep it. fn runs on the calling goroutine.
+//
+// A context may carry more than one function. Each runs, the innermost
+// first, so a hook set by the caller still runs inside calls, such as
+// Subscription.Pull, that add their own.
+func WithResponseBody(ctx context.Context, fn func(body []byte)) context.Context {
+	return soap.WithResponseBody(ctx, fn)
 }
