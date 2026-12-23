@@ -19,6 +19,14 @@
 
 تغطي الارتباطات المولَّدة مجموعة WSDL الخاصة بـ ONVIF 26.06: 614 عملية خدمة بالإضافة إلى 13 عملية إشعار، إلى جانب بيئة تشغيل مكتوبة يدويًا. مطابقة البروفايل هي شريحة من هذا السطح.
 
+## v0.5.0
+
+تتيح لوحة Diagnostics مقارنة إمكانات الكاميرات وتصدير المؤشرات والأعداد فقط وعرض قائمة التسجيلات وتعديل إعدادات الصورة لعدة ملفات تعريف بعد التأكيد. صوت AAC-LC اختياري. استخدم `-saved ""` لتعطيل حفظ كلمة المرور.
+
+إذا أعاد GetProfiles في Media2 الخطأ ErrActionNotSupported يحاول العميل استخدام Media. يمسح Connect ذاكرة التخزين المؤقت عند النجاح.
+
+[أمثلة SDK ونطاق دعم T/G/M](../coverage.md) · `Information` · `SnapshotForProfile` · `Move` · `Stop` · `WatchEvents` · `Recordings` · `ReplayURI` · `ParseMetadata`
+
 ## البدء السريع
 
 ### تشغيل البرنامج
@@ -54,7 +62,7 @@ CGO_ENABLED=0 go build -o onvif-ui .
 ## التثبيت
 
 ```
-go get github.com/deepch/onvif
+go get github.com/deepch/onvif@v0.5.0
 ```
 
 ## الجلسة
@@ -70,6 +78,7 @@ session, err := onvif.Open(onvif.Config{
 if err != nil {
     return err
 }
+defer session.Close()
 if err := session.Connect(ctx); err != nil {
     return err
 }

@@ -21,7 +21,7 @@ The screenshots show a fake camera, Lobby at 10.0.0.20, opened by the user opera
 - `onvif-ui`: a local program in [`tools/ui`](tools/ui) for macOS, Windows, and Linux.
   - Search the local network, or open a host by address.
   - A still of the main profile next to the device list.
-  - Live H.264 and H.265 in the browser. Audio stays off.
+  - Live H.264 and H.265 in the browser. AAC-LC audio is opt-in.
   - Square PTZ buttons, zoom, and the camera's presets on the picture.
   - One section per service from `GetServices`, with profile data and the video encoder.
   - Live events, a debug log of the SOAP calls, and a full test with a report.
@@ -30,6 +30,10 @@ The screenshots show a fake camera, Lobby at 10.0.0.20, opened by the user opera
 | Guide | Library |
 |---|---|
 | [Quick start](#quick-start) | [Session](#session) · [Responses](#responses) · [Profiles](#profiles) · [Discovery](#discovery) · [Events](#events) |
+
+See [SDK workflows and the T/G/M coverage matrix](docs/coverage.md) for camera information, bounded PTZ moves, snapshots, recording search, replay URIs, metadata and event recovery.
+
+**Diagnostics** compares capabilities against a baseline kept in this tab. The summary export includes only flags and counts. Use the archive view to inspect recording times and masked replay addresses. Image edits require confirmation, validate the selected value against each source and apply once per shared source. A batch stops on the first write failure and shows how many writes succeeded. Check the camera before retrying. Full reports and raw event XML can still contain identifying information.
 
 ## Quick start
 
@@ -57,7 +61,7 @@ On macOS, a downloaded binary may be quarantined. `xattr -d com.apple.quarantine
 
 ### Mac app
 
-Releases after v0.2.0 also carry `ONVIF-<version>.dmg`. Open it and drag ONVIF to Applications. ONVIF opens the program in a window sized to the screen: it starts `onvif-ui` on 127.0.0.1:8787 and stops it when you quit. If something already listens on that address, the window shows it and leaves it running. The app is signed ad hoc and not notarized, so the first launch can need a right-click and **Open**.
+The current release includes macOS tar archives. To create a local DMG, use the build command below and drag ONVIF to Applications. ONVIF opens the program in a window sized to the screen: it starts `onvif-ui` on 127.0.0.1:8787 and stops it when you quit. If something already listens on that address, the window shows it and leaves it running. The app is signed ad hoc and not notarized, so the first launch can need a right-click and **Open**.
 
 To build it yourself, with Xcode command line tools and a darwin `onvif-ui` binary:
 
@@ -85,7 +89,7 @@ CGO_ENABLED=0 go build -o onvif-ui .
 ### Use the library
 
 ```
-go get github.com/deepch/onvif
+go get github.com/deepch/onvif@v0.5.0
 ```
 
 Changes between releases are listed in [CHANGELOG.md](CHANGELOG.md).
@@ -105,6 +109,7 @@ session, err := onvif.Open(onvif.Config{
 if err != nil {
     return err
 }
+defer session.Close()
 if err := session.Connect(ctx); err != nil {
     return err
 }
@@ -124,11 +129,11 @@ Every SOAP response body is capped at 4 MiB (`DefaultMaxResponseSize`), also on 
 
 ```go
 ctx = onvif.WithResponseBody(ctx, func(body []byte) {
-    log.Printf("camera answered: %s", body) // copy body to keep it
+    log.Printf("response size %d bytes", len(body)) // raw XML can contain secrets
 })
 info, err := device.GetDeviceInformation(ctx, session, device.GetDeviceInformationRequest{})
 if errors.Is(err, onvif.ErrUnexpectedResponse) {
-    // the logged body shows what the camera sent instead
+    // inspect a redacted copy if needed
 }
 ```
 
@@ -148,7 +153,7 @@ session, err := onvif.Open(cfg,
 
 `Profiles` fetches the media list once and caches it. A later `Profiles` call does not send `GetProfiles`. `RefreshProfiles` fetches again. `Stream` asks `GetStreamUri` for a profile the caller already has.
 
-Media2 (`http://www.onvif.org/ver20/media/wsdl`) is used when that namespace is bound. Otherwise the facade uses Media (`http://www.onvif.org/ver10/media/wsdl`). A token stays on the service that issued it.
+Media2 (`http://www.onvif.org/ver20/media/wsdl`) is used when that namespace is bound. If Media2 is absent or GetProfiles returns ErrActionNotSupported, the facade tries Media (`http://www.onvif.org/ver10/media/wsdl`). A token stays on the service that issued it.
 
 ## Discovery
 

@@ -19,6 +19,14 @@ Les captures montrent une fausse caméra, Lobby à 10.0.0.20, ouverte par l'util
 
 Les liaisons générées couvrent le jeu WSDL ONVIF 26.06 : 614 opérations de service plus 13 opérations de notification, et s'accompagnent d'un moteur d'exécution écrit à la main. La conformité de profil est une tranche de cette surface.
 
+## v0.5.0
+
+Diagnostics compare les fonctions des caméras, exporte uniquement les indicateurs et les compteurs, affiche les enregistrements et permet de modifier les réglages de plusieurs profils après confirmation. Le son AAC-LC est facultatif. Utilisez `-saved ""` pour désactiver la mémorisation du mot de passe.
+
+Si GetProfiles de Media2 renvoie ErrActionNotSupported, le client essaie Media. Une connexion réussie vide le cache.
+
+[Exemples du SDK et couverture T/G/M](../coverage.md) · `Information` · `SnapshotForProfile` · `Move` · `Stop` · `WatchEvents` · `Recordings` · `ReplayURI` · `ParseMetadata`
+
 ## Démarrage rapide
 
 ### Lancer le programme
@@ -54,7 +62,7 @@ CGO_ENABLED=0 go build -o onvif-ui .
 ## Installation
 
 ```
-go get github.com/deepch/onvif
+go get github.com/deepch/onvif@v0.5.0
 ```
 
 ## Session
@@ -70,6 +78,7 @@ session, err := onvif.Open(onvif.Config{
 if err != nil {
     return err
 }
+defer session.Close()
 if err := session.Connect(ctx); err != nil {
     return err
 }
