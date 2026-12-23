@@ -52,6 +52,7 @@ type dialFunc func(url string, timeout time.Duration) (*rtsp.Client, error)
 // app is one local developer session. A new connect replaces it and stops
 // any stream that is playing.
 type app struct {
+	batch      cameraBatch
 	connectMu  sync.Mutex
 	generation uint64
 	mu         sync.Mutex
@@ -213,6 +214,7 @@ func (a *app) handler() http.Handler {
 	mux.HandleFunc("POST /api/stop", a.handleStop)
 	mux.HandleFunc("GET /api/state", a.handleState)
 	mux.HandleFunc("POST /api/inspect", a.handleInspect)
+	mux.HandleFunc("POST /api/batch", a.handleBatch)
 	mux.HandleFunc("GET /api/saved", a.handleSaved)
 	mux.HandleFunc("POST /api/theme", a.handleTheme)
 	mux.HandleFunc("GET /api/workspace", a.handleWorkspace)
@@ -726,6 +728,7 @@ func (a *app) close() {
 	a.connectMu.Lock()
 	defer a.connectMu.Unlock()
 	defer a.currentSession().Close()
+	a.clearBatch()
 	a.stopViewer()
 	a.stopEvents(false)
 }

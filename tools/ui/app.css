@@ -1465,3 +1465,4 @@ button.quiet.danger { color: var(--err); }
 #archive-player { width: 100%; max-height: 36vh; background: black; }
 #track-note { display: block; max-height: 7em; overflow: auto; font: 12px/1.5 var(--mono); }
 #recordings p { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+#batch-controls { min-width: 0; border: 0; padding: 0; }

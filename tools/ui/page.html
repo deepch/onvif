@@ -72,6 +72,24 @@
         <button class="quiet" id="find-recordings">Find recordings</button>
         <div id="recordings"></div>
       </details>
+      <details id="batch"><summary>Multiple cameras</summary>
+        <p>Add the selected profile on each connected camera. Up to eight camera sessions stay in memory for ten minutes. Use trusted networks and verified HTTPS where available.</p>
+        <fieldset id="batch-controls">
+          <div class="inspect-row">
+            <button class="quiet" id="batch-add">Add current camera</button>
+            <button class="quiet" id="batch-clear">Clear selection</button>
+          </div>
+          <p id="batch-hosts"></p>
+          <div class="inspect-row">
+            <select id="batch-field" aria-label="Batch setting"><option>Brightness</option><option>Contrast</option><option>Sharpness</option></select>
+            <input id="batch-value" type="number" step="any" placeholder="Value" aria-label="Batch value">
+            <button class="quiet" id="batch-preview">Preview</button>
+          </div>
+          <pre id="batch-preview-text"></pre>
+          <button class="primary" id="batch-apply" disabled>Confirm changes</button>
+        </fieldset>
+        <p id="batch-note" role="status"></p>
+      </details>
       <details id="adjust"><summary>Image settings</summary>
         <p>Choose profiles on this camera. Each shared video source is changed once. Check supported ranges in the Imaging section.</p>
         <div id="image-profiles"></div>
@@ -2612,6 +2630,59 @@
     };
     row.append(" UTC ",time,play);
   }
+  var batchOwner="", batchPlan=null;
+  function invalidateBatch(){
+    batchPlan=null;
+    el("batch-preview-text").textContent="";
+    el("batch-apply").disabled=true;
+  }
+  ["batch-value","batch-field"].forEach(function(id){el(id).oninput=invalidateBatch;});
+  function batchNote(text){el("batch-note").textContent=text;}
+  async function batchAction(action){
+    var req={action:action,owner:batchOwner};
+    if(action==="add"){
+      var p=selectedProfile();
+      if(!p)return batchNote("Select a media profile first.");
+      req.profile=p;req.generation=diagnostics.generation;
+    }
+    if(action==="preview"){
+      req.value=el("batch-value").valueAsNumber;
+      req.field=el("batch-field").value;
+      if(!Number.isFinite(req.value))return batchNote("Enter a number.");
+    }
+    if(action==="apply"){
+      if(!batchPlan||!confirm(el("batch-preview-text").textContent+"\nApply to every listed source? Other profiles may share it. No rollback."))return;
+      req.id=batchPlan.id;req.confirm=true;
+    }
+    invalidateBatch();
+    var controls=el("batch-controls");
+    controls.disabled=true;
+    batchNote("Waiting for camera responses…");
+    try{
+      var res=await post("/api/batch",req);
+      if(action==="clear"||action==="add"){
+        batchOwner=res.owner||"";
+        el("batch-hosts").textContent=(res.hosts||[]).join(" · ");
+        batchNote(batchOwner?"Added. Close Diagnostics and open another camera to add it.":"Selection cleared.");
+      }else if(action==="preview"){
+        batchPlan=res;
+        el("batch-preview-text").textContent=res.field+"\n"+res.changes.map(function(c){
+          return c.Host+" / "+c.Source+"   "+c.Current+" → "+res.value+"   ["+c.Min+", "+c.Max+"]";
+        }).join("\n");
+        el("batch-apply").disabled=false;
+        batchNote("Review each source. Preview expires in 60 seconds.");
+      }else{
+        batchNote(res.statuses.map(function(status,i){return "Camera "+(i+1)+" "+status;}).join(" · "));
+      }
+    }catch(e){batchNote(e.message);if(action==="clear"){batchOwner="";el("batch-hosts").textContent="";}}
+    finally{controls.disabled=false;}
+  }
+  ["add","clear","preview","apply"].forEach(function(action){
+    el("batch-"+action).onclick=function(){batchAction(action);};
+  });
+  window.addEventListener("pagehide",function(){
+    if(batchOwner)fetch("/api/batch",{method:"POST",keepalive:true,body:JSON.stringify({action:"clear",owner:batchOwner})}).catch(function(){});
+  });
   var baseline = null;
   var diagnostics;
   function compareSummary() {

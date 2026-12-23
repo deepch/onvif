@@ -17,8 +17,10 @@ import (
 // is not a camera and opens no RTSP or UDP socket. Each test sets the
 // profiles and the operations that fault.
 type fakeCam struct {
-	t   *testing.T
-	srv *httptest.Server
+	serial     string
+	brightness int
+	t          *testing.T
+	srv        *httptest.Server
 
 	mu       sync.Mutex
 	profiles []fakeProfile
@@ -115,7 +117,7 @@ var servicePath = map[string]string{
 
 func newFakeCam(t *testing.T, profiles ...fakeProfile) *fakeCam {
 	t.Helper()
-	c := &fakeCam{
+	c := &fakeCam{serial: "SN1", brightness: 20,
 		t:        t,
 		profiles: profiles,
 		faults:   map[string]string{},
@@ -263,7 +265,10 @@ func (c *fakeCam) answer(op string, body []byte) (string, bool) {
 	switch op {
 	case "GetOptions":
 		return `<GetOptionsResponse><ImagingOptions><Brightness><Min>1</Min><Max>100</Max></Brightness></ImagingOptions></GetOptionsResponse>`, true
+	case "GetImagingSettings":
+		return fmt.Sprintf("<GetImagingSettingsResponse><ImagingSettings><Brightness>%d</Brightness></ImagingSettings></GetImagingSettingsResponse>", c.brightness), true
 	case "SetImagingSettings":
+		c.brightness, _ = atoi(childText(body, "Brightness"))
 		return `<SetImagingSettingsResponse/>`, true
 	case "GetSystemDateAndTime":
 		return `<tds:GetSystemDateAndTimeResponse><tds:SystemDateAndTime><tt:DateTimeType>Manual</tt:DateTimeType><tt:DaylightSavings>false</tt:DaylightSavings><tt:UTCDateTime><tt:Time><tt:Hour>1</tt:Hour><tt:Minute>2</tt:Minute><tt:Second>3</tt:Second></tt:Time><tt:Date><tt:Year>2026</tt:Year><tt:Month>1</tt:Month><tt:Day>2</tt:Day></tt:Date></tt:UTCDateTime></tds:SystemDateAndTime></tds:GetSystemDateAndTimeResponse>`, true
@@ -289,7 +294,7 @@ func (c *fakeCam) answer(op string, body []byte) (string, bool) {
 	case "GetCapabilities":
 		return `<tds:GetCapabilitiesResponse><tds:Capabilities><tt:Device><tt:XAddr>` + base + `/onvif/device_service</tt:XAddr></tt:Device></tds:Capabilities></tds:GetCapabilitiesResponse>`, true
 	case "GetDeviceInformation":
-		return `<tds:GetDeviceInformationResponse><tds:Manufacturer>Acme</tds:Manufacturer><tds:Model>Fake-1</tds:Model><tds:FirmwareVersion>1.2.3</tds:FirmwareVersion><tds:SerialNumber>SN1</tds:SerialNumber><tds:HardwareId>HW1</tds:HardwareId></tds:GetDeviceInformationResponse>`, true
+		return `<tds:GetDeviceInformationResponse><tds:Manufacturer>Acme</tds:Manufacturer><tds:Model>Fake-1</tds:Model><tds:FirmwareVersion>1.2.3</tds:FirmwareVersion><tds:SerialNumber>` + c.serial + `</tds:SerialNumber><tds:HardwareId>HW1</tds:HardwareId></tds:GetDeviceInformationResponse>`, true
 	case "GetUsers":
 		return `<tds:GetUsersResponse><tds:User><tt:Username>admin</tt:Username><tt:Password>` + c.password + `</tt:Password><tt:UserLevel>Administrator</tt:UserLevel></tds:User></tds:GetUsersResponse>`, true
 	case "GetProfiles":

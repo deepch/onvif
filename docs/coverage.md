@@ -78,3 +78,9 @@ NODE_PATH=/path/to/node_modules sh testdata/codec.sh
 ```
 
 The script generates H.264 and AAC, passes packets through the Go playback loop and sends the resulting frames to a mocked browser WebSocket. It checks 320, 480 and 640 pixel widths, decoded audio, reconnect, Stop during backoff, diagnostics and canceled edits. An additional Chrome test uses a loopback SOAP camera, an RTSP server carrying FFmpeg footage and split metadata packets, and the actual UI WebSocket. It verifies the requested UTC range, video decoding and a normalized event topic. Physical PTZ limits, slow devices, network loss and real RTSP servers require a separate authorized lab.
+
+## Multiple cameras
+
+In Diagnostics, expand Multiple cameras and add the active profile. Close the dialog, connect another camera and repeat. The local process keeps up to eight separate authenticated sessions for ten minutes. Clear the selection when done. A second tab cannot reuse the selection without its random owner key. Cameras need distinct addresses and serial numbers. Use a trusted network and verified HTTPS. Serial numbers help detect changes but cannot authenticate an HTTP device.
+
+Preview one brightness, contrast or sharpness value across all selected sources. Review each host, source, current value and range. Confirmation consumes a one-minute preview. All serials, profile mappings, limits and values are read again before writing. A failed preflight prevents all writes. Writes run sequentially with immediate readback and stop on the first failure. There is no distributed transaction or rollback. Other clients can still change settings during the operation. Inspect unverified cameras before retrying. Chrome exercises cancellation and confirmation with two loopback cameras.
