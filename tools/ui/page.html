@@ -985,11 +985,11 @@
     }
     var video = document.getElementById("video");
     resetMedia();
-    mediaSource = new MediaSource();
+    var opening = mediaSource = new MediaSource();
     objectURL = URL.createObjectURL(mediaSource);
     video.src = objectURL;
     mediaSource.addEventListener("sourceopen", function () {
-      if (gen !== playGen) return;
+      if (gen !== playGen || opening !== mediaSource) return;
       try {
         sourceBuffer = mediaSource.addSourceBuffer('video/mp4; codecs="' + codec + '"');
         sourceBuffer.mode = "segments";

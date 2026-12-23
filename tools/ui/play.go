@@ -198,6 +198,9 @@ func (a *app) playPackets(v *viewer, src playClient, conn io.Writer, mux *liveMu
 					return
 				}
 				v.attach(next.rtsp())
+				if v.stopping() {
+					return
+				}
 				streams, serr := next.Streams()
 				if serr != nil {
 					a.record("RTSPRead", playStart, serr, password)
@@ -232,6 +235,13 @@ func (a *app) playPackets(v *viewer, src playClient, conn io.Writer, mux *liveMu
 					a.record("MSEHeader", playStart, werr, password)
 					return
 				}
+				// Do not carry pending samples or timestamps into a new MediaSource.
+				fresh, _, _, freshErr := newLiveMuxer(streams)
+				if freshErr != nil {
+					a.record("RTSPRead", playStart, freshErr, password)
+					return
+				}
+				*mux = *fresh
 				src = next
 				init = newInit
 				continue
