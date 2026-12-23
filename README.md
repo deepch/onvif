@@ -23,7 +23,7 @@ The screenshots show a fake camera, Lobby at 10.0.0.20, opened by the user opera
   - A still of the main profile next to the device list.
   - Live H.264 and H.265 in the browser. AAC-LC audio is opt-in.
   - Square PTZ buttons, zoom, and the camera's presets on the picture.
-  - One section per service from `GetServices`, with profile data and the video encoder.
+  - One section per service from `GetServices`, with profile data and a video encoder editor. The editor keeps the current codec, verifies camera limits and reads back confirmed changes. See [workflow limits](docs/coverage.md).
   - Live events, a debug log of the SOAP calls, and a full test with a report.
 - Pure Go. The release builds use `CGO_ENABLED=0`.
 

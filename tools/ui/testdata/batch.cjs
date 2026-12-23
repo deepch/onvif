@@ -43,6 +43,17 @@ const { chromium } = require("playwright-core");
         "Camera 1 verified · Camera 2 verified",
     );
     await p.click("#batch-clear");
+    await p.waitForFunction(() => document.querySelector("#batch-hosts").textContent === "");
+    await p.keyboard.press("Escape");
+    await p.click('[data-section="media2"]');
+    await p.fill("#enc-bitrate", "2048");
+    p.once("dialog", (d) => d.dismiss());
+    await p.click("#enc-apply");
+    p.once("dialog", (d) => d.accept());
+    const saved = p.waitForResponse((r) => r.url().endsWith("/api/encoder"));
+    await p.click("#enc-apply");
+    const result = await saved;
+    if (!result.ok()) throw Error(await result.text());
   } finally {
     await browser.close();
   }

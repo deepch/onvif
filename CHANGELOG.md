@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Play recordings from a selected UTC time and watch live metadata in Diagnostics. The SDK adds a bounded XML and gzip metadata assembler for ordered RTP payloads.
+- Preview and confirm imaging edits across two to eight explicitly selected cameras with sequential verification.
+- Keep the current video codec during encoder edits. Verify camera and configuration identity, advertised options and readback.
+
 ## v0.5.0
 
 - New camera helpers for device information, snapshot URI retrieval, bounded moves, presets, event recovery, archive search, replay URIs and metadata. See [SDK contracts](docs/coverage.md).
