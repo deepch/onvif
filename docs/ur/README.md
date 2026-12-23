@@ -19,6 +19,14 @@ Go کے لیے ایک ONVIF کلائنٹ، ساتھ میں ایک چھوٹا م�
 
 تیار شدہ بائنڈنگز ONVIF 26.06 کے WSDL مجموعے کا احاطہ کرتی ہیں: 614 سروس آپریشنز کے علاوہ 13 اطلاعی آپریشنز، اور ان کے ساتھ ہاتھ سے لکھا ہوا رن ٹائم۔ پروفائل کی مطابقت اس سطح کا ایک حصّہ ہے۔
 
+## v0.5.0
+
+Diagnostics میں کیمروں کی خصوصیات کا موازنہ کریں، صرف اعداد اور اشارے برآمد کریں، ریکارڈنگ کی فہرست دیکھیں اور تصدیق کے بعد متعدد پروفائلز کی تصویر کی ترتیبات بدلیں۔ AAC-LC آڈیو اختیاری ہے۔ پاس ورڈ محفوظ کرنے سے روکنے کے لیے `-saved ""` استعمال کریں۔
+
+اگر Media2 کا GetProfiles جواب میں ErrActionNotSupported دے تو کلائنٹ Media آزماتا ہے۔ کامیاب Connect کے بعد کیش صاف ہو جاتا ہے۔
+
+[SDK کی مثالیں اور T/G/M کی معاونت](../coverage.md) · `Information` · `SnapshotForProfile` · `Move` · `Stop` · `WatchEvents` · `Recordings` · `ReplayURI` · `ParseMetadata`
+
 ## فوری آغاز
 
 ### پروگرام چلائیں
@@ -54,7 +62,7 @@ CGO_ENABLED=0 go build -o onvif-ui .
 ## تنصیب
 
 ```
-go get github.com/deepch/onvif
+go get github.com/deepch/onvif@v0.5.0
 ```
 
 ## سیشن
@@ -70,6 +78,7 @@ session, err := onvif.Open(onvif.Config{
 if err != nil {
     return err
 }
+defer session.Close()
 if err := session.Connect(ctx); err != nil {
     return err
 }

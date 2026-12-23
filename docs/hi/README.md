@@ -19,6 +19,14 @@ Go के लिए एक ONVIF क्लाइंट, साथ में ए�
 
 जनरेट किए गए बाइंडिंग ONVIF 26.06 WSDL सेट को कवर करते हैं: 614 सेवा ऑपरेशन और 13 अधिसूचना ऑपरेशन, साथ ही एक हाथ से लिखा रनटाइम। Profile अनुरूपता उस सतह का एक टुकड़ा है।
 
+## v0.5.0
+
+Diagnostics में कैमरों की क्षमताओं की तुलना करें, केवल संकेतक और संख्याएँ निर्यात करें, रिकॉर्डिंग देखें और पुष्टि के बाद कई प्रोफ़ाइलों की छवि सेटिंग बदलें। AAC-LC ऑडियो वैकल्पिक है। पासवर्ड सहेजना बंद करने के लिए `-saved ""` का उपयोग करें।
+
+यदि Media2 का GetProfiles, ErrActionNotSupported लौटाता है तो क्लाइंट Media आज़माता है। सफल Connect के बाद कैश साफ़ होता है।
+
+[SDK के उदाहरण और T/G/M समर्थन](../coverage.md) · `Information` · `SnapshotForProfile` · `Move` · `Stop` · `WatchEvents` · `Recordings` · `ReplayURI` · `ParseMetadata`
+
 ## त्वरित शुरुआत
 
 ### प्रोग्राम चलाएँ
@@ -54,7 +62,7 @@ CGO_ENABLED=0 go build -o onvif-ui .
 ## स्थापना
 
 ```
-go get github.com/deepch/onvif
+go get github.com/deepch/onvif@v0.5.0
 ```
 
 ## सत्र
@@ -70,6 +78,7 @@ session, err := onvif.Open(onvif.Config{
 if err != nil {
     return err
 }
+defer session.Close()
 if err := session.Connect(ctx); err != nil {
     return err
 }

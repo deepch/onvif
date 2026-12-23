@@ -12,7 +12,7 @@ The library does not use cgo. It builds with `CGO_ENABLED=0`.
 
 TLS verification stays on unless the caller passes a config that disables it. The default transport verifies certificates.
 
-Source, comments, errors, and documents are English only.
+Source, comments and errors use English. Localized guides live under docs.
 
 There is no CLI in this module.
 
@@ -62,6 +62,8 @@ A SOAP fault is returned as `*onvif.Fault` (SOAP 1.2 or SOAP 1.1), so a caller c
 3. Call `GetCapabilities`.
 4. Bind each advertised namespace from `GetServices`, then add the `GetCapabilities` XAddrs for namespaces it left out.
 
+If GetServices returns ActionNotSupported, Connect uses GetCapabilities. Advertised services remain usable when GetCapabilities returns ActionNotSupported. Other failures propagate. Successful binding increments the cache generation. A profile read from an older generation returns ErrServicesChanged.
+
 A bad optional XAddr does not fail the camera. The authentication mode that worked is remembered.
 
 `Session` has no `CallMethod`. It does not guess an `/onvif/media_service` path. Service URLs come from the device.
@@ -86,7 +88,7 @@ Credentials go only to the scheme and host name of the `Open` endpoint and of th
 
 ## Media
 
-The facade uses Media2 when `GetServices` lists `http://www.onvif.org/ver20/media/wsdl`. Otherwise it uses Media (`http://www.onvif.org/ver10/media/wsdl`).
+The facade uses Media2 when `GetServices` lists `http://www.onvif.org/ver20/media/wsdl`. If absent or GetProfiles returns ActionNotSupported, it tries Media (`http://www.onvif.org/ver10/media/wsdl`).
 
 Tokens stay on the service that issued them. The result records which service answered. A hard fault stops the ladder. An `ActionNotSupported` fault from the camera falls through to the next service. Decode issues from the answer stay on the result. An empty stream URI is `ErrEmptyStreamURI`, not a success.
 
@@ -99,6 +101,8 @@ Do not subscribe inside `Connect`.
 When the device shortens a relative termination, the client switches that subscription to an absolute time.
 
 The HTTP client timeout is longer than the pull timeout, so the long poll is not cancelled by the client while the device is still holding it.
+
+Pull is limited to four attempts within one HTTP budget. PullWithRenewal runs Renew at half the negotiated lifetime during long polls. WatchEvents recreates a failed pull point with backoff.
 
 A PullMessages fault for an illegal timeout or message limit is retried on the same pull point. PullMessagesFault carries MaxTimeout and MaxMessageLimit; those are used, capped to the timeout and limit that were asked. A camera that returns InvalidParameter and no limits is tried at five seconds and one message, then one second and one message. The pair that succeeds is stored. A pull the device accepts is not retried. Pull does not open a new subscription. Any other fault is returned.
 

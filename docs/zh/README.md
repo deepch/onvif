@@ -19,6 +19,14 @@
 
 生成的绑定覆盖 ONVIF 26.06 WSDL 集合：614 个服务操作加上 13 个通知操作，并配有手写的运行时。Profile 符合性是该表面的一部分。
 
+## v0.5.0
+
+在 Diagnostics 中可以比较摄像机功能、仅导出计数和功能标志、浏览录像，并在确认后批量修改图像设置。可手动启用 AAC-LC 音频。使用 `-saved ""` 可禁止保存密码。
+
+当 Media2 的 GetProfiles 返回 ErrActionNotSupported 时，客户端会尝试 Media。Connect 成功后会清空缓存。
+
+[SDK 示例与 T/G/M 支持范围](../coverage.md) · `Information` · `SnapshotForProfile` · `Move` · `Stop` · `WatchEvents` · `Recordings` · `ReplayURI` · `ParseMetadata`
+
 ## 快速开始
 
 ### 运行程序
@@ -54,7 +62,7 @@ CGO_ENABLED=0 go build -o onvif-ui .
 ## 安装
 
 ```
-go get github.com/deepch/onvif
+go get github.com/deepch/onvif@v0.5.0
 ```
 
 ## 会话
@@ -70,6 +78,7 @@ session, err := onvif.Open(onvif.Config{
 if err != nil {
     return err
 }
+defer session.Close()
 if err := session.Connect(ctx); err != nil {
     return err
 }

@@ -19,6 +19,14 @@ ONVIF-клиент для Go и небольшая локальная прогр
 
 Сгенерированные привязки покрывают набор WSDL ONVIF 26.06: 614 операций сервисов плюс 13 операций уведомлений, вместе с runtime, написанным вручную. Соответствие профилю — срез этой поверхности.
 
+## v0.5.0
+
+Интерфейс Diagnostics сравнивает возможности камер, экспортирует только счётчики и признаки, показывает архив и позволяет изменять параметры изображения для нескольких профилей после подтверждения. Звук AAC-LC включается отдельно. Используйте `-saved ""`, чтобы не сохранять пароль.
+
+Если GetProfiles в Media2 возвращает ErrActionNotSupported, клиент пробует Media. После успешного Connect кэш очищается.
+
+[Примеры SDK и границы поддержки T/G/M](../coverage.md) · `Information` · `SnapshotForProfile` · `Move` · `Stop` · `WatchEvents` · `Recordings` · `ReplayURI` · `ParseMetadata`
+
 ## Быстрый старт
 
 ### Запуск программы
@@ -54,7 +62,7 @@ CGO_ENABLED=0 go build -o onvif-ui .
 ## Установка
 
 ```
-go get github.com/deepch/onvif
+go get github.com/deepch/onvif@v0.5.0
 ```
 
 ## Сессия
@@ -70,6 +78,7 @@ session, err := onvif.Open(onvif.Config{
 if err != nil {
     return err
 }
+defer session.Close()
 if err := session.Connect(ctx); err != nil {
     return err
 }

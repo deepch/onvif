@@ -1,6 +1,14 @@
 # Changelog
 
-## v0.4.0 (unreleased)
+## v0.5.0
+
+- New camera helpers for device information, snapshot URI retrieval, bounded moves, presets, event recovery, archive search, replay URIs and metadata. See [SDK contracts](docs/coverage.md).
+- Destination policies and lower snapshot and profile limits are optional. Successful reconnection clears the profile cache. Canceled cached reads and canceled probes return context errors. Discovery ignores explicitly unrelated replies.
+- Pull retries share a deadline and stop after four requests. Subscription changes serialize. Generation checks use a temporary copy.
+- The UI limits destinations to the camera hostname, isolates TLS, masks sensitive URIs, adds a one-second PTZ timeout, and supports AAC-LC, codec changes and bounded playback recovery. Diagnostics adds summary export, comparison, archive lookup and confirmed imaging updates.
+- Seven command-line UI archives with SHA-256 checksums. The optional macOS app can be built locally.
+
+## v0.4.0 (tagged, GitHub draft)
 
 ### Behaviour changes
 
