@@ -211,3 +211,11 @@ func TestDiscoverNATUsesSourceAddress(t *testing.T) {
 		t.Fatalf("xaddrs = %#v", got[0].XAddrs)
 	}
 }
+
+func TestIgnorePreviousProbe(t *testing.T) {
+	conn := &memConn{reads: []memPacket{{data: []byte(probeMatchesXML("1", "", "1", "urn:uuid:old", "http://192.0.2.1/")), addr: &net.UDPAddr{IP: net.ParseIP("192.0.2.1")}}}}
+	got, err := discover.Discover(t.Context(), conn, discover.Options{MessageID: "urn:uuid:new"})
+	if err != nil || len(got) != 0 {
+		t.Fatalf("%v %v", got, err)
+	}
+}

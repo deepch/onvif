@@ -61,6 +61,9 @@ jobs:
             fi
           done
           (cd "$out" && sha256sum * > "onvif-ui_${TAG}_checksums.txt")
+          (cd "$out" && sha256sum -c *_checksums.txt)
+          for archive in "$out"/*.tar.gz; do tar -tzf "$archive" >/dev/null; done
+          for archive in "$out"/*.zip; do unzip -tq "$archive"; done
           ls -l "$out"
 
       - name: Upload to the release

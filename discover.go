@@ -93,7 +93,9 @@ type Discover struct{}
 // is off. The subnet sweep runs only when opt.SubnetSweep is set, and
 // then it replaces that single send. Devices are ordered by endpoint
 // address. When ctx ends during the read, Probe returns the devices
-// already heard and the context error.
+// already heard and the context error. Probe owns the read deadline until
+// it returns. Set a new deadline before reusing conn. Replies with an
+// explicit RelatesTo for a different exchange are ignored.
 func (Discover) Probe(ctx context.Context, conn PacketConn, opt DiscoverOptions) ([]Device, error) {
 	if conn == nil {
 		return nil, errNilPacketConn

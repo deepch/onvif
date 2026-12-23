@@ -50,3 +50,18 @@ jobs:
           for target in darwin/amd64 darwin/arm64 linux/amd64 linux/arm64 linux/arm windows/amd64 windows/arm64; do
             CGO_ENABLED=0 GOOS="${target%/*}" GOARCH="${target#*/}" GOARM=7 go build -o /dev/null .
           done
+
+  race:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: stable
+          cache: false
+      - name: Vet and race test every module
+        run: |
+          for dir in . tools/gen tools/ui; do
+            (cd "$dir" && go vet ./... && go test -race -count=1 ./...)
+          done
+          git diff --exit-code

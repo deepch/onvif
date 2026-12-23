@@ -14,31 +14,14 @@ import (
 // Connect does not call GetProfiles. Before Connect, Services is empty
 // and Profiles returns the media facade error.
 func (s *Session) Profiles(ctx context.Context) (ProfileList, error) {
-	if s == nil || s.transport == nil {
-		return ProfileList{}, errors.New("onvif: session is not open")
-	}
-	if list, ok := s.loadProfiles(); ok {
-		return list, nil
-	}
-	list, err := s.fetchProfiles(ctx)
-	if err != nil {
-		return ProfileList{}, err
-	}
-	return s.rememberProfiles(list, false), nil
+	return s.profileList(ctx, false)
 }
 
 // RefreshProfiles fetches the media profiles once and replaces the cache.
 // A failed refresh leaves the previous cache in place.
 // The returned list is a copy.
 func (s *Session) RefreshProfiles(ctx context.Context) (ProfileList, error) {
-	if s == nil || s.transport == nil {
-		return ProfileList{}, errors.New("onvif: session is not open")
-	}
-	list, err := s.fetchProfiles(ctx)
-	if err != nil {
-		return ProfileList{}, err
-	}
-	return s.rememberProfiles(list, true), nil
+	return s.profileList(ctx, true)
 }
 
 // Stream asks GetStreamUri for profile. It does not call GetProfiles.
@@ -62,25 +45,45 @@ func (s *Session) fetchProfiles(ctx context.Context) (ProfileList, error) {
 	return m.GetProfiles(ctx)
 }
 
-func (s *Session) loadProfiles() (ProfileList, bool) {
+func (s *Session) profileList(ctx context.Context, refresh bool) (ProfileList, error) {
+	if s == nil || s.transport == nil || ctx == nil {
+		return ProfileList{}, errors.New("onvif: missing session or context")
+	}
+	select {
+	case <-ctx.Done():
+		return ProfileList{}, ctx.Err()
+	case <-s.ctx.Done():
+		return ProfileList{}, ErrClosed
+	case s.profileGate <- struct{}{}:
+	}
+	defer func() { <-s.profileGate }()
+	s.mu.Lock()
+	if s.closed {
+		s.mu.Unlock()
+		return ProfileList{}, ErrClosed
+	}
+	if s.profilesSet && !refresh {
+		out := cloneProfileList(s.profiles)
+		s.mu.Unlock()
+		return out, nil
+	}
+	gen := s.generation
+	s.mu.Unlock()
+	list, err := s.fetchProfiles(ctx)
+	if err != nil {
+		return ProfileList{}, err
+	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if !s.profilesSet {
-		return ProfileList{}, false
+	if s.closed {
+		return ProfileList{}, ErrClosed
 	}
-	return cloneProfileList(s.profiles), true
-}
-
-// rememberProfiles stores list when replace is set or the cache is empty.
-// It returns a copy of the list the cache holds after the call.
-func (s *Session) rememberProfiles(list ProfileList, replace bool) ProfileList {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if replace || !s.profilesSet {
-		s.profiles = cloneProfileList(list)
-		s.profilesSet = true
+	if gen != s.generation {
+		return ProfileList{}, ErrServicesChanged
 	}
-	return cloneProfileList(s.profiles)
+	s.profiles = cloneProfileList(list)
+	s.profilesSet = true
+	return list, nil
 }
 
 func cloneProfileList(in ProfileList) ProfileList {

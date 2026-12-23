@@ -94,6 +94,7 @@ func Discover(ctx context.Context, conn PacketConn, opt Options) ([]Device, erro
 	} else if err := writeOne(conn, probe, opt.Address); err != nil {
 		return nil, err
 	}
+	opt.MessageID = id
 	return collect(ctx, conn, opt)
 }
 
@@ -142,6 +143,13 @@ func collect(ctx context.Context, conn PacketConn, opt Options) ([]Device, error
 	if err := conn.SetReadDeadline(deadline); err != nil {
 		return nil, err
 	}
+	done := make(chan struct{})
+	stop := context.AfterFunc(ctx, func() { defer close(done); _ = conn.SetReadDeadline(time.Now()) })
+	defer func() {
+		if !stop() {
+			<-done
+		}
+	}()
 	cat := NewCatalog()
 	buf := make([]byte, 65535)
 	for {
@@ -150,7 +158,13 @@ func collect(ctx context.Context, conn PacketConn, opt Options) ([]Device, error
 		}
 		n, addr, err := conn.ReadFrom(buf)
 		if err != nil {
+			if ctx.Err() != nil {
+				return cat.Devices(), ctx.Err()
+			}
 			if readDone(err) {
+				if d, ok := ctx.Deadline(); ok && !time.Now().Before(d) {
+					return cat.Devices(), context.DeadlineExceeded
+				}
 				return cat.Devices(), nil
 			}
 			return cat.Devices(), fmt.Errorf("discover: read: %w", err)
@@ -160,6 +174,9 @@ func collect(ctx context.Context, conn PacketConn, opt Options) ([]Device, error
 		}
 		msg, err := Parse(buf[:n])
 		if err != nil {
+			continue
+		}
+		if msg.Kind == KindProbeMatches && msg.RelatesTo != "" && msg.RelatesTo != opt.MessageID {
 			continue
 		}
 		cat.Observe(msg, addrIP(addr), opt.NAT)

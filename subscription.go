@@ -118,7 +118,8 @@ type SubscriptionConfig struct {
 // the pull point carry the WS-Addressing Action and To headers and the
 // reference parameters of the subscription reference.
 type Subscription struct {
-	mu sync.Mutex
+	mu        sync.Mutex
+	lifecycle chan struct{}
 
 	caller        soap.Caller
 	eventEndpoint string
@@ -222,7 +223,7 @@ func NewSubscription(caller soap.Caller, cfg SubscriptionConfig) (*Subscription,
 		return nil, errNoEndpoint
 	}
 	s := &Subscription{
-		caller:        caller,
+		caller: caller, lifecycle: make(chan struct{}, 1),
 		eventEndpoint: cfg.Endpoint,
 		filter:        cfg.Filter,
 		termination:   cfg.Termination,
@@ -272,6 +273,12 @@ func (s *Subscription) pullCaller(p pullPoint) soap.Caller {
 func (s *Subscription) Create(ctx context.Context) (CreateResult, error) {
 	if err := s.ready(); err != nil {
 		return CreateResult{}, err
+	}
+	select {
+	case s.lifecycle <- struct{}{}:
+		defer func() { <-s.lifecycle }()
+	case <-ctx.Done():
+		return CreateResult{}, ctx.Err()
 	}
 	s.mu.Lock()
 	if s.closed {
@@ -375,7 +382,7 @@ func (s *Subscription) Pull(ctx context.Context) (PullResult, error) {
 	}
 	askedTimeout, askedLimit := s.pullTimeout, s.limit
 	httpTimeout := s.httpTimeout
-	ctx, cancel := context.WithCancel(ctx)
+	ctx, cancel := context.WithTimeout(ctx, httpTimeout)
 	if s.pulls == nil {
 		s.pulls = map[uint64]context.CancelFunc{}
 	}
@@ -394,8 +401,8 @@ func (s *Subscription) Pull(ctx context.Context) (PullResult, error) {
 	var body []byte
 	ctx = soap.WithResponseBody(ctx, func(b []byte) { body = append(body[:0], b...) })
 	resp, err := s.pullCall(ctx, point, timeout, limit, httpTimeout)
-	for err != nil && retryablePullFault(err) {
-		nextTimeout, nextLimit, nextStep, ok := nextPull(err, askedTimeout, askedLimit, timeout, limit, step)
+	for attempts := 1; attempts < 4 && ctx.Err() == nil && err != nil && retryablePullFault(err); attempts++ {
+		nextTimeout, nextLimit, nextStep, ok := nextPull(err, timeout, limit, timeout, limit, step)
 		if !ok {
 			break
 		}
@@ -572,6 +579,12 @@ func (s *Subscription) Renew(ctx context.Context) error {
 	if err := s.ready(); err != nil {
 		return err
 	}
+	select {
+	case s.lifecycle <- struct{}{}:
+		defer func() { <-s.lifecycle }()
+	case <-ctx.Done():
+		return ctx.Err()
+	}
 	s.mu.Lock()
 	if s.closed {
 		s.mu.Unlock()
@@ -614,6 +627,12 @@ func (s *Subscription) Unsubscribe(ctx context.Context) error {
 	if err := s.ready(); err != nil {
 		return err
 	}
+	select {
+	case s.lifecycle <- struct{}{}:
+		defer func() { <-s.lifecycle }()
+	case <-ctx.Done():
+		return ctx.Err()
+	}
 	s.mu.Lock()
 	if s.closed {
 		s.mu.Unlock()
@@ -623,6 +642,9 @@ func (s *Subscription) Unsubscribe(ctx context.Context) error {
 	if !ok {
 		s.mu.Unlock()
 		return errNoPullPoint
+	}
+	for _, cancel := range s.pulls {
+		cancel()
 	}
 	s.mu.Unlock()
 
