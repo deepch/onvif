@@ -115,6 +115,7 @@ type options struct {
 	maxResponse int64
 	noTimestamp bool
 	noCheck     bool
+	allow       func(*url.URL) bool
 }
 
 // WithTimeout sets the bound of a call whose context has no deadline.
@@ -250,6 +251,9 @@ type Session struct {
 	trusted     map[string]bool
 	profiles    ProfileList
 	profilesSet bool
+	generation  uint64
+	profileGate chan struct{}
+	allow       func(*url.URL) bool
 }
 
 // Open prepares a session from cfg. It stores the device endpoint and
@@ -277,7 +281,7 @@ func Open(cfg Config, opts ...Option) (*Session, error) {
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	s := &Session{
-		endpoint: endpoint,
+		endpoint: endpoint, profileGate: make(chan struct{}, 1), allow: o.allow,
 		base:     base,
 		tls:      cfg.TLS,
 		timeout:  o.timeout,
@@ -371,14 +375,18 @@ func (s *Session) connect(ctx context.Context) error {
 	services, err := device.GetServices(ctx, s, device.GetServicesRequest{
 		IncludeCapability: true,
 	})
-	if err != nil {
+	if err != nil && !errors.Is(err, ErrActionNotSupported) {
 		return err
 	}
-	caps, err := device.GetCapabilities(ctx, s, device.GetCapabilitiesRequest{})
-	if err != nil {
-		return err
+	caps, capErr := device.GetCapabilities(ctx, s, device.GetCapabilitiesRequest{})
+	if capErr != nil && (!errors.Is(capErr, ErrActionNotSupported) || services == nil || len(services.Service) == 0) {
+		return capErr
 	}
-	s.bind(services.Service, caps)
+	if services == nil {
+		s.bind(nil, caps)
+	} else {
+		s.bind(services.Service, caps)
+	}
 	return nil
 }
 
@@ -619,6 +627,9 @@ func (s *Session) bind(services []device.Service, caps *device.GetCapabilitiesRe
 	}
 	s.mu.Lock()
 	s.services = out
+	s.generation++
+	s.profilesSet = false
+	s.profiles = ProfileList{}
 	s.mu.Unlock()
 }
 
@@ -722,6 +733,9 @@ func (s *Session) redirectAllowed(req *http.Request, via []*http.Request) error 
 	if len(via) >= 10 {
 		return errors.New("onvif: stopped after 10 redirects")
 	}
+	if !s.allowed(req.URL) {
+		return ErrDestination
+	}
 	if trustKey(req.URL) != trustKey(via[0].URL) {
 		return fmt.Errorf("onvif: redirect from %s to another scheme or host is not followed", via[0].URL.Host)
 	}
@@ -732,6 +746,9 @@ func (s *Session) redirectAllowed(req *http.Request, via []*http.Request) error 
 // did not configure, it goes anonymous. Before the ladder is on, an
 // anonymous answer of HTTP 401 turns it on and the call goes through it.
 func (s *Session) send(ctx context.Context, req *soap.Request) (*http.Response, error) {
+	if !s.allowed(req.URL) {
+		return nil, ErrDestination
+	}
 	if s.auth == nil || !s.trustedURL(req.URL) {
 		return s.plain(ctx, req)
 	}
@@ -805,4 +822,23 @@ func sessionClient(given *http.Client, cfg TLSConfig, redirect func(*http.Reques
 		transport.TLSClientConfig = &tls.Config{InsecureSkipVerify: true} //nolint:gosec // the caller chose it
 	}
 	return &http.Client{Transport: transport, CheckRedirect: redirect}
+}
+
+// ErrDestination indicates that the application's destination policy rejected a URL.
+var ErrDestination = errors.New("onvif: destination is not allowed")
+
+// ErrServicesChanged indicates that Connect replaced services during a profile read.
+var ErrServicesChanged = errors.New("onvif: services changed during profile read")
+
+// WithDestinationPolicy filters SOAP, snapshot and redirect URLs before sending.
+// The predicate may run concurrently. It does not grant credential trust.
+func WithDestinationPolicy(allow func(*url.URL) bool) Option {
+	return func(o *options) { o.allow = allow }
+}
+func (s *Session) allowed(u *url.URL) bool {
+	if s.allow == nil {
+		return true
+	}
+	v := *u
+	return s.allow(&v)
 }

@@ -113,6 +113,16 @@ func TestLocalElementQualified(t *testing.T) {
 func TestGeneratorIdempotent(t *testing.T) {
 	root := moduleRoot(t)
 	before := hashGenerated(t, root)
+	tmp := t.TempDir()
+	for _, dir := range []string{"spec", "tools/gen"} {
+		if err := os.CopyFS(filepath.Join(tmp, dir), os.DirFS(filepath.Join(root, dir))); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.WriteFile(filepath.Join(tmp, "go.mod"), []byte("module example.org/generator\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	root = tmp
 	runGenerator(t, root)
 	afterFirst := hashGenerated(t, root)
 	if diff := hashDiff(before, afterFirst); diff != "" {
