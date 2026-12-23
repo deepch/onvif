@@ -98,3 +98,14 @@ func TestParseLoopback(t *testing.T) {
 		}
 	}
 }
+
+func TestCameraTrustAndDebug(t *testing.T) {
+	if sameCamera("https://camera", "rtsp://other/live") {
+		t.Fatal("cross-host playback")
+	}
+	for _, raw := range []string{"<Uri>rtsp://foo:secret@camera/live?token=secret</Uri>", "https://camera/path?ticket=secret"} {
+		if strings.Contains(redactXML(raw, nil), "secret") {
+			t.Fatal("URI leaked")
+		}
+	}
+}

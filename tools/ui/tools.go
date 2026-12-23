@@ -650,7 +650,7 @@ func (a *app) handlePTZ(w http.ResponseWriter, r *http.Request) {
 		})
 	} else {
 		t.run.do("ContinuousMove", func() ([]string, error) {
-			_, err := ptz.ContinuousMove(t.ctx, t.caller, ptz.ContinuousMoveRequest{ProfileToken: t.profile, Velocity: speed})
+			_, err := ptz.ContinuousMove(t.ctx, t.caller, ptz.ContinuousMoveRequest{ProfileToken: t.profile, Velocity: speed, Timeout: ptr("PT1S")})
 			return []string{req.Command}, err
 		})
 	}

@@ -8,6 +8,7 @@ import (
 	"context"
 	"flag"
 	"fmt"
+	"net/url"
 	"os"
 
 	"github.com/deepch/onvif"
@@ -33,12 +34,13 @@ func main() {
 		fatal(err)
 	}
 
+	defer session.Close()
 	ctx := context.Background()
 	if err := session.Connect(ctx); err != nil {
 		fatal(err)
 	}
 	for _, svc := range session.Services() {
-		fmt.Printf("%s %s\n", svc.Namespace, svc.XAddr)
+		fmt.Printf("%s %s\n", svc.Namespace, safeURL(svc.XAddr))
 	}
 
 	// Profiles fetches once and caches the list. A later call does not
@@ -60,10 +62,21 @@ func main() {
 	if err != nil {
 		fatal(err)
 	}
-	fmt.Println(stream.Uri)
+	fmt.Println(safeURL(stream.Uri))
 }
 
 func fatal(err error) {
 	fmt.Fprintf(os.Stderr, "connect: %v\n", err)
 	os.Exit(1)
+}
+
+func safeURL(raw string) string {
+	u, e := url.Parse(raw)
+	if e != nil || u.Host == "" {
+		return "[invalid URL]"
+	}
+	u.User = nil
+	u.RawQuery = ""
+	u.Fragment = ""
+	return u.String()
 }

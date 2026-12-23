@@ -18,7 +18,7 @@ func deviceEndpoint(raw string) (string, error) {
 	}
 	if strings.Contains(raw, "://") {
 		u, err := url.Parse(raw)
-		if err != nil || !u.IsAbs() || u.Hostname() == "" || (u.Scheme != "http" && u.Scheme != "https") {
+		if err != nil || u.User != nil || !u.IsAbs() || u.Hostname() == "" || (u.Scheme != "http" && u.Scheme != "https") {
 			return "", errors.New("address must be an absolute http or https URL")
 		}
 		return raw, nil
@@ -95,4 +95,27 @@ func parseLoopback(addr string) (string, error) {
 		return "", errors.New("listen address must include a port")
 	}
 	return net.JoinHostPort(ip.String(), port), nil
+}
+
+func safeURI(raw string) string {
+	u, e := url.Parse(raw)
+	if e != nil || u.Host == "" {
+		return "[invalid URL]"
+	}
+	if u.User != nil {
+		u.User = url.User("REDACTED")
+	}
+	if u.RawQuery != "" {
+		u.RawQuery = "REDACTED"
+	}
+	u.Fragment = ""
+	return u.String()
+}
+func sameCamera(endpoint, stream string) bool {
+	base, e := url.Parse(endpoint)
+	if e != nil || base.Hostname() == "" {
+		return false
+	}
+	u, e := url.Parse(stream)
+	return e == nil && strings.EqualFold(base.Hostname(), u.Hostname())
 }

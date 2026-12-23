@@ -2029,10 +2029,16 @@
     return ptzChain;
   }
 
+  var holdGeneration=0;
   function ptzPress(command, label) {
     if (ptzHeld) return;
     ptzHeld = command;
-    queuePTZ(command, label);
+    var hold=++holdGeneration;
+    function pulse(){
+      if(hold!==holdGeneration || ptzHeld!==command)return;
+      queuePTZ(command,label).then(function(){setTimeout(pulse,450);});
+    }
+    pulse();
   }
 
   function ptzRelease() {
@@ -2042,6 +2048,7 @@
   }
 
   function wirePTZ() {
+    window.addEventListener("blur",ptzRelease);
     Array.prototype.forEach.call(document.querySelectorAll("[data-move]"), function (button) {
       var command = button.dataset.move;
       var label = button.getAttribute("aria-label") || button.textContent;

@@ -18,8 +18,8 @@ const testPassword = "pw-9f3c2a"
 
 func twoProfiles() []fakeProfile {
 	return []fakeProfile{
-		{Token: "p1", Name: "Main", URI: "rtsp://192.0.2.10/main", Encoder: "enc1", Source: "src1", PTZ: true, Encoding: "H265", Width: 1920, Height: 1080, FPS: 25, Bitrate: 4096, Gov: 50},
-		{Token: "p2", Name: "Sub", URI: "rtsp://192.0.2.10/sub", Encoder: "enc2", Source: "src1", Encoding: "H264", Width: 640, Height: 360, FPS: 15, Bitrate: 512, Gov: 30},
+		{Token: "p1", Name: "Main", URI: "rtsp://127.0.0.1/main", Encoder: "enc1", Source: "src1", PTZ: true, Encoding: "H265", Width: 1920, Height: 1080, FPS: 25, Bitrate: 4096, Gov: 50},
+		{Token: "p2", Name: "Sub", URI: "rtsp://127.0.0.1/sub", Encoder: "enc2", Source: "src1", Encoding: "H264", Width: 640, Height: 360, FPS: 15, Bitrate: 512, Gov: 30},
 	}
 }
 
@@ -106,7 +106,7 @@ func TestConnectAutoplaysFirstProfile(t *testing.T) {
 	}
 	res.Body.Close()
 	targets := dialer.list()
-	if len(targets) != 1 || !strings.HasSuffix(targets[0], "@192.0.2.10/main") {
+	if len(targets) != 1 || !strings.HasSuffix(targets[0], "@127.0.0.1/main") {
 		t.Fatalf("dial targets %v", targets)
 	}
 

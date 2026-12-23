@@ -13,16 +13,11 @@ import (
 	"regexp"
 	"strings"
 	"sync"
-	"sync/atomic"
+
 	"time"
 )
 
-// The library builds each session's HTTP client from a clone of
-// http.DefaultTransport. This program taps the dialers of that default
-// transport, so every SOAP exchange of every session passes through a
-// tapConn. The tap parses the bytes as HTTP/1.1 and keeps the XML bodies
-// for the Debug section. TLS is done here so https calls are readable too.
-
+// Each session owns a transport with a fixed TLS policy.
 const (
 	wireLimit     = 200
 	wireBodyLimit = 256 << 10
@@ -41,54 +36,45 @@ type wireEntry struct {
 }
 
 type wireLog struct {
-	mu       sync.Mutex
-	entries  []wireEntry
-	secrets  []string
-	insecure atomic.Bool
+	mu      sync.Mutex
+	entries []wireEntry
+	secrets []string
 }
 
-var (
-	wire        = &wireLog{}
-	installWire sync.Once
-)
+var wire = &wireLog{}
 
-// install puts the tap on http.DefaultTransport. Sessions opened later
-// clone it with the tap in place.
-func (w *wireLog) install() {
-	installWire.Do(func() {
-		base, ok := http.DefaultTransport.(*http.Transport)
-		if !ok {
-			return
+func (w *wireLog) client(insecure bool) *http.Client {
+	base := http.DefaultTransport.(*http.Transport).Clone()
+	base.Proxy = nil
+	dialer := &net.Dialer{Timeout: 30 * time.Second, KeepAlive: 30 * time.Second}
+	base.DialContext = func(ctx context.Context, network, addr string) (net.Conn, error) {
+		conn, err := dialer.DialContext(ctx, network, addr)
+		if err != nil {
+			return nil, err
 		}
-		dialer := &net.Dialer{Timeout: 30 * time.Second, KeepAlive: 30 * time.Second}
-		base.DialContext = func(ctx context.Context, network, addr string) (net.Conn, error) {
-			conn, err := dialer.DialContext(ctx, network, addr)
-			if err != nil {
-				return nil, err
-			}
-			return w.tap(conn, "http"), nil
+		return w.tap(conn, "http"), nil
+	}
+	base.DialTLSContext = func(ctx context.Context, network, addr string) (net.Conn, error) {
+		conn, err := dialer.DialContext(ctx, network, addr)
+		if err != nil {
+			return nil, err
 		}
-		base.DialTLSContext = func(ctx context.Context, network, addr string) (net.Conn, error) {
-			conn, err := dialer.DialContext(ctx, network, addr)
-			if err != nil {
-				return nil, err
-			}
-			host, _, _ := net.SplitHostPort(addr)
-			tc := tls.Client(conn, &tls.Config{
-				ServerName: host,
-				// The session's TLS setting is copied here at connect,
-				// because a custom TLS dialer replaces TLSClientConfig.
-				InsecureSkipVerify: w.insecure.Load(),
-				NextProtos:         []string{"http/1.1"},
-			})
-			if err := tc.HandshakeContext(ctx); err != nil {
-				conn.Close()
-				return nil, err
-			}
-			return w.tap(tc, "https"), nil
+		host, _, _ := net.SplitHostPort(addr)
+		tc := tls.Client(conn, &tls.Config{
+			ServerName: host,
+			// The session's TLS setting is copied here at connect,
+			// because a custom TLS dialer replaces TLSClientConfig.
+			InsecureSkipVerify: insecure,
+			NextProtos:         []string{"http/1.1"},
+		})
+		if err := tc.HandshakeContext(ctx); err != nil {
+			conn.Close()
+			return nil, err
 		}
-		base.ForceAttemptHTTP2 = false
-	})
+		return w.tap(tc, "https"), nil
+	}
+	base.ForceAttemptHTTP2 = false
+	return &http.Client{Transport: base}
 }
 
 // addSecret remembers a password so every later entry redacts it.
@@ -139,7 +125,7 @@ func (w *wireLog) clear() {
 
 var (
 	passwordElement = regexp.MustCompile(`(?s)(<(?:[A-Za-z_][\w.-]*:)?Password\b[^>]*>)(.*?)(</(?:[A-Za-z_][\w.-]*:)?Password>)`)
-	rtspUserinfo    = regexp.MustCompile(`(?i)(rtsps?://)[^/\s<>"'@]*@`)
+	uriPattern      = regexp.MustCompile(`(?i)(?:rtsps?|https?)://[^\s<>"']+`)
 )
 
 // redact removes Password element values (PasswordText, PasswordDigest,
@@ -149,7 +135,7 @@ func redactXML(s string, secrets []string) string {
 		return s
 	}
 	s = passwordElement.ReplaceAllString(s, "${1}REDACTED${3}")
-	s = rtspUserinfo.ReplaceAllString(s, "${1}REDACTED@")
+	s = uriPattern.ReplaceAllStringFunc(s, safeURI)
 	for _, secret := range secrets {
 		s = strings.ReplaceAll(s, secret, "REDACTED")
 		var esc bytes.Buffer

@@ -58,7 +58,7 @@ func TestPlaybackIsNotStalledBySlowONVIFCall(t *testing.T) {
 	before := len(dialer.list())
 
 	status, body := quickPost(t, url+"/api/stream", `{"token":"p2","service":"http://www.onvif.org/ver20/media/wsdl"}`, 3*time.Second)
-	if status != http.StatusOK || !strings.Contains(body, "192.0.2.10/sub") {
+	if status != http.StatusOK || !strings.Contains(body, "127.0.0.1/sub") {
 		t.Fatalf("stream %d %s", status, body)
 	}
 
@@ -68,7 +68,7 @@ func TestPlaybackIsNotStalledBySlowONVIFCall(t *testing.T) {
 		t.Fatalf("play did not answer: %v", err)
 	}
 	res.Body.Close()
-	if got := dialer.list(); len(got) != before+1 || !strings.Contains(got[len(got)-1], "192.0.2.10/sub") {
+	if got := dialer.list(); len(got) != before+1 || !strings.Contains(got[len(got)-1], "127.0.0.1/sub") {
 		t.Fatalf("dial targets %v", got)
 	}
 	if cam.heldPulls() == 0 {

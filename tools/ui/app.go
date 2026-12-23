@@ -7,6 +7,7 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"net/url"
 	"strings"
 	"sync"
 	"time"
@@ -36,23 +37,32 @@ var (
 type opener func(onvif.Config) (*onvif.Session, error)
 
 // openSession opens a library session with its default options.
-func openSession(cfg onvif.Config) (*onvif.Session, error) { return onvif.Open(cfg) }
+func openSession(cfg onvif.Config) (*onvif.Session, error) {
+	base, err := url.Parse(cfg.Endpoint)
+	if err != nil {
+		return nil, errors.New("invalid endpoint")
+	}
+	return onvif.Open(cfg, onvif.WithHTTPClient(wire.client(cfg.TLS.InsecureSkipVerify)), onvif.WithDestinationPolicy(func(u *url.URL) bool {
+		return u.User == nil && strings.EqualFold(base.Hostname(), u.Hostname()) && (base.Scheme != "https" || u.Scheme == "https")
+	}))
+}
 
 type dialFunc func(url string, timeout time.Duration) (*rtsp.Client, error)
 
 // app is one local developer session. A new connect replaces it and stops
 // any stream that is playing.
 type app struct {
-	mu       sync.Mutex
-	opMu     sync.Mutex
-	session  *onvif.Session
-	username string
-	password string
-	insecure bool
-	endpoint string
-	stream   string
-	viewer   *viewer
-	log      []logEntry
+	connectMu sync.Mutex
+	mu        sync.Mutex
+	opMu      sync.Mutex
+	session   *onvif.Session
+	username  string
+	password  string
+	insecure  bool
+	endpoint  string
+	stream    string
+	viewer    *viewer
+	log       []logEntry
 	// profiles is the last list Connect or a refresh returned. PTZ moves
 	// read it, so a move never sends GetProfiles.
 	profiles []onvif.Profile
@@ -180,7 +190,7 @@ type streamRequest struct {
 }
 
 func newApp() *app {
-	wire.install()
+
 	return &app{
 		events: newEventHub(),
 		quit:   make(chan struct{}),
@@ -254,11 +264,8 @@ func (a *app) handleConnect(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Stop playback and unsubscribe events before the new session is
-	// installed. The previous session stays in place until Connect
-	// succeeds, but its pull point belongs to the camera being left.
-	a.stopViewer()
-	a.stopEvents(false)
+	a.connectMu.Lock()
+	defer a.connectMu.Unlock()
 
 	ctx, cancel := context.WithTimeout(r.Context(), callTimeout)
 	defer cancel()
@@ -272,7 +279,7 @@ func (a *app) handleConnect(w http.ResponseWriter, r *http.Request) {
 	// The tap redacts this password from the Debug log, and uses the
 	// TLS choice for https calls.
 	wire.addSecret(req.Password)
-	wire.insecure.Store(req.Insecure)
+
 	a.opMu.Lock()
 	openStart := time.Now()
 	session, err := a.opener()(cfg)
@@ -287,6 +294,7 @@ func (a *app) handleConnect(w http.ResponseWriter, r *http.Request) {
 	a.record("Connect", connectStart, err, req.Password)
 	a.opMu.Unlock()
 	if err != nil {
+		session.Close()
 		a.write(w, http.StatusBadGateway, &response{
 			Error:        err.Error(),
 			Step:         "Connect",
@@ -295,7 +303,9 @@ func (a *app) handleConnect(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	a.stopEvents(false)
 	a.mu.Lock()
+	previous := a.session
 	a.session = session
 	a.username = req.Username
 	a.password = req.Password
@@ -307,6 +317,9 @@ func (a *app) handleConnect(w http.ResponseWriter, r *http.Request) {
 	playing := a.viewer
 	a.viewer = nil
 	a.mu.Unlock()
+	if previous != nil && previous != session {
+		previous.Close()
+	}
 	if playing != nil {
 		playing.Close()
 	}
@@ -700,6 +713,9 @@ func (a *app) currentPassword() string {
 // event streams, and unsubscribes the pull point.
 func (a *app) close() {
 	a.closeOnce.Do(func() { close(a.quit) })
+	a.connectMu.Lock()
+	defer a.connectMu.Unlock()
+	defer a.currentSession().Close()
 	a.stopViewer()
 	a.stopEvents(false)
 }
@@ -822,6 +838,7 @@ func errText(err error) string {
 }
 
 func scrub(msg, extra, stored string) string {
+	msg = uriPattern.ReplaceAllStringFunc(msg, safeURI)
 	msg = redact(msg, extra)
 	return redact(msg, stored)
 }
