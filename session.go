@@ -108,14 +108,16 @@ const (
 type Option func(*options)
 
 type options struct {
-	timeout     time.Duration
-	client      *http.Client
-	auth        AuthMode
-	xaddrs      []Service
-	maxResponse int64
-	noTimestamp bool
-	noCheck     bool
-	allow       func(*url.URL) bool
+	snapshotLimit int64
+	profileLimit  int
+	timeout       time.Duration
+	client        *http.Client
+	auth          AuthMode
+	xaddrs        []Service
+	maxResponse   int64
+	noTimestamp   bool
+	noCheck       bool
+	allow         func(*url.URL) bool
 }
 
 // WithTimeout sets the bound of a call whose context has no deadline.
@@ -227,16 +229,18 @@ var (
 //
 // A Session must not be copied.
 type Session struct {
-	endpoint string
-	base     *url.URL
-	tls      TLSConfig
-	timeout  time.Duration
-	client   *http.Client
-	raw      *http.Client
-	auth     *auth.Client
-	username string
-	password string
-	mode     AuthMode
+	snapshotLimit int64
+	profileLimit  int
+	endpoint      string
+	base          *url.URL
+	tls           TLSConfig
+	timeout       time.Duration
+	client        *http.Client
+	raw           *http.Client
+	auth          *auth.Client
+	username      string
+	password      string
+	mode          AuthMode
 
 	transport *soap.Transport
 
@@ -281,16 +285,20 @@ func Open(cfg Config, opts ...Option) (*Session, error) {
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	s := &Session{
-		endpoint: endpoint, profileGate: make(chan struct{}, 1), allow: o.allow,
-		base:     base,
-		tls:      cfg.TLS,
-		timeout:  o.timeout,
-		username: cfg.Username,
-		password: cfg.Password,
-		mode:     o.auth,
-		ctx:      ctx,
-		cancel:   cancel,
-		trusted:  map[string]bool{trustKey(base): true},
+		snapshotLimit: o.snapshotLimit,
+		profileLimit:  o.profileLimit,
+		endpoint:      endpoint,
+		profileGate:   make(chan struct{}, 1),
+		allow:         o.allow,
+		base:          base,
+		tls:           cfg.TLS,
+		timeout:       o.timeout,
+		username:      cfg.Username,
+		password:      cfg.Password,
+		mode:          o.auth,
+		ctx:           ctx,
+		cancel:        cancel,
+		trusted:       map[string]bool{trustKey(base): true},
 	}
 	for _, svc := range o.xaddrs {
 		ns := strings.TrimSpace(svc.Namespace)

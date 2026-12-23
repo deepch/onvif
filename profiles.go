@@ -42,7 +42,11 @@ func (s *Session) fetchProfiles(ctx context.Context) (ProfileList, error) {
 	if err != nil {
 		return ProfileList{}, err
 	}
-	return m.GetProfiles(ctx)
+	list, e := m.GetProfiles(ctx)
+	if s.profileLimit > 0 && len(list.Profiles) > s.profileLimit {
+		list.Profiles = list.Profiles[:s.profileLimit:s.profileLimit]
+	}
+	return list, e
 }
 
 func (s *Session) profileList(ctx context.Context, refresh bool) (ProfileList, error) {
@@ -61,6 +65,10 @@ func (s *Session) profileList(ctx context.Context, refresh bool) (ProfileList, e
 	if s.closed {
 		s.mu.Unlock()
 		return ProfileList{}, ErrClosed
+	}
+	if err := ctx.Err(); err != nil {
+		s.mu.Unlock()
+		return ProfileList{}, err
 	}
 	if s.profilesSet && !refresh {
 		out := cloneProfileList(s.profiles)
