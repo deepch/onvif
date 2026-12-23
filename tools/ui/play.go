@@ -94,7 +94,7 @@ func (a *app) handleMSE(w http.ResponseWriter, r *http.Request) {
 	}
 	// vdk skips audio tracks when this is set, and still depacketizes H.265.
 	// G.711 would otherwise fail the fMP4 muxer and stop the picture.
-	client.DisableAudio = true
+	client.DisableAudio = r.URL.Query().Get("audio") != "1"
 	v.attach(client)
 	defer v.Close()
 
@@ -206,23 +206,23 @@ func (a *app) playPackets(v *viewer, src playClient, conn io.Writer, mux *liveMu
 					a.record("RTSPRead", playStart, serr, password)
 					return
 				}
-				if serr = mux.frag.SetCodecData(streams); serr != nil {
+				// A fresh fragmenter discards queued samples and timestamp state.
+				fresh, newCodec, newInit, serr := newLiveMuxer(streams)
+				if serr != nil {
 					a.record("RTSPRead", playStart, serr, password)
 					return
 				}
-				newCodec := ""
-				for _, cd := range streams {
-					codec, ok := codecString(cd)
-					if ok {
-						newCodec = codec
-						break
+				// Reject unexpected video track layout changes during a live stream.
+				videos := 0
+				for _, track := range streams {
+					if _, ok := codecString(track); ok {
+						videos++
 					}
 				}
-				if newCodec == "" {
-					a.record("RTSPRead", playStart, errNoVideo, password)
+				if videos != 1 {
+					a.record("RTSPRead", playStart, errors.New("fmp4: expected one video track"), password)
 					return
 				}
-				_, _, newInit := mux.frag.MovieHeader()
 				if bytes.Equal(newInit, init) {
 					a.record("RTSPRead", playStart, err, password)
 					return
@@ -233,12 +233,6 @@ func (a *app) playPackets(v *viewer, src playClient, conn io.Writer, mux *liveMu
 				}
 				if werr := wsutil.WriteServerBinary(conn, newInit); werr != nil {
 					a.record("MSEHeader", playStart, werr, password)
-					return
-				}
-				// Do not carry pending samples or timestamps into a new MediaSource.
-				fresh, _, _, freshErr := newLiveMuxer(streams)
-				if freshErr != nil {
-					a.record("RTSPRead", playStart, freshErr, password)
 					return
 				}
 				*mux = *fresh

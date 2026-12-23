@@ -261,6 +261,10 @@ func (c *fakeCam) answer(op string, body []byte) (string, bool) {
 	defer c.mu.Unlock()
 	base := c.srv.URL
 	switch op {
+	case "GetOptions":
+		return `<GetOptionsResponse><ImagingOptions><Brightness><Min>1</Min><Max>100</Max></Brightness></ImagingOptions></GetOptionsResponse>`, true
+	case "SetImagingSettings":
+		return `<SetImagingSettingsResponse/>`, true
 	case "GetSystemDateAndTime":
 		return `<tds:GetSystemDateAndTimeResponse><tds:SystemDateAndTime><tt:DateTimeType>Manual</tt:DateTimeType><tt:DaylightSavings>false</tt:DaylightSavings><tt:UTCDateTime><tt:Time><tt:Hour>1</tt:Hour><tt:Minute>2</tt:Minute><tt:Second>3</tt:Second></tt:Time><tt:Date><tt:Year>2026</tt:Year><tt:Month>1</tt:Month><tt:Day>2</tt:Day></tt:Date></tt:UTCDateTime></tds:SystemDateAndTime></tds:GetSystemDateAndTimeResponse>`, true
 	case "GetServices":

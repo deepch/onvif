@@ -65,3 +65,19 @@ jobs:
             (cd "$dir" && go vet ./... && go test -race -count=1 ./...)
           done
           git diff --exit-code
+
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: stable
+          cache: false
+      - name: Exercise H.264 and AAC playback in Chrome
+        working-directory: tools/ui
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg
+          npm install --prefix "$RUNNER_TEMP/browser" --ignore-scripts --no-audit playwright-core@1.66.1
+          NODE_PATH="$RUNNER_TEMP/browser/node_modules" sh testdata/codec.sh

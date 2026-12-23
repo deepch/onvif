@@ -21,9 +21,6 @@ const (
 	// eventMinGap keeps a camera that answers a pull at once from being
 	// asked again in a tight loop.
 	eventMinGap = time.Second
-	// eventRenew is how often the pull point is renewed. The library asks
-	// for a one hour lifetime.
-	eventRenew = 30 * time.Minute
 	// eventStopTimeout bounds the Unsubscribe sent when the feed stops.
 	eventStopTimeout = 5 * time.Second
 )
@@ -101,7 +98,6 @@ type eventHub struct {
 
 	retry  time.Duration
 	minGap time.Duration
-	renew  time.Duration
 }
 
 func newEventHub() *eventHub {
@@ -110,7 +106,6 @@ func newEventHub() *eventHub {
 		changed: make(chan struct{}),
 		retry:   eventRetry,
 		minGap:  eventMinGap,
-		renew:   eventRenew,
 	}
 }
 
@@ -190,7 +185,7 @@ func (a *app) runEvents(session *onvif.Session, endpoint string) {
 func (a *app) pullEvents(ctx context.Context, feed *eventFeed) {
 	h := a.events
 	defer close(feed.done)
-	var renewed time.Time
+
 	failures := 0
 	fail := func(message string) {
 		failures++
@@ -209,29 +204,15 @@ func (a *app) pullEvents(ctx context.Context, feed *eventFeed) {
 				continue
 			}
 			feed.created = true
-			renewed = time.Now()
+
 			h.update(feed, func(s *eventSnapshot) {
 				s.State = "live"
 				s.Error = ""
 				s.Gap = s.Gap || res.Gap
 			})
 		}
-		if time.Since(renewed) >= h.renew {
-			start := time.Now()
-			err := feed.sub.Renew(ctx)
-			if ctx.Err() != nil {
-				return
-			}
-			a.record("Renew", start, err, a.currentPassword())
-			if err != nil {
-				feed.created = false
-				fail("Renew failed: " + err.Error())
-				continue
-			}
-			renewed = time.Now()
-		}
 		start := time.Now()
-		res, err := feed.sub.Pull(ctx)
+		res, err := feed.sub.PullWithRenewal(ctx)
 		if ctx.Err() != nil {
 			return
 		}
