@@ -1927,7 +1927,8 @@
       return;
     }
     el("encoder-token").textContent = enc.token;
-    fillOptions(el("enc-encoding"), enc.encodings, enc.encoding);
+    fillOptions(el("enc-encoding"), [enc.encoding], enc.encoding);
+    el("enc-encoding").disabled = true;
     fillOptions(el("enc-resolution"), enc.resolutions, enc.width && enc.height ? enc.width + "x" + enc.height : "");
     var fps = el("enc-fps");
     var bitrate = el("enc-bitrate");
@@ -1964,6 +1965,9 @@
       setToolNote("Sending the encoder change…", "busy");
       try {
         var data = await post("/api/encoder", {
+          generation: currentEncoder.generation,
+          encoderToken: currentEncoder.token,
+          confirm: true,
           token: profile.token,
           service: profile.service,
           encoding: el("enc-encoding").value,

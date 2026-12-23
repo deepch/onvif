@@ -4,7 +4,7 @@ The client targets the [ONVIF 26.06 interfaces](https://www.onvif.org/profiles/s
 
 | Client use case | Implemented | Outside the tested scope |
 |---|---|---|
-| [T](https://www.onvif.org/profiles/profile-t/) live video | Media2 or Media1 profiles, RTSP URI, JPEG retrieval, PTZ, imaging options, PullPoint. Browser playback with H.264 or H.265 and optional AAC-LC. | Browser HEVC support varies. No talkback, G.711 transcoding or comprehensive profile conformance run. |
+| [T](https://www.onvif.org/profiles/profile-t/) live video | Media2 or Media1 profiles, RTSP URI, JPEG retrieval, PTZ, imaging options, confirmed multi-camera imaging edits, current-codec encoder updates with readback, PullPoint. Browser playback with H.264 or H.265 and optional AAC-LC. | Browser HEVC support varies. No talkback, G.711 transcoding or comprehensive profile conformance run. |
 | [G](https://www.onvif.org/profiles/profile-g/) recordings | Search scope, paged results, bounded token cleanup, replay URI, archive list, masked address and UTC playback over RTSP/TCP in Diagnostics. | Forward H.264/H.265 video at normal speed with increasing timestamps. No reverse, audio, B-frame reordering or speed controls. |
 | [M](https://www.onvif.org/profiles/profile-m/) metadata | Read live ONVIF metadata over interleaved RTSP, assemble ordered XML or gzip RTP payloads, parse MetadataStream documents, typed analytics, PTZ and event fields, original XML, normalized topic paths, event gaps. | EXI, RTP reordering, vendor extension semantics and MQTT delivery require separate integration. |
 
@@ -84,3 +84,9 @@ The script generates H.264 and AAC, passes packets through the Go playback loop 
 In Diagnostics, expand Multiple cameras and add the active profile. Close the dialog, connect another camera and repeat. The local process keeps up to eight separate authenticated sessions for ten minutes. Clear the selection when done. A second tab cannot reuse the selection without its random owner key. Cameras need distinct addresses and serial numbers. Use a trusted network and verified HTTPS. Serial numbers help detect changes but cannot authenticate an HTTP device.
 
 Preview one brightness, contrast or sharpness value across all selected sources. Review each host, source, current value and range. Confirmation consumes a one-minute preview. All serials, profile mappings, limits and values are read again before writing. A failed preflight prevents all writes. Writes run sequentially with immediate readback and stop on the first failure. There is no distributed transaction or rollback. Other clients can still change settings during the operation. Inspect unverified cameras before retrying. Chrome exercises cancellation and confirmation with two loopback cameras.
+
+## Video encoders
+
+Open Media or Media2, select a profile and review its encoder token. The editor keeps the current codec. Resolution, frame rate, bitrate and GOP length changes require matching options on the selected configuration. The server checks the connection generation, refreshes the profile mapping and options, then reads the encoder back before reporting success. A zero value keeps the previous setting. Media1 uses integer rates and persistent writes. Media2 checks exact frame rates within an advertised option set. Shared encoder tokens can affect other profiles.
+
+The local suite covers a Media1 caller fixture and a Media2 SOAP emulator with Chrome, including cancellation, unsupported options, stale targets and a device that silently ignores a write. Re-read before retrying any failed write. Physical persistence across reboot, delayed application and vendor extensions remain unverified.

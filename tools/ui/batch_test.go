@@ -93,6 +93,9 @@ func TestBatchBrowser(t *testing.T) {
 	if e != nil {
 		t.Fatal(e, string(b))
 	}
+	if c1.count("SetVideoEncoderConfiguration") != 0 || c2.count("SetVideoEncoderConfiguration") != 1 {
+		t.Fatal("wrong encoder target or count")
+	}
 	if c1.count("SetImagingSettings") != 1 || c2.count("SetImagingSettings") != 1 {
 		t.Fatal("expected one write per camera")
 	}

@@ -17,10 +17,11 @@ import (
 // is not a camera and opens no RTSP or UDP socket. Each test sets the
 // profiles and the operations that fault.
 type fakeCam struct {
-	serial     string
-	brightness int
-	t          *testing.T
-	srv        *httptest.Server
+	ignoreEncoder bool
+	serial        string
+	brightness    int
+	t             *testing.T
+	srv           *httptest.Server
 
 	mu       sync.Mutex
 	profiles []fakeProfile
@@ -350,6 +351,10 @@ func (c *fakeCam) answer(op string, body []byte) (string, bool) {
 		token := attrOf(body, "Configuration", "token")
 		for i, p := range c.profiles {
 			if p.Encoder == token {
+				if c.ignoreEncoder {
+					return "<tr2:SetVideoEncoderConfigurationResponse/>", true
+				}
+				c.profiles[i].FPS, _ = atoi(childText(body, "FrameRateLimit"))
 				c.profiles[i].Width, _ = atoi(childText(body, "Width"))
 				c.profiles[i].Height, _ = atoi(childText(body, "Height"))
 				c.profiles[i].Bitrate, _ = atoi(childText(body, "BitrateLimit"))

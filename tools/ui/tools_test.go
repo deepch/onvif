@@ -231,7 +231,7 @@ func TestEncoderUpdateKeepsToken(t *testing.T) {
 	srv := testServer(t, app)
 	connectTo(t, srv.URL, cam)
 
-	res, body := postJSON(t, srv.URL+"/api/encoder", `{"token":"p1","service":"http://www.onvif.org/ver20/media/wsdl","encoding":"H265","width":1280,"height":720,"frameRate":15,"bitrate":2048,"govLength":60}`)
+	res, body := postJSON(t, srv.URL+"/api/encoder", `{"generation":1,"encoderToken":"enc1","confirm":true,"token":"p1","service":"http://www.onvif.org/ver20/media/wsdl","encoding":"H265","width":1280,"height":720,"frameRate":15,"bitrate":2048,"govLength":60}`)
 	if res.StatusCode != http.StatusOK {
 		t.Fatalf("status %d body %s", res.StatusCode, body)
 	}
@@ -450,5 +450,57 @@ func TestPageHasSectionsDebugAndStageLogin(t *testing.T) {
 	}
 	if strings.Index(w, `id="events"`) < 0 || strings.Index(w, `id="events"`) > strings.Index(w, `class="tools"`) {
 		t.Fatal("event pane missing or below the tools")
+	}
+}
+
+func TestEncoderGuardsAndReadback(t *testing.T) {
+	cam := newFakeCam(t, twoProfiles()...)
+	a := newApp()
+	a.dial = refuseDial(t)
+	srv := testServer(t, a)
+	connectTo(t, srv.URL, cam)
+	req := encoderRequest{Token: "p1", Service: nsMedia2, Generation: 1, EncoderToken: "enc1", Confirm: true, Bitrate: 2048}
+	send := func(r encoderRequest) string {
+		t.Helper()
+		data, _ := json.Marshal(r)
+		res, body := postJSON(t, srv.URL+"/api/encoder", string(data))
+		if res.StatusCode < 400 {
+			t.Fatalf("unexpected success %+v", r)
+		}
+		return string(body)
+	}
+	for _, change := range []func(*encoderRequest){
+		func(r *encoderRequest) { r.Generation++ },
+		func(r *encoderRequest) { r.Confirm = false },
+		func(r *encoderRequest) { r.EncoderToken = "enc2" },
+		func(r *encoderRequest) { r.Width = 1280 },
+		func(r *encoderRequest) { r.Width = 1920; r.Height = 720 },
+		func(r *encoderRequest) { r.FrameRate = 24 },
+		func(r *encoderRequest) { r.Encoding = "H264" },
+		func(r *encoderRequest) { r.Bitrate = 8193 },
+		func(r *encoderRequest) { r.GovLength = 301 },
+	} {
+		bad := req
+		change(&bad)
+		send(bad)
+	}
+	if cam.count("SetVideoEncoderConfiguration") != 0 {
+		t.Fatal("unsafe encoder write")
+	}
+	cam.mu.Lock()
+	cam.ignoreEncoder = true
+	cam.mu.Unlock()
+	if !strings.Contains(send(req), "readback") || cam.count("SetVideoEncoderConfiguration") != 1 {
+		t.Fatal("missed silent write failure")
+	}
+}
+
+func TestMediaEncoderIntegerRate(t *testing.T) {
+	v := &encoderView{Encoding: "H264", FrameRate: 15}
+	options := &encoderView{Encodings: []string{"H264"}, FrameRateMin: 1, FrameRateMax: 30}
+	for _, fps := range []float64{25, 25.5, 31} {
+		if (encoderRequest{FrameRate: fps}).supported(v, options, nil, false) != (fps == 25) {
+			t.Errorf("fps %f", fps)
+		}
 	}
 }

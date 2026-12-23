@@ -83,6 +83,7 @@ type toolView struct {
 // encoderView holds the editable encoder fields and the choices the
 // camera offered for them. Zero values were not in the response.
 type encoderView struct {
+	Generation   uint64   `json:"generation"`
 	Token        string   `json:"token"`
 	Encoding     string   `json:"encoding,omitempty"`
 	Width        int      `json:"width,omitempty"`
@@ -123,14 +124,17 @@ type presetView struct {
 }
 
 type encoderRequest struct {
-	Token     string  `json:"token"`
-	Service   string  `json:"service"`
-	Encoding  string  `json:"encoding"`
-	Width     int     `json:"width"`
-	Height    int     `json:"height"`
-	FrameRate float64 `json:"frameRate"`
-	Bitrate   int     `json:"bitrate"`
-	GovLength int     `json:"govLength"`
+	Generation   uint64
+	EncoderToken string
+	Confirm      bool
+	Token        string  `json:"token"`
+	Service      string  `json:"service"`
+	Encoding     string  `json:"encoding"`
+	Width        int     `json:"width"`
+	Height       int     `json:"height"`
+	FrameRate    float64 `json:"frameRate"`
+	Bitrate      int     `json:"bitrate"`
+	GovLength    int     `json:"govLength"`
 }
 
 type createRequest struct {
@@ -484,7 +488,12 @@ func (a *app) readMedia(ctx context.Context, session *onvif.Session, run *toolRu
 		})
 	}
 	if detail.VideoEncoder != "" && enc != nil && enc.Token != "" {
-		run.view.Encoder = enc
+		a.mu.Lock()
+		if a.session == session {
+			enc.Generation = a.generation
+			run.view.Encoder = enc
+		}
+		a.mu.Unlock()
 	}
 }
 
@@ -745,6 +754,12 @@ func (a *app) handleEncoder(w http.ResponseWriter, r *http.Request) {
 		a.write(w, http.StatusBadRequest, &response{Error: "invalid JSON"}, "")
 		return
 	}
+	a.connectMu.Lock()
+	defer a.connectMu.Unlock()
+	if !req.Confirm || req.Generation != a.generation || req.EncoderToken == "" {
+		a.write(w, http.StatusConflict, &response{Error: "Read and confirm the encoder on the current camera."}, "")
+		return
+	}
 	session := a.currentSession()
 	if session == nil {
 		a.write(w, http.StatusConflict, &response{Error: errNotConnected.Error()}, "")
@@ -762,7 +777,7 @@ func (a *app) handleEncoder(w http.ResponseWriter, r *http.Request) {
 		a.write(w, http.StatusConflict, &response{Tool: run.view, Error: run.view.Error, Step: "SetVideoEncoderConfiguration", Unauthorized: run.unauthorized()}, run.password)
 		return
 	}
-	if detail.VideoEncoder == "" {
+	if detail.VideoEncoder == "" || req.EncoderToken != detail.VideoEncoder {
 		a.write(w, http.StatusConflict, &response{Tool: run.view, Error: errNoEncoder.Error(), Step: "SetVideoEncoderConfiguration"}, run.password)
 		return
 	}
@@ -771,51 +786,7 @@ func (a *app) handleEncoder(w http.ResponseWriter, r *http.Request) {
 		a.write(w, http.StatusConflict, &response{Tool: run.view, Error: err.Error(), Step: "SetVideoEncoderConfiguration"}, run.password)
 		return
 	}
-	encToken := schema.ReferenceToken(detail.VideoEncoder)
-	set := false
-	if profile.Service == onvif.NamespaceMedia2 {
-		var current schema.VideoEncoder2Configuration
-		found := false
-		if run.do("GetVideoEncoderConfigurations", func() ([]string, error) {
-			resp, err := media2.GetVideoEncoderConfigurations(ctx, c, media2.GetConfiguration{ConfigurationToken: &encToken})
-			if err != nil {
-				return nil, err
-			}
-			for _, c := range resp.Configurations {
-				if c.Token == encToken {
-					current, found = c, true
-				}
-			}
-			if !found {
-				return nil, errNoEncoder
-			}
-			return []string{encoder2Line(current)}, nil
-		}) {
-			applyEncoder2(&current, req)
-			set = run.do("SetVideoEncoderConfiguration", func() ([]string, error) {
-				_, err := media2.SetVideoEncoderConfiguration(ctx, c, media2.SetVideoEncoderConfigurationRequest{Configuration: current})
-				return []string{encoder2Line(current)}, err
-			})
-		}
-	} else {
-		var current schema.VideoEncoderConfiguration
-		if run.do("GetVideoEncoderConfiguration", func() ([]string, error) {
-			resp, err := media.GetVideoEncoderConfiguration(ctx, c, media.GetVideoEncoderConfigurationRequest{ConfigurationToken: encToken})
-			if err != nil {
-				return nil, err
-			}
-			current = resp.Configuration
-			return []string{encoderLine(current)}, nil
-		}) {
-			current.Token = encToken
-			applyEncoder(&current, req)
-			set = run.do("SetVideoEncoderConfiguration", func() ([]string, error) {
-				_, err := media.SetVideoEncoderConfiguration(ctx, c, media.SetVideoEncoderConfigurationRequest{Configuration: current, ForcePersistence: true})
-				return []string{encoderLine(current)}, err
-			})
-		}
-	}
-	if !set {
+	if !updateEncoder(ctx, c, run, req, profile.Service == onvif.NamespaceMedia2) {
 		last := run.view.Items[len(run.view.Items)-1]
 		a.write(w, http.StatusBadGateway, &response{Tool: run.view, Error: last.Error, Step: last.Operation, Unauthorized: run.unauthorized()}, run.password)
 		return
@@ -1048,7 +1019,7 @@ func (a *app) cachedDetail(p onvif.Profile) (profileDetail, bool) {
 // profileDetail returns the configuration tokens of p. The first use
 // after a refresh sends one GetProfiles to p's service and caches all.
 func (a *app) profileDetail(ctx context.Context, session *onvif.Session, run *toolRun, p onvif.Profile) (profileDetail, error) {
-	if d, ok := a.cachedDetail(p); ok {
+	if d, ok := a.cachedDetail(p); ok && run.view.Group != "encoder" {
 		return d, nil
 	}
 	c, err := a.via(session, p.Service)
@@ -1061,6 +1032,9 @@ func (a *app) profileDetail(ctx context.Context, session *onvif.Session, run *to
 			resp, err := media2.GetProfiles(ctx, c, media2.GetProfilesRequest{Type: []string{"All"}})
 			if err != nil {
 				return nil, err
+			}
+			if run.view.Group == "encoder" && len(resp.DecodeIssues()) > 0 {
+				return nil, errNoEncoder
 			}
 			for _, mp := range resp.Profiles {
 				c := mp.Configurations
@@ -1075,6 +1049,9 @@ func (a *app) profileDetail(ctx context.Context, session *onvif.Session, run *to
 			resp, err := media.GetProfiles(ctx, c, media.GetProfilesRequest{})
 			if err != nil {
 				return nil, err
+			}
+			if run.view.Group == "encoder" && len(resp.DecodeIssues()) > 0 {
+				return nil, errNoEncoder
 			}
 			for _, mp := range resp.Profiles {
 				found[onvif.NamespaceMedia+"\x00"+string(mp.Token)] = profileDetail{
