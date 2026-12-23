@@ -310,6 +310,14 @@ func (c *fakeCam) answer(op string, body []byte) (string, bool) {
 		}
 		b.WriteString(`</tr2:GetProfilesResponse>`)
 		return b.String(), true
+	case "FindRecordings":
+		return "<FindRecordingsResponse><SearchToken>q</SearchToken></FindRecordingsResponse>", true
+	case "GetRecordingSearchResults":
+		return "<GetRecordingSearchResultsResponse><ResultList><SearchState>Completed</SearchState><RecordingInformation><RecordingToken>rec1</RecordingToken><EarliestRecording>2026-01-02T03:04:05Z</EarliestRecording><LatestRecording>2026-01-02T04:04:05Z</LatestRecording></RecordingInformation></ResultList></GetRecordingSearchResultsResponse>", true
+	case "EndSearch":
+		return "<EndSearchResponse/>", true
+	case "GetReplayUri":
+		return "<GetReplayUriResponse><Uri>" + c.profiles[0].URI + "</Uri></GetReplayUriResponse>", true
 	case "GetStreamUri":
 		token := childText(body, "ProfileToken")
 		for _, p := range c.profiles {

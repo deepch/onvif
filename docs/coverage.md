@@ -5,8 +5,8 @@ The client targets the [ONVIF 26.06 interfaces](https://www.onvif.org/profiles/s
 | Client use case | Implemented | Outside the tested scope |
 |---|---|---|
 | [T](https://www.onvif.org/profiles/profile-t/) live video | Media2 or Media1 profiles, RTSP URI, JPEG retrieval, PTZ, imaging options, PullPoint. Browser playback with H.264 or H.265 and optional AAC-LC. | Browser HEVC support varies. No talkback, G.711 transcoding or comprehensive profile conformance run. |
-| [G](https://www.onvif.org/profiles/profile-g/) recordings | Search scope, paged results, bounded token cleanup, replay URI, archive list and masked address in Diagnostics. | The consuming RTSP player must implement absolute time ranges and replay controls. No archive timeline player in the UI. |
-| [M](https://www.onvif.org/profiles/profile-m/) metadata | Parse reassembled MetadataStream documents, typed analytics, PTZ and event fields, original XML, normalized topic paths, event gaps. | RTP metadata transport, vendor extension semantics and MQTT delivery require separate integration. |
+| [G](https://www.onvif.org/profiles/profile-g/) recordings | Search scope, paged results, bounded token cleanup, replay URI, archive list, masked address and UTC playback over RTSP/TCP in Diagnostics. | Forward H.264/H.265 video at normal speed with increasing timestamps. No reverse, audio, B-frame reordering or speed controls. |
+| [M](https://www.onvif.org/profiles/profile-m/) metadata | Read live ONVIF metadata over interleaved RTSP, assemble ordered XML or gzip RTP payloads, parse MetadataStream documents, typed analytics, PTZ and event fields, original XML, normalized topic paths, event gaps. | EXI, RTP reordering, vendor extension semantics and MQTT delivery require separate integration. |
 
 The generator consumes 25 service WSDLs. Its 614 service operations and 13 notification operations include low-level calls that can alter camera state. The UI full test restricts operations to selected reads. Test doubles do not prove that a particular camera implements an operation it advertises.
 
@@ -45,6 +45,14 @@ Set cfg.Endpoint to endpoint. Reconnect retries Connect with backoff and refresh
 - Recordings(ctx, schema.SearchScope{}, 100) retrieves up to 100 matches. The search budget is one minute. EndSearch gets a separate three-second cleanup budget. Inspect partial results and the error together. ReplayURI takes a recording token. Apply a destination policy before dialing the returned URI.
 - ParseMetadata accepts one complete XML document. Inspect Issues and keep Raw private. NormalizedTopic removes prefixes only. Use Topic or Raw to distinguish vendor namespaces.
 
+## Archive and metadata in Diagnostics
+
+Use **Recording archive → Find recordings**, choose a UTC time inside the recording and select **Play archive**. Changing the time and pressing Play archive again opens a fresh session. The client sends PLAY with an absolute clock range at whole-second precision and the ONVIF replay requirement. Use **Stop track** or close Diagnostics to disconnect. The player uses a separate socket from live view. A camera may limit simultaneous sessions.
+
+**Watch profile metadata** reads the selected live profile and shows event topic paths and analytics, PTZ and decode counts. It requires a metadata track in the SDP. The UI never submits a browser-provided stream address to the dialer. The new readers require the camera hostname and pin subsequent dials to the same host and port.
+
+In the SDK, keep a separate zero-value MetadataAssembler for each SSRC. Push each ordered RTP sequence number, marker bit and payload. The marker closes a document. On ErrMetadataGap the reader discards the damaged document through the next marker. Both compressed and uncompressed XML have a 4 MiB limit. Full XML is available to the SDK caller. The UI sends only summaries.
+
 ## Event recovery
 
 ```go
@@ -69,4 +77,4 @@ Run vet, tests and race tests separately in the root, tools/gen and tools/ui. Th
 NODE_PATH=/path/to/node_modules sh testdata/codec.sh
 ```
 
-The script generates H.264 and AAC, passes packets through the Go playback loop and sends the resulting frames to a mocked browser WebSocket. It checks 320, 480 and 640 pixel widths, decoded audio, reconnect, Stop during backoff, diagnostics and canceled edits. SOAP tests use local scripted cameras. Physical PTZ limits, slow devices, network loss and real RTSP servers require a separate authorized lab.
+The script generates H.264 and AAC, passes packets through the Go playback loop and sends the resulting frames to a mocked browser WebSocket. It checks 320, 480 and 640 pixel widths, decoded audio, reconnect, Stop during backoff, diagnostics and canceled edits. An additional Chrome test uses a loopback SOAP camera, an RTSP server carrying FFmpeg footage and split metadata packets, and the actual UI WebSocket. It verifies the requested UTC range, video decoding and a normalized event topic. Physical PTZ limits, slow devices, network loss and real RTSP servers require a separate authorized lab.
