@@ -97,6 +97,20 @@ func TestProfileCacheLifecycle(t *testing.T) {
 			t.Fatal(n.Load())
 		}
 	}
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	done := make(chan error, 1000)
+	for range 1000 {
+		go func() { _, e := s.Profiles(ctx); done <- e }()
+	}
+	for range 1000 {
+		if e := <-done; !errors.Is(e, context.Canceled) {
+			t.Fatalf("canceled cache read: %v", e)
+		}
+	}
+	if _, e := s.Profiles(t.Context()); e != nil {
+		t.Fatal(e)
+	}
 	s.Close()
 	if _, e := s.Profiles(t.Context()); !errors.Is(e, ErrClosed) {
 		t.Fatal(e)

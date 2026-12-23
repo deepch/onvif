@@ -71,8 +71,12 @@ func (s *Session) Snapshot(ctx context.Context, uri string) ([]byte, string, err
 	ctx, stop := s.link(ctx)
 	defer stop()
 
+	limit := s.snapshotLimit
+	if limit <= 0 || limit > SnapshotLimit {
+		limit = SnapshotLimit
+	}
 	client := *s.raw
-	client.Transport = limitedTransport{next: s.raw.Transport}
+	client.Transport = limitedTransport{limit: limit, next: s.raw.Transport}
 	get := getExchange{url: u.String()}
 
 	req, err := get.HTTP(ctx, "")
@@ -93,7 +97,7 @@ func (s *Session) Snapshot(ctx context.Context, uri string) ([]byte, string, err
 			}
 			// limitedTransport already stops one byte past the
 			// image limit; the size check below reports it.
-			c.SetMaxResponseBytes(SnapshotLimit + 1)
+			c.SetMaxResponseBytes(limit + 1)
 			got, err := c.Do(ctx, &client, get, strings.EqualFold(u.Scheme, "https"))
 			if err != nil && !errors.Is(err, auth.ErrNotAuthorized) {
 				if got != nil {
@@ -117,11 +121,11 @@ func (s *Session) Snapshot(ctx context.Context, uri string) ([]byte, string, err
 	if resp.StatusCode != http.StatusOK {
 		return nil, "", fmt.Errorf("onvif: snapshot: %w", &soap.StatusError{StatusCode: resp.StatusCode})
 	}
-	body, err := io.ReadAll(io.LimitReader(resp.Body, SnapshotLimit+1))
+	body, err := io.ReadAll(io.LimitReader(resp.Body, limit+1))
 	if err != nil {
 		return nil, "", s.closedErr(err)
 	}
-	if len(body) > SnapshotLimit {
+	if int64(len(body)) > limit {
 		return nil, "", ErrSnapshotTooLarge
 	}
 	kind := imageType(resp.Header.Get("Content-Type"), body)
@@ -161,7 +165,10 @@ func (g getExchange) HTTP(ctx context.Context, _ string) (*http.Request, error) 
 
 // limitedTransport stops reading a response one byte past
 // SnapshotLimit, so the ladder, which reads whole answers, stays bounded.
-type limitedTransport struct{ next http.RoundTripper }
+type limitedTransport struct {
+	limit int64
+	next  http.RoundTripper
+}
 
 func (t limitedTransport) RoundTrip(req *http.Request) (*http.Response, error) {
 	next := t.next
@@ -172,7 +179,7 @@ func (t limitedTransport) RoundTrip(req *http.Request) (*http.Response, error) {
 	if err != nil || resp.Body == nil {
 		return resp, err
 	}
-	resp.Body = limitedBody{Reader: io.LimitReader(resp.Body, SnapshotLimit+1), Closer: resp.Body}
+	resp.Body = limitedBody{Reader: io.LimitReader(resp.Body, t.limit+1), Closer: resp.Body}
 	return resp, nil
 }
 

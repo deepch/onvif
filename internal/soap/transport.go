@@ -324,7 +324,25 @@ func decodeScoped(data []byte, dst any, scope nsScope) error {
 		return fmt.Errorf("soap: destination must embed soap.Issues")
 	}
 	tmp := reflect.New(elem.Type())
-	d := &decoder{dec: newXMLDecoder(data), data: data, sink: findIssues(tmp.Elem())}
+	return decodeDocument(data, elem, tmp, scope, findIssues(tmp.Elem()))
+}
+
+// DecodeValue reads a generated schema type without requiring an embedded issue list.
+func DecodeValue(data []byte, dst any) ([]Issue, error) {
+	if len(data) > MaxDocumentBytes {
+		return nil, ErrDocumentTooLarge
+	}
+	rv := reflect.ValueOf(dst)
+	if rv.Kind() != reflect.Pointer || rv.IsNil() || rv.Elem().Kind() != reflect.Struct {
+		return nil, fmt.Errorf("soap: expected struct pointer")
+	}
+	elem := rv.Elem()
+	var sink Issues
+	err := decodeDocument(data, elem, reflect.New(elem.Type()), nil, &sink)
+	return sink.DecodeIssues(), err
+}
+func decodeDocument(data []byte, elem, tmp reflect.Value, scope nsScope, sink *Issues) error {
+	d := &decoder{dec: newXMLDecoder(data), data: data, sink: sink}
 	rootDone := false
 	for {
 		tok, err := d.dec.Token()
