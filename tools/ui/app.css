@@ -1441,3 +1441,24 @@ button.quiet.danger { color: var(--err); }
 .tool-pane .tool-actions + .tool-actions,
 .tool-pane .debug-log + .tool-actions,
 .tool-pane .full-out + .tool-actions { margin-top: 12px; }
+
+#inspect {
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--line2);
+  width: min(620px, 94vw);
+  max-height: 85vh;
+  padding: 22px;
+  border-radius: var(--radius);
+  overflow-wrap: anywhere;
+}
+#inspect::backdrop { background: rgb(12 23 43 / 45%); }
+#inspect h2 { font-size: 19px; margin: 0 0 14px; }
+#inspect form button { float: right; }
+#inspect details { border-top: 1px solid var(--line); padding: 12px 0; }
+#inspect summary { cursor: pointer; font-weight: 600; }
+#inspect details details { padding-left: 12px; color: var(--muted); }
+#inspect pre { background: var(--soft); padding: 12px; font: 13px/1.6 var(--mono); white-space: pre-wrap; }
+#inspect-status { color: var(--blue); }
+#image-profiles, .inspect-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 12px 0; }
+#inspect input[type=number] { width: 110px; }

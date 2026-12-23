@@ -110,8 +110,8 @@ func lastLog(t *testing.T, a *app, operation string) logEntry {
 // TestPlayReadError is the play loop after the MSE header has been sent.
 //
 // A codec-data error must call HandleCodecDataChange and keep reading the
-// client that call returns. The fragmenter already created for that header
-// is the one whose init changes. An unchanged init is not sent again.
+// client that call returns. The muxer replaces the init and discards
+// old samples. An unchanged init is not sent again.
 // Any other ReadPacket error stops the loop and must not ask for a new client.
 func TestPlayReadError(t *testing.T) {
 	hevc := testHEVC(t)
@@ -360,13 +360,13 @@ func TestPlayReadError(t *testing.T) {
 			t.Fatalf("changes=%d next reads=%d", first.changes, next.reads)
 		}
 		if buf.Len() != 0 {
-			t.Fatal("wrote a frame after SetCodecData failed")
+			t.Fatal("wrote a frame after an invalid track change")
 		}
 		if v.client != nextRaw {
 			t.Fatal("viewer did not attach the replacement client")
 		}
 		if _, _, got := mux.frag.MovieHeader(); !bytes.Equal(got, hevcInit) {
-			t.Fatal("failed SetCodecData changed the init")
+			t.Fatal("invalid track change altered the init")
 		}
 		last := lastLog(t, app, "RTSPRead")
 		if !strings.Contains(last.Error, "fmp4:") {

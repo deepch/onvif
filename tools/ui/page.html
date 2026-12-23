@@ -35,6 +35,7 @@
     <span class="chip" id="chip-device" data-tone="idle"><span class="chip-label">Device</span> <b>Disconnected</b></span>
     <div class="spacer"></div>
     <div class="top-tools">
+      <button class="quiet sm" id="open-inspect">Diagnostics</button>
       <button class="quiet sm" type="button" id="top-debug" aria-pressed="false">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="7" y="7" width="10" height="13" rx="5"/><path d="M12 7V4M4 12h3M17 12h3M5 19l3-2M19 19l-3-2M5 5l3 2M19 5l-3 2"/></svg>
         Debug log
@@ -50,6 +51,32 @@
       </div>
     </div>
   </header>
+  <dialog id="inspect">
+    <form method="dialog"><button class="quiet sm">Close</button><h2>Camera diagnostics</h2></form>
+    <p id="inspect-status" role="status"></p>
+    <div id="inspect-body" hidden>
+      <div class="inspect-row">
+        <button id="baseline" class="quiet">Keep for comparison</button>
+        <button id="summary-export" class="quiet">Export counts and capabilities</button>
+      </div>
+      <pre id="comparison"></pre>
+      <details><summary>Service tree</summary><div id="service-tree"></div></details>
+      <details id="history"><summary>Recording archive</summary>
+        <p>Find up to 100 recordings and inspect their masked replay addresses.</p>
+        <button class="quiet" id="find-recordings">Find recordings</button>
+        <div id="recordings"></div>
+      </details>
+      <details id="adjust"><summary>Image settings</summary>
+        <p>Choose profiles on this camera. Each shared video source is changed once. Check supported ranges in the Imaging section.</p>
+        <div id="image-profiles"></div>
+        <div class="inspect-row">
+          <select id="image-field" aria-label="Image setting"><option>Brightness</option><option>Contrast</option><option>Sharpness</option></select>
+          <input type="number" step="any" id="image-value" placeholder="Value" aria-label="New value">
+          <button class="primary" id="image-apply">Review changes</button>
+        </div>
+      </details>
+    </div>
+  </dialog>
   <main class="fitmain" id="live-grid">
     <aside class="panel col side">
       <div class="side-head">
@@ -127,6 +154,7 @@
         </select>
         <div class="spacer"></div>
         <span class="chip" id="chip-play" data-tone="idle"><span class="chip-label">Playback</span> <b>Idle</b></span>
+        <label><input id="audio-track" type="checkbox"> AAC</label>
         <button class="quiet" type="button" id="play" disabled>Play</button>
       </div>
       <p class="last-error" id="last-error" role="alert" hidden></p>
@@ -1006,12 +1034,26 @@
     refreshState();
   }
 
+  var retries=0;
+  var audioTrack=document.getElementById("audio-track");
+  audioTrack.addEventListener("change",function(){
+    document.getElementById("video").muted=!audioTrack.checked;
+    if(live) play();
+  });
+  function retryPlay(gen){
+    if (!connected || retries>=4 || gen!==playGen) return;
+    var delay=500*Math.pow(2,retries++)+Math.random()*200;
+    setLive(true);
+    stageNote("Reconnecting… "+retries+"/4",false);
+    setTimeout(function(){if(gen===playGen&&connected)play(true);},delay);
+  }
   function startMSE() {
     var gen = ++playGen;
     var proto = location.protocol === "https:" ? "wss://" : "ws://";
-    var current = new WebSocket(proto + location.host + "/api/mse");
+    var current = new WebSocket(proto + location.host + "/api/mse"+(audioTrack.checked?"?audio=1":""));
     socket = current;
     current.binaryType = "arraybuffer";
+    var started=Date.now();
     current.onmessage = function (event) {
       if (gen !== playGen || socket !== current) return;
       if (typeof event.data === "string") {
@@ -1039,19 +1081,23 @@
       }
       if (gen !== playGen) return;
       playFailed(message);
+      if(!refused){if(Date.now()-started>30000)retries=0;retryPlay(gen);}
       if (refused) showStageLogin("The camera rejected the username or password for the stream.");
     };
   }
 
-  async function play() {
+  async function play(retrying) {
+    if(retrying!==true)retries=0;
     var profile = selectedProfile();
     retryAction = play;
     if (!connected || !profile) {
       stageNote(connected ? "Pick a profile first." : "Connect a camera first.", false);
       return;
     }
-    await stopPlayback();
+    var stopping = stopPlayback();
     var gen = playGen;
+    await stopping;
+    if (gen !== playGen || !connected) return;
     setLive(true);
     setPlay("dialing");
     stageNote("Asking the camera for the stream URI…", false);
@@ -1073,6 +1119,7 @@
       }
       playFailed(message);
       if (err.unauthorized) showStageLogin(message);
+      else if(retrying===true)retryPlay(gen);
     }
   }
 
@@ -1883,6 +1930,7 @@
       event.preventDefault();
       var profile = toolProfile("media");
       if (!profile || !currentEncoder) return;
+      if(!window.confirm("Apply encoder settings to "+profile.token+"? Shared configurations may affect other profiles."))return;
       var size = (el("enc-resolution").value || "x").split("x");
       var wasLive = live;
       var playing = selectedProfile();
@@ -2470,6 +2518,82 @@
     attempt();
   }
 
+  var baseline = null;
+  var diagnostics;
+  function compareSummary() {
+    var summary=diagnostics.summary;
+    el("comparison").textContent=Object.keys(summary).sort().map(function(key){
+      var before=baseline&&baseline[key]!==summary[key] ? baseline[key]+" → ":"";
+      return key.padEnd(22)+before+summary[key];
+    }).join("\n");
+  }
+  function inspectStatus(text){el("inspect-status").textContent=text;}
+  el("open-inspect").onclick=async function(){
+    el("inspect-body").hidden=true;
+    el("inspect").showModal();
+    inspectStatus("Reading capabilities…");
+    try{
+      diagnostics=await post("/api/inspect",{action:"summary"});
+      compareSummary();
+      el("history").hidden=!diagnostics.summary["Recording search"];
+      el("recordings").replaceChildren();
+      el("adjust").hidden=!diagnostics.summary.Imaging;
+      el("image-profiles").replaceChildren();
+      el("service-tree").replaceChildren();
+      services.forEach(function(svc){
+        var node=document.createElement("details"),title=document.createElement("summary");
+        title.textContent=svc.namespace;
+        node.appendChild(title);
+        var matches=profiles.filter(function(p){return p.service===svc.namespace;});
+        node.append(matches.map(function(p){return p.name||p.token;}).join(", ")||"Service advertised");
+        el("service-tree").appendChild(node);
+      });
+      profiles.forEach(function(p,i){
+        var label=document.createElement("label"), box=document.createElement("input");
+        box.type="checkbox";box.value=i;
+        label.append(box,p.name||p.token);
+        el("image-profiles").appendChild(label);
+      });
+      el("inspect-body").hidden=false;
+      inspectStatus(baseline?"Comparing saved values with this camera.":"Only counts and capability flags are exported.");
+    }catch(e){inspectStatus(e.message);}
+  };
+  el("baseline").onclick=function(){baseline=diagnostics.summary;compareSummary();inspectStatus("Baseline kept in this tab. Open another camera to compare.");};
+  el("summary-export").onclick=function(){
+    var link=document.createElement("a");
+    link.href=URL.createObjectURL(new Blob([JSON.stringify(diagnostics.summary,null,2)],{type:"application/json"}));
+    link.download="camera-summary.json";link.click();setTimeout(function(){URL.revokeObjectURL(link.href);},1000);
+  };
+  el("image-apply").onclick=async function(){
+    var selected=Array.from(el("image-profiles").querySelectorAll(":checked")).map(function(box){return profiles[Number(box.value)];});
+    var field=el("image-field").value,value=el("image-value").valueAsNumber;
+    if(!selected.length||!Number.isFinite(value))return inspectStatus("Choose profiles and enter a number.");
+    if(!confirm("Set "+field+" to "+value+" for "+selected.map(function(p){return p.name||p.token;}).join(", ")+"? Other profiles sharing those sources may change. Partial changes cannot be rolled back."))return;
+    this.disabled=true;
+    try{
+      var result=await post("/api/inspect",{action:"image",generation:diagnostics.generation,profiles:selected,confirm:true,field:field,value:value});
+      inspectStatus("Applied to "+result.applied+" of "+result.requested+" video sources.");
+    }catch(e){inspectStatus(e.message);}finally{this.disabled=false;}
+  };
+  el("find-recordings").onclick=async function(){
+    this.disabled=true;
+    try{
+      var data=await post("/api/inspect",{action:"archive",generation:diagnostics.generation});
+      el("recordings").replaceChildren();
+      inspectStatus(data.recordings.length+" recordings");
+      data.recordings.forEach(function(rec){
+        var row=document.createElement("p"),button=document.createElement("button");
+        button.className="quiet sm";button.textContent="Replay URI";
+        button.disabled=!diagnostics.summary.Replay;
+        button.onclick=async function(){
+          try{var item=await post("/api/inspect",{action:"replay",generation:diagnostics.generation,recording:rec.Token});inspectStatus(item.uri);}
+          catch(e){inspectStatus(e.message);}
+        };
+        row.append(rec.Token+" · "+rec.Start+" – "+rec.End+" ",button);
+        el("recordings").appendChild(row);
+      });
+    }catch(e){inspectStatus(e.message);}finally{this.disabled=false;}
+  };
   autoOpen();
 })();
 </script>

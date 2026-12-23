@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/deepch/vdk/av"
+	"github.com/deepch/vdk/codec/aacparser"
 	"github.com/deepch/vdk/codec/h264parser"
 	"github.com/deepch/vdk/codec/h265parser"
 	"github.com/deepch/vdk/format/fmp4"
@@ -34,17 +35,19 @@ import (
 // Each packet is sent as soon as the next one gives its duration, so a
 // fragment holds one frame and the picture lags by one frame interval.
 type liveMuxer struct {
-	frag    *fmp4.MovieFragmenter
-	video   int
-	started bool
-	base    time.Duration
-	last    time.Duration
+	frag      *fmp4.MovieFragmenter
+	video     int
+	audio     int
+	lastAudio time.Duration
+	started   bool
+	base      time.Duration
+	last      time.Duration
 }
 
 var errNoVideo = errors.New("the stream has no H.264 or H.265 video track")
 
-// newLiveMuxer picks the first H.264 or H.265 stream. Other streams are
-// not written. It returns the codec string for addSourceBuffer and the
+// newLiveMuxer picks the first H.264 or H.265 stream. The first AAC-LC track
+// is included when available. It returns the codec string for addSourceBuffer and the
 // init segment.
 func newLiveMuxer(streams []av.CodecData) (*liveMuxer, string, []byte, error) {
 	for i, cd := range streams {
@@ -52,12 +55,22 @@ func newLiveMuxer(streams []av.CodecData) (*liveMuxer, string, []byte, error) {
 		if !ok {
 			continue
 		}
-		frag, err := fmp4.NewMovie([]av.CodecData{cd})
+		tracks := []av.CodecData{cd}
+		audio := -1
+		for j, other := range streams {
+			if ac, ok := other.(aacparser.CodecData); ok && ac.Config.ObjectType == 2 {
+				audio = j
+				tracks = append(tracks, other)
+				codec += ",mp4a.40.2"
+				break
+			}
+		}
+		frag, err := fmp4.NewMovie(tracks)
 		if err != nil {
 			return nil, "", nil, err
 		}
 		_, _, init := frag.MovieHeader()
-		return &liveMuxer{frag: frag, video: i}, codec, init, nil
+		return &liveMuxer{frag: frag, video: i, audio: audio, lastAudio: -1}, codec, init, nil
 	}
 	return nil, "", nil, errNoVideo
 }
@@ -65,6 +78,15 @@ func newLiveMuxer(streams []av.CodecData) (*liveMuxer, string, []byte, error) {
 // write queues pkt and returns the fragment for the packet before it,
 // or nil when there is nothing to send yet.
 func (m *liveMuxer) write(pkt av.Packet) ([]byte, error) {
+	if m.audio >= 0 && int(pkt.Idx) == m.audio {
+		if !m.started || pkt.Time < m.base || pkt.Time <= m.lastAudio {
+			return nil, nil
+		}
+		m.lastAudio = pkt.Time
+		pkt.Time -= m.base
+		pkt.Idx = 1
+		return nil, m.frag.WritePacket(pkt)
+	}
 	if int(pkt.Idx) != m.video {
 		return nil, nil
 	}

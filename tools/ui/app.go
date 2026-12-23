@@ -52,17 +52,18 @@ type dialFunc func(url string, timeout time.Duration) (*rtsp.Client, error)
 // app is one local developer session. A new connect replaces it and stops
 // any stream that is playing.
 type app struct {
-	connectMu sync.Mutex
-	mu        sync.Mutex
-	opMu      sync.Mutex
-	session   *onvif.Session
-	username  string
-	password  string
-	insecure  bool
-	endpoint  string
-	stream    string
-	viewer    *viewer
-	log       []logEntry
+	connectMu  sync.Mutex
+	generation uint64
+	mu         sync.Mutex
+	opMu       sync.Mutex
+	session    *onvif.Session
+	username   string
+	password   string
+	insecure   bool
+	endpoint   string
+	stream     string
+	viewer     *viewer
+	log        []logEntry
 	// profiles is the last list Connect or a refresh returned. PTZ moves
 	// read it, so a move never sends GetProfiles.
 	profiles []onvif.Profile
@@ -210,6 +211,7 @@ func (a *app) handler() http.Handler {
 	mux.HandleFunc("GET /api/mse", a.handleMSE)
 	mux.HandleFunc("POST /api/stop", a.handleStop)
 	mux.HandleFunc("GET /api/state", a.handleState)
+	mux.HandleFunc("POST /api/inspect", a.handleInspect)
 	mux.HandleFunc("GET /api/saved", a.handleSaved)
 	mux.HandleFunc("POST /api/theme", a.handleTheme)
 	mux.HandleFunc("GET /api/workspace", a.handleWorkspace)
@@ -227,7 +229,13 @@ func (a *app) handler() http.Handler {
 	mux.HandleFunc("GET /api/report", a.handleReport)
 	mux.HandleFunc("GET /api/debug", a.handleDebug)
 	mux.HandleFunc("POST /api/debug/clear", a.handleDebugClear)
-	return mux
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasPrefix(r.URL.Path, "/api/") && (!savedReadAllowed(r) || (r.Header.Get("Origin") != "" && r.Header.Get("Origin") != "http://"+r.Host)) {
+			http.Error(w, "forbidden", http.StatusForbidden)
+			return
+		}
+		mux.ServeHTTP(w, r)
+	})
 }
 
 func (a *app) handleIndex(w http.ResponseWriter, r *http.Request) {
@@ -306,6 +314,7 @@ func (a *app) handleConnect(w http.ResponseWriter, r *http.Request) {
 	a.stopEvents(false)
 	a.mu.Lock()
 	previous := a.session
+	a.generation++
 	a.session = session
 	a.username = req.Username
 	a.password = req.Password
