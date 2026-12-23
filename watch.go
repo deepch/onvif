@@ -71,15 +71,10 @@ func (s *Session) WatchEvents(ctx context.Context, cfg SubscriptionConfig, handl
 	gap := false
 	failures := 0
 	for {
-		created, e := sub.Create(ctx)
+		_, e := sub.Create(ctx)
 		if e == nil {
-			lease := created.TerminationTime.Sub(created.CurrentTime)
-			if created.CurrentTime.IsZero() || lease <= 0 {
-				lease = sub.termination
-			}
-			renew := time.Now().Add(lease / 2)
 			for {
-				result, e2 := sub.pullRenew(ctx, &renew, lease)
+				result, e2 := sub.PullWithRenewal(ctx)
 				if e2 != nil {
 					e = e2
 					gap = true
@@ -113,7 +108,13 @@ func (s *Session) WatchEvents(ctx context.Context, cfg SubscriptionConfig, handl
 	}
 }
 
-func (sub *Subscription) pullRenew(ctx context.Context, renew *time.Time, lease time.Duration) (PullResult, error) {
+// PullWithRenewal pulls a batch and renews the lease halfway through its
+// negotiated lifetime, including while a long poll is outstanding.
+// Use one reader per subscription and do not run a separate renewal loop.
+func (sub *Subscription) PullWithRenewal(ctx context.Context) (PullResult, error) {
+	if err := sub.ready(); err != nil {
+		return PullResult{}, err
+	}
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	var result PullResult
@@ -121,6 +122,13 @@ func (sub *Subscription) pullRenew(ctx context.Context, renew *time.Time, lease 
 	done := make(chan struct{})
 	go func() { defer close(done); result, err = sub.Pull(ctx) }()
 	for {
+		sub.mu.Lock()
+		renew, lease := sub.renewAt, sub.lease
+		sub.mu.Unlock()
+		if renew.IsZero() {
+			<-done
+			return result, err
+		}
 		select {
 		case <-done:
 			return result, err
@@ -128,7 +136,7 @@ func (sub *Subscription) pullRenew(ctx context.Context, renew *time.Time, lease 
 			cancel()
 			<-done
 			return PullResult{}, ctx.Err()
-		case <-time.After(time.Until(*renew)):
+		case <-time.After(time.Until(renew)):
 			renewCtx, stop := context.WithTimeout(ctx, min(lease/2, 10*time.Second))
 			e := sub.Renew(renewCtx)
 			stop()
@@ -137,7 +145,7 @@ func (sub *Subscription) pullRenew(ctx context.Context, renew *time.Time, lease 
 				<-done
 				return PullResult{}, e
 			}
-			*renew = time.Now().Add(lease / 2)
+
 		}
 	}
 }
