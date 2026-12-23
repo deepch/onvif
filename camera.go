@@ -51,8 +51,11 @@ func (s *Session) SnapshotURI(ctx context.Context, p Profile) (string, error) {
 		return "", ErrProfileService
 	}
 	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return "", ErrEmptySnapshotURI
+	}
 	if !validEndpoint(raw) {
-		return "", errors.New("onvif: invalid snapshot URI")
+		return "", ErrInvalidSnapshotURI
 	}
 	u, _ := url.Parse(raw)
 	if !s.allowed(u) {
@@ -128,13 +131,32 @@ func (s *Session) Presets(ctx context.Context, token string) (map[string]string,
 
 // GotoPreset checks membership before sending the command.
 func (s *Session) GotoPreset(ctx context.Context, token, preset string) error {
+	_, err := s.GotoPresetWithPresets(ctx, token, preset)
+	return err
+}
+
+// GotoPresetWithPresets reads the preset map once and returns it even if
+// validation or movement fails. No command is sent for an unknown token.
+func (s *Session) GotoPresetWithPresets(ctx context.Context, token, preset string) (map[string]string, error) {
+	if token == "" {
+		return nil, errors.New("onvif: missing PTZ token")
+	}
 	presets, e := s.Presets(ctx, token)
 	if e != nil {
-		return e
+		return nil, e
 	}
 	if _, ok := presets[preset]; !ok || preset == "" {
-		return errors.New("onvif: unknown preset")
+		return presets, ErrUnknownPreset
 	}
 	_, e = ptz.GotoPreset(ctx, s, ptz.GotoPresetRequest{ProfileToken: schema.ReferenceToken(token), PresetToken: schema.ReferenceToken(preset)})
-	return e
+	return presets, e
 }
+
+var (
+	// ErrUnknownPreset means the requested preset was absent from GetPresets.
+	ErrUnknownPreset = errors.New("onvif: unknown preset")
+	// ErrEmptySnapshotURI matches a missing or blank snapshot address.
+	ErrEmptySnapshotURI = errors.New("onvif: empty snapshot URI")
+	// ErrInvalidSnapshotURI matches malformed or non-HTTP snapshot addresses.
+	ErrInvalidSnapshotURI = errors.New("onvif: invalid snapshot URI")
+)

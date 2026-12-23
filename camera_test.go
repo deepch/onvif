@@ -110,3 +110,49 @@ func TestWatchRecoveryAndRenewal(t *testing.T) {
 		t.Fatal(err, creates.Load(), renews.Load(), ends.Load())
 	}
 }
+
+func TestSnapshotErrorsAndCheckedPreset(t *testing.T) {
+	c := newFakeCam(t)
+	c.services = func(base string) string {
+		return servicesList([2]string{NamespacePTZ, base}, [2]string{NamespaceMedia2, base})
+	}
+	var snapshots atomic.Int32
+	c.answers["GetSnapshotUri"] = func(w http.ResponseWriter, _ camReq) {
+		raw := " "
+		if snapshots.Add(1) > 1 {
+			raw = "ftp://admin:secret@camera/"
+		}
+		writeEnvelope(w, "<GetSnapshotUriResponse><Uri>"+raw+"</Uri></GetSnapshotUriResponse>")
+	}
+	c.answers["GetPresets"] = func(w http.ResponseWriter, _ camReq) {
+		writeEnvelope(w, `<GetPresetsResponse><Preset token="one"><Name>Gate</Name></Preset></GetPresetsResponse>`)
+	}
+	s := connectFake(t, c, Config{})
+	for _, want := range []error{ErrEmptySnapshotURI, ErrInvalidSnapshotURI} {
+		uri, e := s.SnapshotURI(t.Context(), Profile{Service: NamespaceMedia2, Token: "p"})
+		if uri != "" || !errors.Is(e, want) || strings.Contains(e.Error(), "secret") {
+			t.Fatal(uri, e)
+		}
+	}
+	for _, target := range []string{"unknown", "one"} {
+		m, e := s.GotoPresetWithPresets(t.Context(), "p", target)
+		if m["one"] != "Gate" || target == "unknown" && !errors.Is(e, ErrUnknownPreset) || target == "one" && e != nil {
+			t.Fatal(m, e)
+		}
+	}
+	reads, moves := 0, 0
+	for _, req := range c.requests() {
+		switch req.element.Local {
+		case "GetPresets":
+			reads++
+		case "GotoPreset":
+			moves++
+			if !strings.Contains(req.body, ">one<") {
+				t.Fatal("moved to unknown preset")
+			}
+		}
+	}
+	if reads != 2 || moves != 1 {
+		t.Fatal(reads, moves)
+	}
+}

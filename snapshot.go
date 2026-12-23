@@ -49,9 +49,12 @@ func (s *Session) Snapshot(ctx context.Context, uri string) ([]byte, string, err
 	if s.isClosed() {
 		return nil, "", ErrClosed
 	}
+	if strings.TrimSpace(uri) == "" {
+		return nil, "", ErrEmptySnapshotURI
+	}
 	u, err := url.Parse(strings.TrimSpace(uri))
 	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Hostname() == "" {
-		return nil, "", errors.New("onvif: snapshot URI must be an absolute http or https URL")
+		return nil, "", ErrInvalidSnapshotURI
 	}
 	if !s.allowed(u) {
 		return nil, "", ErrDestination

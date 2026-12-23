@@ -143,6 +143,8 @@ type Subscription struct {
 	// from the latest response that carried one.
 	absolute      bool
 	deviceCurrent time.Time
+	renewAt       time.Time
+	lease         time.Duration
 
 	// pullFailed records a pull that returned an error. gapPending is
 	// reported on the replacement subscription and on the next pull.
@@ -223,7 +225,8 @@ func NewSubscription(caller soap.Caller, cfg SubscriptionConfig) (*Subscription,
 		return nil, errNoEndpoint
 	}
 	s := &Subscription{
-		caller: caller, lifecycle: make(chan struct{}, 1),
+		caller:        caller,
+		lifecycle:     make(chan struct{}, 1),
 		eventEndpoint: cfg.Endpoint,
 		filter:        cfg.Filter,
 		termination:   cfg.Termination,
@@ -682,12 +685,14 @@ func (s *Subscription) observe(current, termination string, relative bool) {
 	if t, ok := parseDateTime(current); ok {
 		s.deviceCurrent = t.UTC()
 	}
-	if !relative {
-		return
-	}
 	cur, okC := parseDateTime(current)
 	term, okT := parseDateTime(termination)
-	if !okC || !okT || s.termination <= 0 {
+	s.lease = s.termination
+	if okC && okT && term.After(cur) {
+		s.lease = term.Sub(cur)
+	}
+	s.renewAt = time.Now().Add(max(s.lease/2, 100*time.Millisecond))
+	if !relative || !okC || !okT || s.termination <= 0 {
 		return
 	}
 	if term.Sub(cur) < s.termination/2 {
