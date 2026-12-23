@@ -33,7 +33,7 @@ The screenshots show a fake camera, Lobby at 10.0.0.20, opened by the user opera
 
 See [SDK workflows and the T/G/M coverage matrix](docs/coverage.md) for camera information, bounded PTZ moves, snapshots, recording search, replay URIs, metadata and event recovery.
 
-**Diagnostics** compares capabilities against a baseline kept in this tab. The summary export includes only flags and counts. Use the archive view to inspect recording times and masked replay addresses. Image edits require confirmation, validate the selected value against each source and apply once per shared source. A batch stops on the first write failure and shows how many writes succeeded. Check the camera before retrying. Full reports and raw event XML can still contain identifying information.
+**Diagnostics** compares capabilities against a baseline kept in this tab. The summary export includes only flags and counts. Select a UTC time in **Recording archive** and press **Play archive** for recorded video. **Watch profile metadata** shows event topics and analytics counts from a live RTSP track. Image edits require confirmation, validate the selected value against each source and apply once per shared source. A batch stops on the first write failure and shows how many writes succeeded. Check the camera before retrying. Full reports and raw event XML can still contain identifying information.
 
 ## Quick start
 

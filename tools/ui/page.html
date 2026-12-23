@@ -61,6 +61,12 @@
       </div>
       <pre id="comparison"></pre>
       <details><summary>Service tree</summary><div id="service-tree"></div></details>
+      <div class="inspect-row">
+        <button id="watch-metadata" class="quiet">Watch profile metadata</button>
+        <button id="stop-track" class="quiet" hidden>Stop track</button>
+      </div>
+      <output id="track-note" role="status"></output>
+      <video id="archive-player" muted playsinline controls hidden></video>
       <details id="history"><summary>Recording archive</summary>
         <p>Find up to 100 recordings and inspect their masked replay addresses.</p>
         <button class="quiet" id="find-recordings">Find recordings</button>
@@ -2518,6 +2524,94 @@
     attempt();
   }
 
+  var trackSocket, trackURL;
+  function stopTrack() {
+    var old = trackSocket;
+    trackSocket = null;
+    if (old) old.close();
+    if (trackURL) URL.revokeObjectURL(trackURL);
+    trackURL = "";
+    var player = el("archive-player");
+    player.pause();
+    player.removeAttribute("src");
+    player.load();
+    player.hidden = true;
+    el("stop-track").hidden = true;
+    el("track-note").textContent = "";
+  }
+  el("stop-track").onclick = stopTrack;
+  el("inspect").addEventListener("close", stopTrack);
+  function openTrack(request) {
+    stopTrack();
+    request.generation = diagnostics.generation;
+    var socket = trackSocket = new WebSocket("ws://" + location.host + "/api/track");
+    var player = el("archive-player"), note = el("track-note");
+    var pending = [], source, buffer;
+    note.textContent = "Connecting…";
+    el("stop-track").hidden = false;
+    socket.binaryType = "arraybuffer";
+    socket.onopen = function() { if (socket === trackSocket) socket.send(JSON.stringify(request)); };
+    function fail() {
+      if (socket !== trackSocket) return;
+      stopTrack();
+      note.textContent = "Playback failed. Check the codec and recording time.";
+    }
+    function append() {
+      if (socket !== trackSocket || !buffer || buffer.updating || !pending.length) return;
+      try {
+        if (buffer.buffered.length && player.currentTime - buffer.buffered.start(0) > 60) {
+          buffer.remove(0,player.currentTime-20);
+        } else buffer.appendBuffer(pending.shift());
+      } catch (_) {fail();}
+    }
+    socket.onmessage = function(event) {
+      if (socket !== trackSocket) return;
+      if (typeof event.data !== "string") {
+        if (pending.length >= 180) return fail();
+        pending.push(event.data); append();return;
+      }
+      if (!event.data.startsWith("codec ")) {
+        note.textContent = event.data;
+        return;
+      }
+      var codec = event.data.slice(6);
+      player.hidden = false;
+      source = new MediaSource();
+      player.src = trackURL = URL.createObjectURL(source);
+      source.addEventListener("sourceopen",function(){
+        if (socket !== trackSocket) return;
+        try {
+          buffer=source.addSourceBuffer('video/mp4; codecs="'+codec+'"');
+          buffer.onupdateend=append;
+          buffer.onerror=fail;
+          append();
+          note.textContent="Replay from "+request.start;
+          player.play().catch(function(){});
+        } catch (_) {fail();}
+      },{once:true});
+    };
+    socket.onclose=function(){if(socket===trackSocket)note.textContent="Stream closed. Select a time or profile to reconnect.";};
+  }
+  el("watch-metadata").onclick=function(){
+    var p=selectedProfile();
+    if(!p)return inspectStatus("Select a media profile first.");
+    openTrack({profile:{token:p.token,service:p.service}});
+  };
+  function replayControls(rec,row) {
+    if(!diagnostics.summary.Replay)return;
+    var time=document.createElement("input"),play=document.createElement("button");
+    time.type="datetime-local";time.step=1;time.setAttribute("aria-label","Start in UTC");
+    function utc(value){return Number.isFinite(Date.parse(value))?new Date(value).toISOString().slice(0,19):"";}
+    time.value=time.min=utc(rec.Start);
+    time.max=utc(rec.End);
+    time.required=true;
+    play.className="primary sm";play.textContent="Play archive";
+    play.onclick=function(){
+      if(!time.reportValidity())return;
+      openTrack({recording:rec.Token,start:new Date(time.value+"Z").toISOString()});
+    };
+    row.append(" UTC ",time,play);
+  }
   var baseline = null;
   var diagnostics;
   function compareSummary() {
@@ -2590,7 +2684,7 @@
           catch(e){inspectStatus(e.message);}
         };
         row.append(rec.Token+" · "+rec.Start+" – "+rec.End+" ",button);
-        el("recordings").appendChild(row);
+        replayControls(rec,row);el("recordings").appendChild(row);
       });
     }catch(e){inspectStatus(e.message);}finally{this.disabled=false;}
   };

@@ -43,15 +43,15 @@ const { chromium } = require("playwright-core"),
       }
       await p.waitForFunction(
         (w) =>
-          document.querySelector("video").videoWidth === w &&
-          document.querySelector("video").currentTime > 0.08,
+          document.querySelector("#video").videoWidth === w &&
+          document.querySelector("#video").currentTime > 0.08,
         [320, 480, 640][i],
         { timeout: 4000 },
       );
       console.log("decoded", i);
     }
     await p.waitForFunction(
-      () => document.querySelector("video").webkitAudioDecodedByteCount > 0,
+      () => document.querySelector("#video").webkitAudioDecodedByteCount > 0,
       undefined,
       { timeout: 3000 },
     );
@@ -82,7 +82,7 @@ const { chromium } = require("playwright-core"),
     console.log(
       "Reconnect, Stop during retry, diagnostics and canceled edit passed",
     );
-    await p.waitForFunction(() => !document.querySelector("video").src);
+    await p.waitForFunction(() => !document.querySelector("#video").src);
     console.log("Stopped");
   } finally {
     await b.close();

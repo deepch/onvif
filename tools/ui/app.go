@@ -209,6 +209,7 @@ func (a *app) handler() http.Handler {
 	mux.HandleFunc("POST /api/profiles", a.handleProfiles)
 	mux.HandleFunc("POST /api/stream", a.handleStream)
 	mux.HandleFunc("GET /api/mse", a.handleMSE)
+	mux.HandleFunc("GET /api/track", a.handleTrack)
 	mux.HandleFunc("POST /api/stop", a.handleStop)
 	mux.HandleFunc("GET /api/state", a.handleState)
 	mux.HandleFunc("POST /api/inspect", a.handleInspect)
