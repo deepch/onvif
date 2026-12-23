@@ -199,6 +199,7 @@ func TestMSEDisablesAudio(t *testing.T) {
 		t.Fatal(err)
 	}
 	app.session = session
+	app.endpoint = "http://10.0.0.8/"
 	app.stream = "rtsp://10.0.0.8/live"
 	client := &rtsp.Client{}
 	app.dial = func(string, time.Duration) (*rtsp.Client, error) {
@@ -222,6 +223,7 @@ func TestMSEDialerGetsCredentialsResponseDoesNot(t *testing.T) {
 		t.Fatal(err)
 	}
 	app.session = session
+	app.endpoint = "http://10.0.0.8/"
 	app.stream = "rtsp://10.0.0.8/live"
 	app.username = "admin"
 	app.password = "pw-9f3c2a"

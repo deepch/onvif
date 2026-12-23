@@ -276,6 +276,9 @@ func (a *app) beginPlay() (*viewer, string, string, error) {
 	if a.stream == "" {
 		return nil, "", a.password, errNoStream
 	}
+	if !sameCamera(a.endpoint, a.stream) {
+		return nil, "", a.password, errors.New("stream host differs from camera")
+	}
 	target, err := dialerURL(a.stream, a.username, a.password)
 	if err != nil {
 		return nil, "", a.password, err
