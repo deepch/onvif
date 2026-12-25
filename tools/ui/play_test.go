@@ -134,17 +134,16 @@ func TestPlayReadError(t *testing.T) {
 	if !bytes.Equal(probeInit, hevcInit) {
 		t.Fatal("same codec data produced a different init")
 	}
-	if err := probe.frag.SetCodecData([]av.CodecData{hevc}); err != nil {
+	// The playback loop creates a fresh fragmenter on a codec change.
+	switched, _, _, err := newLiveMuxer([]av.CodecData{avc})
+	if err != nil {
 		t.Fatal(err)
 	}
-	if _, _, same := probe.frag.MovieHeader(); !bytes.Equal(same, hevcInit) {
-		t.Fatal("SetCodecData rebuilt an identical init")
+	if _, _, header := switched.frag.MovieHeader(); !bytes.Equal(header, avcInit) {
+		t.Fatal("replacement muxer has the wrong init")
 	}
-	if err := probe.frag.SetCodecData([]av.CodecData{avc}); err != nil {
-		t.Fatal(err)
-	}
-	if _, _, switched := probe.frag.MovieHeader(); bytes.Equal(switched, hevcInit) || !bytes.Equal(switched, avcInit) {
-		t.Fatal("SetCodecData did not replace the init with the new codec")
+	if _, _, header := probe.frag.MovieHeader(); !bytes.Equal(header, hevcInit) {
+		t.Fatal("replacement changed the old muxer init")
 	}
 
 	t.Run("codec change reads the returned client", func(t *testing.T) {
