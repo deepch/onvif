@@ -1,19 +1,17 @@
 name: Release
 
-# On a version tag, build tools/ui for each desktop and server target and
-# attach the archives to that tag's GitHub release. A missing release is
-# created as a draft, so a maintainer publishes it.
-
 on:
-  push:
-    tags:
-      - "v*"
+  release:
+    types: [published]
 
 permissions:
-  contents: write
+  contents: read
+
+concurrency: release-${{ github.event.release.tag_name }}
 
 jobs:
-  ui:
+  binaries:
+    if: startsWith(github.event.release.tag_name, 'v')
     runs-on: ubuntu-latest
     env:
       CGO_ENABLED: "0"
@@ -66,12 +64,23 @@ jobs:
           for archive in "$out"/*.zip; do unzip -tq "$archive"; done
           ls -l "$out"
 
-      - name: Upload to the release
+      - uses: actions/upload-artifact@v7
+        with:
+          name: archives
+          path: dist/*
+          if-no-files-found: error
+
+  publish:
+    needs: binaries
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: archives
+          path: dist
+      - name: Attach archives to the published release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          if ! gh release view "$TAG" >/dev/null 2>&1; then
-            gh release create "$TAG" --draft --verify-tag --title "$TAG" --notes "onvif-ui $TAG"
-          fi
-          gh release upload "$TAG" dist/* --clobber
+        run: gh release upload "$GITHUB_REF_NAME" dist/* --clobber --repo "$GITHUB_REPOSITORY"
