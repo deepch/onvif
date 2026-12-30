@@ -9,6 +9,7 @@ import (
 	"net"
 	"os"
 	"runtime"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -95,19 +96,37 @@ func TestFanoutSlowViewer(t *testing.T) {
 	}
 }
 
-func localTURN(t *testing.T) (*turn.Server, webrtc.Configuration) {
+// Block incoming UDP datagrams only after the final media check to
+// exercise TURN expiry when the zero-lifetime refresh cannot arrive.
+type relaySocket struct {
+	net.PacketConn
+	offline atomic.Bool
+}
+
+func (s *relaySocket) ReadFrom(p []byte) (int, net.Addr, error) {
+	for {
+		n, addr, err := s.PacketConn.ReadFrom(p)
+		if err != nil || !s.offline.Load() {
+			return n, addr, err
+		}
+	}
+}
+
+func localTURN(t *testing.T) (*turn.Server, webrtc.Configuration, *relaySocket) {
 	t.Helper()
 	sock, err := net.ListenPacket("udp4", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)
 	}
+	socket := &relaySocket{PacketConn: sock}
 	server, err := turn.NewServer(turn.ServerConfig{
-		Realm: "test.local",
+		AllocationLifetime: 6 * time.Second,
+		Realm:              "test.local",
 		AuthHandler: func(r *turn.RequestAttributes) (string, []byte, bool) {
 			return r.Username, turn.GenerateAuthKey("viewer", "test.local", "secret"), r.Username == "viewer"
 		},
 		PacketConnConfigs: []turn.PacketConnConfig{{
-			PacketConn:            sock,
+			PacketConn:            socket,
 			PermissionHandler:     func(_ net.Addr, ip net.IP) bool { return ip.IsLoopback() },
 			RelayAddressGenerator: &turn.RelayAddressGeneratorStatic{RelayAddress: net.IPv4(127, 0, 0, 1), Address: "127.0.0.1"},
 		}},
@@ -117,11 +136,19 @@ func localTURN(t *testing.T) (*turn.Server, webrtc.Configuration) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { server.Close() })
-	return server, webrtc.Configuration{ICETransportPolicy: webrtc.ICETransportPolicyRelay, ICEServers: []webrtc.ICEServer{{URLs: []string{"turn:" + sock.LocalAddr().String() + "?transport=udp"}, Username: "viewer", Credential: "secret"}}}
+	return server, webrtc.Configuration{ICETransportPolicy: webrtc.ICETransportPolicyRelay, ICEServers: []webrtc.ICEServer{{URLs: []string{"turn:" + sock.LocalAddr().String() + "?transport=udp"}, Username: "viewer", Credential: "secret"}}}, socket
 }
 
 func TestFanoutTURN(t *testing.T) {
-	server, cfg := localTURN(t)
+	fanoutTURN(t, false)
+}
+
+func TestFanoutTURNLostClose(t *testing.T) {
+	fanoutTURN(t, true)
+}
+
+func fanoutTURN(t *testing.T, loseClose bool) {
+	server, cfg, socket := localTURN(t)
 	ctx, cancel := context.WithTimeout(t.Context(), 15*time.Second)
 	defer cancel()
 	var f RTPFanout
@@ -192,8 +219,12 @@ func TestFanoutTURN(t *testing.T) {
 		go func() { done <- f.Forward(sub, track.WriteRTP) }()
 		stop[i] = func() {
 			leave()
-			src.Close()
-			dst.Close()
+			if err := src.GracefulClose(); err != nil {
+				t.Error(err)
+			}
+			if err := dst.GracefulClose(); err != nil {
+				t.Error(err)
+			}
 			select {
 			case e := <-done:
 				if !errors.Is(e, context.Canceled) {
@@ -252,14 +283,22 @@ func TestFanoutTURN(t *testing.T) {
 			second = check(p)
 		}
 	}
+	socket.offline.Store(loseClose)
 	stop[1]()
 	waitViewers(t, &f, 0)
+	if loseClose && server.AllocationCount() == 0 {
+		t.Fatal("missing active leases during simulated disconnection")
+	}
+	start := time.Now()
 	for server.AllocationCount() != 0 {
 		select {
 		case <-ctx.Done():
-			t.Fatal("TURN allocations remain")
+			t.Fatalf("%d TURN allocations remain", server.AllocationCount())
 		case <-tick.C:
 		}
+	}
+	if elapsed := time.Since(start); elapsed > 500*time.Millisecond {
+		t.Logf("TURN lease cleanup took %v", elapsed)
 	}
 }
 
