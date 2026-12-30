@@ -1,25 +1,48 @@
 # onvif
 
-[English](../../README.md) | **简体中文** | [हिन्दी](../hi/README.md) | [Español](../es/README.md) | [Français](../fr/README.md) | [العربية](../ar/README.md) | [বাংলা](../bn/README.md) | [Português (Brasil)](../pt/README.md) | [Русский](../ru/README.md) | [اردو](../ur/README.md)
+[English](../../README.md) · [Русский](../ru/README.md) · **简体中文** · [Español](../es/README.md) · [Português (Brasil)](../pt/README.md) · [Deutsch](../de/README.md) · [Français](../fr/README.md) · [हिन्दी](../hi/README.md) · [العربية](../ar/README.md) · [বাংলা](../bn/README.md) · [اردو](../ur/README.md)
+
+[![Go 1.26.0](https://img.shields.io/badge/Go-1.26.0-007d9c)](../../go.mod)
+[![Go Reference](https://pkg.go.dev/badge/github.com/deepch/onvif.svg)](https://pkg.go.dev/github.com/deepch/onvif)
+[v0.7.0](https://github.com/deepch/onvif/releases/tag/v0.7.0) · [MIT](../../LICENSE)
 
 一个 Go 语言的 ONVIF 客户端，附带一个小型本地程序：查找摄像机、在浏览器中播放实时画面、控制 PTZ，并打开摄像机报告的每个服务。
 
 <p align="center">
-  <img src="../../doc/img/devices.png" alt="onvif-ui 找到了 10.0.0.20 上的摄像机 Lobby，设备列表中显示其静态画面，实时画面正在播放" width="96%">
+  <img src="../../doc/img/devices.png" alt="本地虚拟摄像头的快照、视频和运动事件" width="96%">
 </p>
 <p align="center">
-  <img src="../../doc/img/live.png" alt="实时画面上的方形 PTZ 按钮、变焦按钮以及 Door 和 Gate 预置位" width="48%">
+  <img src="../../doc/img/live.png" alt="H.264 实时播放" width="48%">
   &nbsp;
-  <img src="../../doc/img/section.png" alt="已打开的 Media2 部分，显示 Main 配置文件的视频编码器和 GetProfiles 数据" width="48%">
+  <img src="../../doc/img/section.png" alt="Media2 服务" width="48%">
 </p>
 
-截图展示的是一台假摄像机：Lobby，地址 10.0.0.20，由用户 operator 打开。画面是生成的测试图案。
+Observatory 是本地虚拟摄像头，画面为合成风景。
 
 `github.com/deepch/onvif` 是一个用于 Go 的 ONVIF 客户端。它需要 Go 1.26.0。许可证是 MIT。
 
 生成的绑定覆盖 ONVIF 26.06 WSDL 集合：614 个服务操作加上 13 个通知操作，并配有手写的运行时。Profile 符合性是该表面的一部分。
 
-## v0.5.0
+## v0.7.0
+
+v0.6.0 支持按 UTC 时间回放和实时元数据。v0.7.0 增加了 UDP、TCP 和 HTTP 隧道选择、绝对 PTZ 定位、历史事件搜索、MQTT 和反向 WSS 连接。WebRTC 传输 H.264。诊断工具播放 MPEG-4 Part 2 时需要 FFmpeg。
+
+[SDK](../coverage.md) · [RTSP](../playback.md) · [WSS / WebRTC](../uplink.md) · [API](../../example_test.go) · [RTSPtoWeb](https://github.com/deepch/RTSPtoWeb) · [RTSPtoWebRTC](https://github.com/deepch/RTSPtoWebRTC)
+
+### [ONVIF + RTSP · 127.0.0.1](../virtual.md)
+
+在仓库根目录运行测试。第二条命令会启动一分钟的虚拟摄像头。在另一终端启动界面，将输出的 SOAP 地址粘贴到 **Open**，登录信息留空。端口冲突时添加 `-addr 127.0.0.1:8788`。
+
+```sh
+go test -count=1 -run '^Example|^TestLoopbackCamera$' . ./virtual
+ONVIF_DEMO=1 go test -count=1 -v -run '^TestLoopbackCamera$' ./virtual
+```
+
+```sh
+(cd tools/ui && go run . -saved "")
+```
+
+### v0.5.0
 
 在 Diagnostics 中可以比较摄像机功能、仅导出计数和功能标志、浏览录像，并在确认后批量修改图像设置。可手动启用 AAC-LC 音频。使用 `-saved ""` 可禁止保存密码。
 
@@ -34,11 +57,11 @@
 从 [Releases](https://github.com/deepch/onvif/releases) 下载适合你系统的压缩包，解压后运行。
 
 ```
-./onvif-ui
+./onvif-ui -saved ""
 http://127.0.0.1:8787
 ```
 
-打开打印出的地址。输入摄像机登录信息，按 **Search**，然后选择一台摄像机。要按地址打开摄像机，请输入地址，例如 `10.0.0.20`，然后按 **Open**。程序只监听回环地址。`-addr` 可选择另一个回环端口。Ctrl+C 停止程序。
+打开打印出的地址。输入摄像机登录信息，按 **Search**，然后选择一台摄像机。要按地址打开摄像机，请输入地址，例如 `127.0.0.1:8080`，然后按 **Open**。程序只监听回环地址。`-addr` 可选择另一个回环端口。Ctrl+C 停止程序。
 
 在 macOS 上，下载的二进制文件可能被隔离。`xattr -d com.apple.quarantine onvif-ui` 可解除隔离。
 
@@ -49,7 +72,7 @@ http://127.0.0.1:8787
 ```
 git clone https://github.com/deepch/onvif
 cd onvif/tools/ui
-go run .
+go run . -saved ""
 ```
 
 静态二进制文件：
@@ -62,7 +85,7 @@ CGO_ENABLED=0 go build -o onvif-ui .
 ## 安装
 
 ```
-go get github.com/deepch/onvif@v0.5.0
+go get github.com/deepch/onvif@v0.7.0
 ```
 
 ## 会话
@@ -137,4 +160,4 @@ if err := sub.Unsubscribe(ctx); err != nil {
 
 ## tools/ui
 
-[`tools/ui`](../../tools/ui) 是用于 Windows 和 Mac 的本地程序。它是一个独立模块。它不是示例。
+[`tools/ui`](../../tools/ui) 是用于 Windows, Linux 和 Mac 的本地程序。它是一个独立模块。它不是示例。

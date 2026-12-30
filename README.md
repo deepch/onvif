@@ -1,27 +1,33 @@
 # onvif
 
-**English** | [简体中文](docs/zh/README.md) | [हिन्दी](docs/hi/README.md) | [Español](docs/es/README.md) | [Français](docs/fr/README.md) | [العربية](docs/ar/README.md) | [বাংলা](docs/bn/README.md) | [Português (Brasil)](docs/pt/README.md) | [Русский](docs/ru/README.md) | [اردو](docs/ur/README.md)
+**English** · [Русский](docs/ru/README.md) · [简体中文](docs/zh/README.md) · [Español](docs/es/README.md) · [Português (Brasil)](docs/pt/README.md) · [Deutsch](docs/de/README.md) · [Français](docs/fr/README.md) · [हिन्दी](docs/hi/README.md) · [العربية](docs/ar/README.md) · [বাংলা](docs/bn/README.md) · [اردو](docs/ur/README.md)
+
+[![Go 1.26.0](https://img.shields.io/badge/Go-1.26.0-007d9c)](go.mod)
+[![Go Reference](https://pkg.go.dev/badge/github.com/deepch/onvif.svg)](https://pkg.go.dev/github.com/deepch/onvif)
+[v0.7.0](https://github.com/deepch/onvif/releases/tag/v0.7.0) · [MIT](LICENSE)
 
 A Go library for ONVIF cameras and access control. Use the SDK to discover devices, configure media, control PTZ, work with recordings and receive events. The optional local program provides a browser interface for camera diagnostics.
 
-**Version guide.** This README describes `main`. The latest published release is [v0.6.0](https://github.com/deepch/onvif/releases/tag/v0.6.0). Its [versioned README](https://github.com/deepch/onvif/blob/v0.6.0/README.md) describes the released feature set. Use [the source build](#run-from-source) for the new Diagnostics controls.
+[Quick start](#quick-start) · [SDK](#use-the-library) · [Sessions](#session) · [Events](#events) · [API coverage](docs/coverage.md) · [UI](tools/ui) · [Tests](#local-tests)
 
-| Available in v0.6.0 | Added on main since v0.6.0 |
+**Version guide.** The table compares two published versions. For an exact match to your binary, see the [v0.7.0 release notes](https://github.com/deepch/onvif/releases/tag/v0.7.0) and [API matrix](https://github.com/deepch/onvif/blob/v0.7.0/docs/coverage.md). This page follows `main`.
+
+| Available in v0.6.0 | Added in v0.7.0 |
 |---|---|
 | Media profiles, RTSP URIs, snapshots and continuous PTZ | UDP and HTTP transport selection, absolute PTZ and additional replay codecs in Diagnostics |
 | Recording search, replay URIs, PullPoint and metadata assembly | Archived event search, recording job control, analytics and MQTT events |
 | Generated access control and Uplink SOAP calls | Paged access resources, door commands, cloud and storage HTTP clients, reverse WSS and WebRTC video |
 
 <p align="center">
-  <img src="doc/img/devices.png" alt="onvif-ui with the camera Lobby at 10.0.0.20 found, its still in the device list, and the live picture playing" width="96%">
+  <img src="doc/img/devices.png" alt="Local virtual camera with a snapshot, video and motion events" width="96%">
 </p>
 <p align="center">
-  <img src="doc/img/live.png" alt="Live picture with the square PTZ pad, zoom buttons, and the Door and Gate presets" width="48%">
+  <img src="doc/img/live.png" alt="Live H.264 playback" width="48%">
   &nbsp;
-  <img src="doc/img/section.png" alt="The Media2 section open, with the video encoder and the GetProfiles data of the Main profile" width="48%">
+  <img src="doc/img/section.png" alt="Media2 service" width="48%">
 </p>
 
-The screenshots show a fake camera, Lobby at 10.0.0.20, opened by the user operator. The picture is a generated test pattern.
+Observatory is a local virtual camera showing a synthetic landscape.
 
 - Generated bindings for the ONVIF 26.06 WSDL set: 614 service operations and 13 notification operations.
 - One session: `Open`, `Connect`, cached profiles, stream URIs, Media2 with a Media fallback.
@@ -74,7 +80,7 @@ Download the archive for your system from [Releases](https://github.com/deepch/o
 http://127.0.0.1:8787
 ```
 
-Open the printed address. Enter the camera login, press **Search**, and pick a camera. To open a camera by address, type it, for example `10.0.0.20`, and press **Open**. The program listens on loopback only. `-addr` picks another loopback port. Ctrl+C stops it.
+Open the printed address. Enter the camera login, press **Search**, and pick a camera. To open a camera by address, type it, for example `127.0.0.1:8080`, and press **Open**. The program listens on loopback only. `-addr` picks another loopback port. Ctrl+C stops it.
 
 The last search results and the last login a camera accepted are saved on this computer, in `onvif-ui/saved.json` under the user config directory (for example `~/Library/Application Support` on macOS), with mode 0600. The next start fills them in, the password as dots, and opens that camera, so its still shows without a click. Only a page on the loopback address can read them back. `-saved ""` turns saving off.
 
@@ -109,13 +115,13 @@ CGO_ENABLED=0 go build -o onvif-ui .
 
 ### Use the library
 
-For the latest published release, run this inside your Go module.
+To use v0.7.0, run this inside your Go module.
 
 ```
-go get github.com/deepch/onvif@v0.6.0
+go get github.com/deepch/onvif@v0.7.0
 ```
 
-For all features documented here, select the development branch instead. Go records the resolved revision in your module.
+To test the development branch, use the following command. Go records the resolved revision in your module.
 
 ```sh
 go get github.com/deepch/onvif@main
@@ -235,11 +241,23 @@ if err := sub.Renew(ctx); err != nil {
 
 Each `PullResult.Notifications` entry has the topic, the `tt:Message` time, `PropertyOperation`, the `Source`, `Key`, and `Data` items, and the raw `NotificationMessage` XML as the camera sent it.
 
+## Local tests
+
+From the repository root, run the SDK examples and the virtual camera test. For a one-minute demo, run the second command and copy the printed SOAP URL into **Open** in the UI. Leave the login blank. The RTSP fixture provides two seconds of H.264 over TCP. Start a fresh demo if the endpoint expires. For details, see [virtual cameras](docs/virtual.md).
+
+```sh
+go test -count=1 -run '^Example|^TestLoopbackCamera$' . ./virtual
+ONVIF_DEMO=1 go test -count=1 -v -run '^TestLoopbackCamera$' ./virtual
+```
+
+The UI is a separate module. Start it in another terminal with `(cd tools/ui && go run . -saved "")`. If port 8787 is occupied, add `-addr 127.0.0.1:8788`. The SDK returns media URIs. For a browser relay, see [RTSPtoWeb](https://github.com/deepch/RTSPtoWeb) or [RTSPtoWebRTC](https://github.com/deepch/RTSPtoWebRTC).
+
 ## Translations
 
-The English guide tracks main. Translations can lag behind new APIs.
+The guides use v0.7.0 for installation. See [the changelog](CHANGELOG.md) for later changes.
 
 - [English](README.md)
+- [German](docs/de/README.md)
 - [Simplified Chinese](docs/zh/README.md)
 - [Hindi](docs/hi/README.md)
 - [Spanish](docs/es/README.md)

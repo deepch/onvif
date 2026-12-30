@@ -1,25 +1,48 @@
 # onvif
 
-[English](../../README.md) | [简体中文](../zh/README.md) | **हिन्दी** | [Español](../es/README.md) | [Français](../fr/README.md) | [العربية](../ar/README.md) | [বাংলা](../bn/README.md) | [Português (Brasil)](../pt/README.md) | [Русский](../ru/README.md) | [اردو](../ur/README.md)
+[English](../../README.md) · [Русский](../ru/README.md) · [简体中文](../zh/README.md) · [Español](../es/README.md) · [Português (Brasil)](../pt/README.md) · [Deutsch](../de/README.md) · [Français](../fr/README.md) · **हिन्दी** · [العربية](../ar/README.md) · [বাংলা](../bn/README.md) · [اردو](../ur/README.md)
+
+[![Go 1.26.0](https://img.shields.io/badge/Go-1.26.0-007d9c)](../../go.mod)
+[![Go Reference](https://pkg.go.dev/badge/github.com/deepch/onvif.svg)](https://pkg.go.dev/github.com/deepch/onvif)
+[v0.7.0](https://github.com/deepch/onvif/releases/tag/v0.7.0) · [MIT](../../LICENSE)
 
 Go के लिए एक ONVIF क्लाइंट, साथ में एक छोटा लोकल प्रोग्राम जो कैमरे खोजता है, ब्राउज़र में लाइव तस्वीर चलाता है, PTZ घुमाता है, और कैमरे की बताई हर सेवा खोलता है।
 
 <p align="center">
-  <img src="../../doc/img/devices.png" alt="onvif-ui ने 10.0.0.20 पर कैमरा Lobby पाया, डिवाइस सूची में उसकी स्थिर तस्वीर, और लाइव तस्वीर चल रही है" width="96%">
+  <img src="../../doc/img/devices.png" alt="स्थानीय वर्चुअल कैमरा, फ़ोटो, वीडियो और गति की घटनाएँ" width="96%">
 </p>
 <p align="center">
-  <img src="../../doc/img/live.png" alt="लाइव तस्वीर पर चौकोर PTZ बटन, ज़ूम बटन, और Door तथा Gate प्रीसेट" width="48%">
+  <img src="../../doc/img/live.png" alt="लाइव H.264 वीडियो" width="48%">
   &nbsp;
-  <img src="../../doc/img/section.png" alt="खुला हुआ Media2 सेक्शन, Main प्रोफ़ाइल का वीडियो एनकोडर और GetProfiles डेटा" width="48%">
+  <img src="../../doc/img/section.png" alt="Media2 सेवा" width="48%">
 </p>
 
-स्क्रीनशॉट एक नकली कैमरा दिखाते हैं: Lobby, पता 10.0.0.20, जिसे उपयोगकर्ता operator ने खोला है। तस्वीर एक जनरेट किया गया टेस्ट पैटर्न है।
+Observatory एक स्थानीय वर्चुअल कैमरा है जो कंप्यूटर से बनाया गया दृश्य दिखाता है।
 
 `github.com/deepch/onvif` Go के लिए एक ONVIF क्लाइंट है। इसे Go 1.26.0 चाहिए। लाइसेंस MIT है।
 
 जनरेट किए गए बाइंडिंग ONVIF 26.06 WSDL सेट को कवर करते हैं: 614 सेवा ऑपरेशन और 13 अधिसूचना ऑपरेशन, साथ ही एक हाथ से लिखा रनटाइम। Profile अनुरूपता उस सतह का एक टुकड़ा है।
 
-## v0.5.0
+## v0.7.0
+
+v0.7.0 में UDP, TCP, HTTP टनल, PTZ की निश्चित स्थिति, रिकॉर्ड किए गए इवेंट की खोज, MQTT, WSS और WebRTC (H.264) उपलब्ध हैं।
+
+[SDK](../coverage.md) · [RTSP](../playback.md) · [WSS / WebRTC](../uplink.md) · [API](../../example_test.go) · [RTSPtoWeb](https://github.com/deepch/RTSPtoWeb) · [RTSPtoWebRTC](https://github.com/deepch/RTSPtoWebRTC)
+
+### [ONVIF + RTSP · 127.0.0.1](../virtual.md)
+
+रिपॉज़िटरी की मूल निर्देशिका से परीक्षण चलाएँ। दूसरी कमांड एक मिनट के लिए वर्चुअल कैमरा शुरू करती है। दूसरे टर्मिनल में इंटरफ़ेस चलाएँ और बिना लॉगिन के **Open** में SOAP पता डालें।
+
+```sh
+go test -count=1 -run '^Example|^TestLoopbackCamera$' . ./virtual
+ONVIF_DEMO=1 go test -count=1 -v -run '^TestLoopbackCamera$' ./virtual
+```
+
+```sh
+(cd tools/ui && go run . -saved "")
+```
+
+### v0.5.0
 
 Diagnostics में कैमरों की क्षमताओं की तुलना करें, केवल संकेतक और संख्याएँ निर्यात करें, रिकॉर्डिंग देखें और पुष्टि के बाद कई प्रोफ़ाइलों की छवि सेटिंग बदलें। AAC-LC ऑडियो वैकल्पिक है। पासवर्ड सहेजना बंद करने के लिए `-saved ""` का उपयोग करें।
 
@@ -34,11 +57,11 @@ Diagnostics में कैमरों की क्षमताओं की 
 [Releases](https://github.com/deepch/onvif/releases) से अपने सिस्टम का आर्काइव डाउनलोड करें, उसे खोलें, और चलाएँ।
 
 ```
-./onvif-ui
+./onvif-ui -saved ""
 http://127.0.0.1:8787
 ```
 
-छपा हुआ पता खोलें। कैमरे का लॉगिन भरें, **Search** दबाएँ, और एक कैमरा चुनें। पते से कैमरा खोलने के लिए पता लिखें, जैसे `10.0.0.20`, और **Open** दबाएँ। प्रोग्राम केवल loopback पर सुनता है। `-addr` दूसरा loopback पोर्ट चुनता है। Ctrl+C इसे रोकता है।
+छपा हुआ पता खोलें। कैमरे का लॉगिन भरें, **Search** दबाएँ, और एक कैमरा चुनें। पते से कैमरा खोलने के लिए पता लिखें, जैसे `127.0.0.1:8080`, और **Open** दबाएँ। प्रोग्राम केवल loopback पर सुनता है। `-addr` दूसरा loopback पोर्ट चुनता है। Ctrl+C इसे रोकता है।
 
 macOS पर डाउनलोड की गई बाइनरी quarantine में हो सकती है। `xattr -d com.apple.quarantine onvif-ui` इसे हटाता है।
 
@@ -49,7 +72,7 @@ Go 1.26.0 या नया।
 ```
 git clone https://github.com/deepch/onvif
 cd onvif/tools/ui
-go run .
+go run . -saved ""
 ```
 
 एक स्टैटिक बाइनरी:
@@ -62,7 +85,7 @@ CGO_ENABLED=0 go build -o onvif-ui .
 ## स्थापना
 
 ```
-go get github.com/deepch/onvif@v0.5.0
+go get github.com/deepch/onvif@v0.7.0
 ```
 
 ## सत्र
@@ -137,4 +160,4 @@ if err := sub.Unsubscribe(ctx); err != nil {
 
 ## tools/ui
 
-[`tools/ui`](../../tools/ui) Windows और Mac के लिए एक स्थानीय प्रोग्राम है। यह एक अलग मॉड्यूल है। यह उदाहरण नहीं है।
+[`tools/ui`](../../tools/ui) Windows, Linux और Mac के लिए एक स्थानीय प्रोग्राम है। यह एक अलग मॉड्यूल है। यह उदाहरण नहीं है।

@@ -1,25 +1,48 @@
 # onvif
 
-[English](../../README.md) | [简体中文](../zh/README.md) | [हिन्दी](../hi/README.md) | [Español](../es/README.md) | **Français** | [العربية](../ar/README.md) | [বাংলা](../bn/README.md) | [Português (Brasil)](../pt/README.md) | [Русский](../ru/README.md) | [اردو](../ur/README.md)
+[English](../../README.md) · [Русский](../ru/README.md) · [简体中文](../zh/README.md) · [Español](../es/README.md) · [Português (Brasil)](../pt/README.md) · [Deutsch](../de/README.md) · **Français** · [हिन्दी](../hi/README.md) · [العربية](../ar/README.md) · [বাংলা](../bn/README.md) · [اردو](../ur/README.md)
+
+[![Go 1.26.0](https://img.shields.io/badge/Go-1.26.0-007d9c)](../../go.mod)
+[![Go Reference](https://pkg.go.dev/badge/github.com/deepch/onvif.svg)](https://pkg.go.dev/github.com/deepch/onvif)
+[v0.7.0](https://github.com/deepch/onvif/releases/tag/v0.7.0) · [MIT](../../LICENSE)
 
 Un client ONVIF pour Go, avec un petit programme local qui trouve les caméras, lit l'image en direct dans le navigateur, pilote le PTZ et ouvre chaque service que la caméra annonce.
 
 <p align="center">
-  <img src="../../doc/img/devices.png" alt="onvif-ui avec la caméra Lobby trouvée à 10.0.0.20, son image fixe dans la liste des appareils et l'image en direct en lecture" width="96%">
+  <img src="../../doc/img/devices.png" alt="Caméra virtuelle locale avec image fixe, vidéo et événements de mouvement" width="96%">
 </p>
 <p align="center">
-  <img src="../../doc/img/live.png" alt="Image en direct avec le pavé PTZ à boutons carrés, les boutons de zoom et les préréglages Door et Gate" width="48%">
+  <img src="../../doc/img/live.png" alt="Lecture H.264 en direct" width="48%">
   &nbsp;
-  <img src="../../doc/img/section.png" alt="La section Media2 ouverte, avec l'encodeur vidéo et les données GetProfiles du profil Main" width="48%">
+  <img src="../../doc/img/section.png" alt="Service Media2" width="48%">
 </p>
 
-Les captures montrent une fausse caméra, Lobby à 10.0.0.20, ouverte par l'utilisateur operator. L'image est une mire de test générée.
+Observatory est une caméra virtuelle locale qui affiche un paysage de synthèse.
 
 `github.com/deepch/onvif` est un client ONVIF pour Go. Il nécessite Go 1.26.0. La licence est MIT.
 
 Les liaisons générées couvrent le jeu WSDL ONVIF 26.06 : 614 opérations de service plus 13 opérations de notification, et s'accompagnent d'un moteur d'exécution écrit à la main. La conformité de profil est une tranche de cette surface.
 
-## v0.5.0
+## v0.7.0
+
+La v0.6.0 ajoute la lecture à partir d’une heure UTC et les métadonnées en direct. La v0.7.0 propose UDP, TCP ou un tunnel HTTP, le positionnement PTZ absolu, la recherche d’événements archivés, MQTT, WSS inversé et WebRTC avec H.264. La lecture MPEG-4 Part 2 dans Diagnostics nécessite FFmpeg.
+
+[SDK](../coverage.md) · [RTSP](../playback.md) · [WSS / WebRTC](../uplink.md) · [API](../../example_test.go) · [RTSPtoWeb](https://github.com/deepch/RTSPtoWeb) · [RTSPtoWebRTC](https://github.com/deepch/RTSPtoWebRTC)
+
+### [ONVIF + RTSP · 127.0.0.1](../virtual.md)
+
+Lancez les tests à la racine du dépôt. La deuxième commande démarre une caméra virtuelle pendant une minute. Dans un autre terminal, lancez l’interface et saisissez l’adresse SOAP affichée dans **Open**, sans identifiants. Si le port est occupé, ajoutez `-addr 127.0.0.1:8788`.
+
+```sh
+go test -count=1 -run '^Example|^TestLoopbackCamera$' . ./virtual
+ONVIF_DEMO=1 go test -count=1 -v -run '^TestLoopbackCamera$' ./virtual
+```
+
+```sh
+(cd tools/ui && go run . -saved "")
+```
+
+### v0.5.0
 
 Diagnostics compare les fonctions des caméras, exporte uniquement les indicateurs et les compteurs, affiche les enregistrements et permet de modifier les réglages de plusieurs profils après confirmation. Le son AAC-LC est facultatif. Utilisez `-saved ""` pour désactiver la mémorisation du mot de passe.
 
@@ -34,11 +57,11 @@ Si GetProfiles de Media2 renvoie ErrActionNotSupported, le client essaie Media. 
 Téléchargez l'archive de votre système depuis [Releases](https://github.com/deepch/onvif/releases), décompressez-la et lancez-la.
 
 ```
-./onvif-ui
+./onvif-ui -saved ""
 http://127.0.0.1:8787
 ```
 
-Ouvrez l'adresse affichée. Saisissez l'identifiant de la caméra, appuyez sur **Search** et choisissez une caméra. Pour ouvrir une caméra par son adresse, saisissez-la, par exemple `10.0.0.20`, puis appuyez sur **Open**. Le programme n'écoute que sur loopback. `-addr` choisit un autre port loopback. Ctrl+C l'arrête.
+Ouvrez l'adresse affichée. Saisissez l'identifiant de la caméra, appuyez sur **Search** et choisissez une caméra. Pour ouvrir une caméra par son adresse, saisissez-la, par exemple `127.0.0.1:8080`, puis appuyez sur **Open**. Le programme n'écoute que sur loopback. `-addr` choisit un autre port loopback. Ctrl+C l'arrête.
 
 Sur macOS, un binaire téléchargé peut être mis en quarantaine. `xattr -d com.apple.quarantine onvif-ui` la retire.
 
@@ -49,7 +72,7 @@ Go 1.26.0 ou plus récent.
 ```
 git clone https://github.com/deepch/onvif
 cd onvif/tools/ui
-go run .
+go run . -saved ""
 ```
 
 Un binaire statique :
@@ -62,7 +85,7 @@ CGO_ENABLED=0 go build -o onvif-ui .
 ## Installation
 
 ```
-go get github.com/deepch/onvif@v0.5.0
+go get github.com/deepch/onvif@v0.7.0
 ```
 
 ## Session
@@ -137,4 +160,4 @@ if err := sub.Unsubscribe(ctx); err != nil {
 
 ## tools/ui
 
-[`tools/ui`](../../tools/ui) est un programme local pour Windows et Mac. C'est un module distinct. Ce n'est pas un exemple.
+[`tools/ui`](../../tools/ui) est un programme local pour Windows, Linux et Mac. C'est un module distinct. Ce n'est pas un exemple.

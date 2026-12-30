@@ -1,25 +1,48 @@
 # onvif
 
-[English](../../README.md) | [简体中文](../zh/README.md) | [हिन्दी](../hi/README.md) | [Español](../es/README.md) | [Français](../fr/README.md) | [العربية](../ar/README.md) | [বাংলা](../bn/README.md) | [Português (Brasil)](../pt/README.md) | **Русский** | [اردو](../ur/README.md)
+[English](../../README.md) · **Русский** · [简体中文](../zh/README.md) · [Español](../es/README.md) · [Português (Brasil)](../pt/README.md) · [Deutsch](../de/README.md) · [Français](../fr/README.md) · [हिन्दी](../hi/README.md) · [العربية](../ar/README.md) · [বাংলা](../bn/README.md) · [اردو](../ur/README.md)
+
+[![Go 1.26.0](https://img.shields.io/badge/Go-1.26.0-007d9c)](../../go.mod)
+[![Go Reference](https://pkg.go.dev/badge/github.com/deepch/onvif.svg)](https://pkg.go.dev/github.com/deepch/onvif)
+[v0.7.0](https://github.com/deepch/onvif/releases/tag/v0.7.0) · [MIT](../../LICENSE)
 
 ONVIF-клиент для Go и небольшая локальная программа, которая находит камеры, показывает живое изображение в браузере, управляет PTZ и открывает каждый сервис, о котором сообщает камера.
 
 <p align="center">
-  <img src="../../doc/img/devices.png" alt="onvif-ui нашла камеру Lobby по адресу 10.0.0.20, её стоп-кадр в списке устройств, живое изображение воспроизводится" width="96%">
+  <img src="../../doc/img/devices.png" alt="Локальная виртуальная камера со снимком, видео и событиями движения" width="96%">
 </p>
 <p align="center">
-  <img src="../../doc/img/live.png" alt="Живое изображение с квадратными кнопками PTZ, кнопками зума и предустановками Door и Gate" width="48%">
+  <img src="../../doc/img/live.png" alt="Просмотр H.264 в реальном времени" width="48%">
   &nbsp;
-  <img src="../../doc/img/section.png" alt="Открытый раздел Media2 с видеокодером и данными GetProfiles профиля Main" width="48%">
+  <img src="../../doc/img/section.png" alt="Сервис Media2" width="48%">
 </p>
 
-На снимках экрана показана поддельная камера: Lobby по адресу 10.0.0.20, открытая пользователем operator. Изображение — сгенерированная испытательная таблица.
+Observatory — локальная виртуальная камера с искусственно созданным пейзажем.
 
 `github.com/deepch/onvif` — клиент ONVIF для Go. Требуется Go 1.26.0. Лицензия — MIT.
 
 Сгенерированные привязки покрывают набор WSDL ONVIF 26.06: 614 операций сервисов плюс 13 операций уведомлений, вместе с runtime, написанным вручную. Соответствие профилю — срез этой поверхности.
 
-## v0.5.0
+## v0.7.0
+
+В v0.6.0 появились воспроизведение архива по времени UTC и просмотр метаданных. В v0.7.0 можно выбрать UDP, TCP или HTTP-туннель, задать абсолютное положение PTZ, искать события в архиве и работать с MQTT, обратным WSS и WebRTC с H.264. Для MPEG-4 Part 2 в Diagnostics нужен FFmpeg.
+
+[SDK](../coverage.md) · [RTSP](../playback.md) · [WSS / WebRTC](../uplink.md) · [API](../../example_test.go) · [RTSPtoWeb](https://github.com/deepch/RTSPtoWeb) · [RTSPtoWebRTC](https://github.com/deepch/RTSPtoWebRTC)
+
+### [ONVIF + RTSP · 127.0.0.1](../virtual.md)
+
+Запустите тесты из корня репозитория. Вторая команда поднимает виртуальную камеру на минуту. В другом терминале запустите интерфейс, вставьте выведенный SOAP-адрес в **Open**, оставьте логин пустым. Если порт занят, добавьте `-addr 127.0.0.1:8788`.
+
+```sh
+go test -count=1 -run '^Example|^TestLoopbackCamera$' . ./virtual
+ONVIF_DEMO=1 go test -count=1 -v -run '^TestLoopbackCamera$' ./virtual
+```
+
+```sh
+(cd tools/ui && go run . -saved "")
+```
+
+### v0.5.0
 
 Интерфейс Diagnostics сравнивает возможности камер, экспортирует только счётчики и признаки, показывает архив и позволяет изменять параметры изображения для нескольких профилей после подтверждения. Звук AAC-LC включается отдельно. Используйте `-saved ""`, чтобы не сохранять пароль.
 
@@ -34,11 +57,11 @@ ONVIF-клиент для Go и небольшая локальная прогр
 Скачайте архив для своей системы со страницы [Releases](https://github.com/deepch/onvif/releases), распакуйте и запустите.
 
 ```
-./onvif-ui
+./onvif-ui -saved ""
 http://127.0.0.1:8787
 ```
 
-Откройте напечатанный адрес. Введите логин камеры, нажмите **Search** и выберите камеру. Чтобы открыть камеру по адресу, введите его, например `10.0.0.20`, и нажмите **Open**. Программа слушает только loopback. `-addr` выбирает другой порт loopback. Ctrl+C останавливает её.
+Откройте напечатанный адрес. Введите логин камеры, нажмите **Search** и выберите камеру. Чтобы открыть камеру по адресу, введите его, например `127.0.0.1:8080`, и нажмите **Open**. Программа слушает только loopback. `-addr` выбирает другой порт loopback. Ctrl+C останавливает её.
 
 В macOS скачанный файл может попасть в карантин. `xattr -d com.apple.quarantine onvif-ui` снимает карантин.
 
@@ -49,7 +72,7 @@ Go 1.26.0 или новее.
 ```
 git clone https://github.com/deepch/onvif
 cd onvif/tools/ui
-go run .
+go run . -saved ""
 ```
 
 Статический бинарный файл:
@@ -62,7 +85,7 @@ CGO_ENABLED=0 go build -o onvif-ui .
 ## Установка
 
 ```
-go get github.com/deepch/onvif@v0.5.0
+go get github.com/deepch/onvif@v0.7.0
 ```
 
 ## Сессия
@@ -137,4 +160,4 @@ if err := sub.Unsubscribe(ctx); err != nil {
 
 ## tools/ui
 
-[`tools/ui`](../../tools/ui) — локальная программа для Windows и Mac. Это отдельный модуль. Это не пример.
+[`tools/ui`](../../tools/ui) — локальная программа для Windows, Linux и Mac. Это отдельный модуль. Это не пример.
