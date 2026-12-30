@@ -307,3 +307,21 @@ func ExampleParseMQTTEvent() {
 	fmt.Println(string(event.Data["Count"]))
 	// Output: 42
 }
+
+// Pass RTP payloads for a single SSRC in order. A marker ends the document.
+func ExampleMetadataAssembler() {
+	var assembler onvif.MetadataAssembler
+	partial, err := assembler.Push(65535, false, []byte("<Metadata"))
+	if err != nil {
+		log.Fatal(err)
+	}
+	fmt.Println(partial == nil)
+	doc, err := assembler.Push(0, true, []byte("Stream/>"))
+	if err != nil {
+		log.Fatal(err)
+	}
+	fmt.Println(doc.Raw)
+	// Output:
+	// true
+	// <MetadataStream/>
+}

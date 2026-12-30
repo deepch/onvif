@@ -138,3 +138,17 @@ Preview one brightness, contrast or sharpness value across all selected sources.
 Open Media or Media2, select a profile and review its encoder token. The editor keeps the current codec. Resolution, frame rate, bitrate and GOP length changes require matching options on the selected configuration. The server checks the connection generation, refreshes the profile mapping and options, then reads the encoder back before reporting success. A zero value keeps the previous setting. Media1 uses integer rates and persistent writes. Media2 checks exact frame rates within an advertised option set. Shared encoder tokens can affect other profiles.
 
 The local suite covers a Media1 caller fixture and a Media2 SOAP emulator with Chrome, including cancellation, unsupported options, stale targets and a device that silently ignores a write. Re-read before retrying any failed write. Physical persistence across reboot, delayed application and vendor extensions remain unverified.
+
+## Repeat the compatibility checks
+
+```sh
+go test -count=1 -v -run '^Example|^TestAPIEntries$|^TestSnapshotOperations$' .
+ONVIF_API_BASE=latest go test -count=1 -v -run '^TestReleaseAPI$' .
+ONVIF_SPEC_CHECK=1 go test -count=1 -v -run '^TestPublicSpecifications$' .
+```
+
+The [executable examples](../example_test.go) include discovery, events, snapshots, transport selection and RTP metadata across sequence wrap. The ordinary suite runs these examples and offline fixtures. Live checks are opt-in so a network outage cannot break offline builds.
+
+The [API check](../release_api_test.go) resolves the latest module through Go or accepts an explicit tag such as `ONVIF_API_BASE=v0.6.0`. It reads compiler exports for both trees with workspace mode disabled. It flags missing or changed public declarations, constants, exported struct fields and tags, and value and pointer methods. New package symbols are allowed. Parameter renames and added fields can require manual review. This compares the current build platform and excludes commands and internal packages. It cannot verify behavior or every downstream build.
+
+The [specification check](../public_specs_test.go) compares [release history](https://www.onvif.org/profiles/specifications/specification-history/) with [the pinned version](../spec/VERSION), both public cloud YAML versions with 25.12 and the listed service WSDLs with local namespaces, port types and operation names. The baseline has 25 services and 614 operations. Network or page-format errors also fail this check. Review schema changes, profile workbooks and normative PDF text separately. The check never updates the snapshot.
