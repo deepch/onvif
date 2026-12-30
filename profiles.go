@@ -27,6 +27,11 @@ func (s *Session) RefreshProfiles(ctx context.Context) (ProfileList, error) {
 // Stream asks GetStreamUri for profile. It does not call GetProfiles.
 // The token is sent only to profile.Service.
 func (s *Session) Stream(ctx context.Context, profile Profile) (Stream, error) {
+	return s.StreamWithTransport(ctx, profile, TransportTCP)
+}
+
+// StreamWithTransport asks the issuing service for a unicast stream URI.
+func (s *Session) StreamWithTransport(ctx context.Context, profile Profile, t StreamTransport) (Stream, error) {
 	if s == nil || s.transport == nil {
 		return Stream{}, errors.New("onvif: session is not open")
 	}
@@ -34,7 +39,7 @@ func (s *Session) Stream(ctx context.Context, profile Profile) (Stream, error) {
 	if err != nil {
 		return Stream{}, err
 	}
-	return m.GetStreamUri(ctx, profile)
+	return m.StreamWithTransport(ctx, profile, t)
 }
 
 func (s *Session) fetchProfiles(ctx context.Context) (ProfileList, error) {

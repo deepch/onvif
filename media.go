@@ -174,6 +174,36 @@ func (m *Media) GetProfiles(ctx context.Context) (ProfileList, error) {
 // protocol RTSP. Media is asked for RTP-Unicast over RTSP. An answer
 // with an empty URI is ErrEmptyStreamURI.
 func (m *Media) GetStreamUri(ctx context.Context, profile Profile) (Stream, error) {
+	return m.StreamWithTransport(ctx, profile, TransportTCP)
+}
+
+// StreamTransport selects the unicast RTP transport. The zero value uses TCP.
+type StreamTransport string
+
+const (
+	TransportTCP  StreamTransport = ""
+	TransportUDP  StreamTransport = "udp"
+	TransportHTTP StreamTransport = "http"
+)
+
+func (t StreamTransport) protocols() (schema.TransportProtocol, string, error) {
+	switch t {
+	case TransportTCP:
+		return mediaTransportRTSP, media2ProtocolRTSP, nil
+	case TransportUDP:
+		return "UDP", "RtspUnicast", nil
+	case TransportHTTP:
+		return "HTTP", "RtspOverHttp", nil
+	}
+	return "", "", errors.New("onvif: unknown stream transport")
+}
+
+// StreamWithTransport requests the URI only. Configure the RTP reader separately.
+func (m *Media) StreamWithTransport(ctx context.Context, profile Profile, t StreamTransport) (Stream, error) {
+	one, two, err := t.protocols()
+	if err != nil {
+		return Stream{}, err
+	}
 	if m == nil || m.caller == nil {
 		return Stream{}, errNilCaller
 	}
@@ -188,7 +218,7 @@ func (m *Media) GetStreamUri(ctx context.Context, profile Profile) (Stream, erro
 	switch profile.Service {
 	case NamespaceMedia2:
 		resp, err := media2.GetStreamUri(ctx, caller, media2.GetStreamUriRequest{
-			Protocol:     media2ProtocolRTSP,
+			Protocol:     two,
 			ProfileToken: schema.ReferenceToken(profile.Token),
 		})
 		if err != nil {
@@ -200,7 +230,7 @@ func (m *Media) GetStreamUri(ctx context.Context, profile Profile) (Stream, erro
 			StreamSetup: schema.StreamSetup{
 				Stream: schema.StreamType(mediaStreamUnicast),
 				Transport: schema.Transport{
-					Protocol: schema.TransportProtocol(mediaTransportRTSP),
+					Protocol: one,
 				},
 			},
 			ProfileToken: schema.ReferenceToken(profile.Token),

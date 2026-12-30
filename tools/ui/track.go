@@ -30,6 +30,8 @@ type trackFrame struct {
 	body []byte
 }
 type trackRequest struct {
+	Transport  onvif.StreamTransport
+	Video      bool
 	Generation uint64
 	Recording  string
 	Start      time.Time
@@ -70,14 +72,14 @@ func (a *app) handleTrack(w http.ResponseWriter, r *http.Request) {
 	}
 	var raw string
 	if req.Recording != "" && !req.Start.IsZero() {
-		raw, e = s.ReplayURI(ctx, req.Recording)
+		raw, e = s.ReplayWithTransport(ctx, req.Recording, req.Transport)
 	} else if req.Recording == "" && req.Start.IsZero() && req.Profile.Token != "" {
 		p, ok := a.cachedProfile(req.Profile.Token, req.Profile.Service)
 		if !ok {
 			fail("Unknown profile.")
 			return
 		}
-		st, err := s.Stream(ctx, p)
+		st, err := s.StreamWithTransport(ctx, p, req.Transport)
 		raw, e = st.Uri, err
 	}
 	if e != nil || !sameCamera(endpoint, raw) {
@@ -91,7 +93,7 @@ func (a *app) handleTrack(w http.ResponseWriter, r *http.Request) {
 	}
 	frames := make(chan trackFrame, 32)
 	done := make(chan struct{})
-	go func() { defer close(done); readTrack(ctx, target, req.Start, frames) }()
+	go func() { defer close(done); readTrack(ctx, target, req, frames) }()
 	defer func() { cancel(); <-done }()
 	tick := time.NewTicker(250 * time.Millisecond)
 	defer tick.Stop()
@@ -117,7 +119,9 @@ func (a *app) handleTrack(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func readTrack(ctx context.Context, target string, start time.Time, out chan<- trackFrame) {
+func readTrack(ctx context.Context, target string, req trackRequest, out chan<- trackFrame) {
+	start := req.Start
+	metadata := start.IsZero() && !req.Video
 	u, e := base.ParseURL(target)
 	if e != nil {
 		return
@@ -132,6 +136,15 @@ func readTrack(ctx context.Context, target string, start time.Time, out chan<- t
 	}
 	tcp := gortsplib.ProtocolTCP
 	c := &gortsplib.Client{Scheme: u.Scheme, Host: u.Host, Protocol: &tcp, ReadTimeout: 8 * time.Second, WriteTimeout: 5 * time.Second}
+	switch req.Transport {
+	case onvif.TransportUDP:
+		tcp = gortsplib.ProtocolUDP
+	case onvif.TransportHTTP:
+		c.Tunnel = gortsplib.TunnelHTTP
+	case onvif.TransportTCP:
+	default:
+		return
+	}
 	c.DialContext = func(dctx context.Context, network, addr string) (net.Conn, error) {
 		host, p, err := net.SplitHostPort(addr)
 		if err != nil || !strings.EqualFold(host, dest.Hostname()) || p != port {
@@ -162,7 +175,7 @@ func readTrack(ctx context.Context, target string, start time.Time, out chan<- t
 	for _, m := range desc.Medias {
 		for _, f := range m.Formats {
 			name, _, _ := strings.Cut(strings.ToLower(f.RTPMap()), "/")
-			if start.IsZero() && (name == "vnd.onvif.metadata" || name == "vnd.onvif.metadata+gzip") || !start.IsZero() && (name == "h264" || name == "h265") {
+			if metadata && (name == "vnd.onvif.metadata" || name == "vnd.onvif.metadata+gzip") || !metadata && (name == "h264" || name == "h265" || name == "jpeg" || name == "mp4v-es") {
 				media, track = m, f
 				break
 			}
@@ -177,13 +190,15 @@ func readTrack(ctx context.Context, target string, start time.Time, out chan<- t
 	if _, e = c.Setup(desc.BaseURL, media, 0, 0); e != nil {
 		return
 	}
+	ctx, stopFrames := context.WithCancel(ctx)
+	defer stopFrames()
 	send := func(op ws.OpCode, b []byte) {
 		select {
 		case out <- trackFrame{op, b}:
 		case <-ctx.Done():
 		}
 	}
-	if start.IsZero() {
+	if metadata {
 		var assembler onvif.MetadataAssembler
 		var source uint32
 		c.OnPacketRTP(media, track, func(p *rtp.Packet) {
@@ -209,7 +224,12 @@ func readTrack(ctx context.Context, target string, start time.Time, out chan<- t
 			send(ws.OpText, data)
 		})
 	} else {
-		cb, e := archiveDecoder(track, send)
+		cb, closeDecoder, e := videoDecoder(ctx, track, send)
+		if e == nil {
+			defer func() { stopFrames(); closeDecoder() }()
+		} else {
+			send(ws.OpText, []byte("Cannot start video decoder. MPEG-4 Part 2 requires FFmpeg."))
+		}
 		if e != nil {
 			return
 		}

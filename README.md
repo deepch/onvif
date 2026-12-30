@@ -31,7 +31,7 @@ The screenshots show a fake camera, Lobby at 10.0.0.20, opened by the user opera
 |---|---|
 | [Quick start](#quick-start) | [Session](#session) · [Responses](#responses) · [Profiles](#profiles) · [Discovery](#discovery) · [Events](#events) |
 
-See [SDK workflows and the T/G/M coverage matrix](docs/coverage.md) for camera information, bounded PTZ moves, snapshots, recording search, replay URIs, metadata and event recovery.
+See [Client profile matrix, transport options, access control, MQTT and cloud workflows](docs/coverage.md) for camera information, bounded PTZ moves, snapshots, recording search, replay URIs, metadata and event recovery.
 
 **Diagnostics** compares capabilities against a baseline kept in this tab. The summary export includes only flags and counts. Select a UTC time in **Recording archive** and press **Play archive** for recorded video. **Watch profile metadata** shows event topics and analytics counts from a live RTSP track. Image edits require confirmation, validate the selected value against each source and apply once per shared source. A batch stops on the first write failure and shows how many writes succeeded. Check the camera before retrying. For two to eight cameras, use **Multiple cameras** in Diagnostics. Add each camera separately, preview the selected setting and confirm within one minute. Check the per-camera readback results. Partial changes cannot be rolled back automatically. Full reports and raw event XML can still contain identifying information.
 
