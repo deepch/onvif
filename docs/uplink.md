@@ -2,11 +2,11 @@
 
 Use [main](../README.md#use-the-library) with Go 1.26 or newer. The [v0.6.0 release](https://github.com/deepch/onvif/releases/tag/v0.6.0) includes generated [Uplink service bindings](../svc/uplink/) for device configuration. The reverse connection in [uplink](../uplink/), the signaling and media helpers in [rtc](../rtc/) and the [recording job helpers](../recording_job.go) were added after that release.
 
-When both features are enabled, the device opens two independent outbound WSS connections. The first carries HTTP/2 requests from a cloud client back to the device. The second carries signaling messages for a media session. A viewer also connects to the signaling service. The video travels over the negotiated WebRTC connection.
+When both features are enabled, the device opens two independent outbound WSS connections. The first carries HTTP/2 requests from a cloud client back to the device. It can also use [native HTTPS](native-uplink.md) in place of WSS. The second carries signaling messages for a media session. A viewer also connects to the signaling service. The video travels over the negotiated WebRTC connection.
 
 | Public ONVIF source | Scope |
 |---|---|
-| [Uplink 26.06](https://www.onvif.org/specs/srv/uplink/ONVIF-Uplink-Spec.pdf), sections 5.1–5.3 | WSS, binary h2c-reverse, reverse HTTP/2, connection health and authentication |
+| [Uplink 26.06](https://www.onvif.org/specs/srv/uplink/ONVIF-Uplink-Spec.pdf), sections 5.1–5.4 | HTTPS or WSS h2c-reverse, reverse HTTP/2, connection health, authentication and RTSP over HTTP |
 | [WebRTC 26.06](https://www.onvif.org/specs/stream/ONVIF-WebRTC-Spec.pdf), sections 5 and 6 | webrtc.onvif.org, JSON-RPC 2.0, register, connect, invite, trickle and H.264 |
 | [Core 26.06](https://www.onvif.org/specs/core/ONVIF-Core-Specification.pdf), section 9 | PullPoint event delivery and subscription cleanup |
 | [Recording Control 26.06](https://www.onvif.org/specs/srv/rec/ONVIF-RecordingControl-Service-Spec.pdf), sections 5.18–5.19 | Change the mode of an existing recording job and check its actual state |
@@ -146,7 +146,7 @@ A signaling service calls rtc.Accept once per authenticated upgrade with a serve
 
 ## Boundaries
 
-- Only WSS reverse HTTP/2 is implemented here. Native HTTPS reverse upgrades and tunneled RTSP streaming are outside this path. Each WebSocket message is limited to 1 MiB. HTTP bodies can span messages.
+- HTTPS and WSS support reverse HTTP/2. RTSP uses paired GET and POST streams. Extended CONNECT is unsupported. Each WebSocket message is limited to 1 MiB. HTTP bodies can span messages.
 - Signaling supports independent pairs. It requires one registration per side per pair and an open signaling socket throughout playback. No session extension, renegotiation, fan-out or adaptive bitrate control. External TURN and passive TCP ICE have not been tested.
 - Recording commands control an existing job on the device. The emulator verifies SOAP state transitions. It does not persist video or test remote storage uploads. Cloud configuration and renewal are documented [separately](coverage.md#cloud-and-storage).
 - Identity provisioning, token issuance, role policy, session registry and media codecs belong to the embedding application. No commercial endpoint or physical camera was used.
