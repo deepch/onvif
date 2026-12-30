@@ -35,6 +35,17 @@ See [Client profile matrix, transport options, access control, MQTT and cloud wo
 
 **Diagnostics** compares capabilities against a baseline kept in this tab. The summary export includes only flags and counts. Select a UTC time in **Recording archive** and press **Play archive** for recorded video. **Watch profile metadata** shows event topics and analytics counts from a live RTSP track. Image edits require confirmation, validate the selected value against each source and apply once per shared source. A batch stops on the first write failure and shows how many writes succeeded. Check the camera before retrying. For two to eight cameras, use **Multiple cameras** in Diagnostics. Add each camera separately, preview the selected setting and confirm within one minute. Check the per-camera readback results. Partial changes cannot be rolled back automatically. Full reports and raw event XML can still contain identifying information.
 
+## Device-initiated connections
+
+The library implements public parts of [ONVIF Uplink and WebRTC 26.06](docs/uplink.md). A camera can connect to a cloud endpoint over WSS and serve HTTP/2 requests back through that connection. A separate signaling connection negotiates H.264 media. The examples below run on loopback with temporary credentials.
+
+```sh
+go test -count=1 -v -run '^TestUplink' .
+go test -count=1 -v -run 'TestVideoExchange|TestPublisherReconnect' ./rtc
+```
+
+The first command exercises service discovery, motion events, recording job control, cancellation and reconnection. The second runs a device, signaling relay and viewer. These checks cover selected public operations. The Profile V release candidate and its security add-on have additional requirements.
+
 ## Quick start
 
 ### Run the program
