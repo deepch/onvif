@@ -45,14 +45,16 @@ See [Client profile matrix, transport options, access control, MQTT and cloud wo
 
 ## Device-initiated connections
 
-The library implements public parts of [ONVIF Uplink and WebRTC 26.06](docs/uplink.md). A camera can connect to a cloud endpoint over WSS and serve HTTP/2 requests back through that connection. A separate signaling connection negotiates H.264 media. The examples below run on loopback with temporary credentials.
+The library implements public parts of [ONVIF Uplink and WebRTC 26.06](docs/uplink.md). A camera can connect to a cloud endpoint over WSS or [native HTTPS](docs/native-uplink.md) and serve HTTP/2 requests back through that connection. A separate signaling connection negotiates H.264 media, optional duplex encoded audio and gzip metadata. [Share one RTP source with multiple viewers](docs/uplink.md#share-one-rtp-source-with-several-viewers) using one authorized signaling pair per viewer. The examples below run on loopback with temporary credentials.
 
 ```sh
 go test -count=1 -v -run '^TestUplink' .
-go test -count=1 -v -run 'TestVideoExchange|TestPublisherReconnect' ./rtc
+go test -count=1 -v -run 'TestVideoExchange|TestPublisherReconnect|TestDuplexPairs|TestFanout' ./rtc
 ```
 
-The first command exercises service discovery, motion events, recording job control, cancellation and reconnection. The second runs a device, signaling relay and viewer. These checks cover selected public operations. The Profile V release candidate and its security add-on have additional requirements.
+The first command exercises service discovery, motion events, recording job control, cancellation and reconnection. The second tests signaling, concurrent viewers, slow consumers and a local UDP TURN relay. These checks cover selected public operations. The Profile V release candidate and its security add-on have additional requirements.
+
+See the [virtual camera](docs/virtual.md) for a loopback SOAP and RTSP demo, session recovery and capability checks. See [replay controls](docs/playback.md) for playback speed, direction and interleaved audio and metadata.
 
 ## Quick start
 

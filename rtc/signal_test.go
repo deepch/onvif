@@ -10,16 +10,14 @@ import (
 	"testing"
 	"time"
 
+	"github.com/pion/rtp"
 	"github.com/pion/webrtc/v4"
 	"github.com/pion/webrtc/v4/pkg/media"
 )
 
 func TestVideoExchange(t *testing.T) {
-	for _, allow := range []bool{true, false} {
-		name := "denied"
-		if allow {
-			name = "video"
-		}
+	for _, name := range []string{"video", "denied", "fanout"} {
+		allow := name != "denied"
 		t.Run(name, func(t *testing.T) {
 			ctx, cancel := context.WithTimeout(t.Context(), 12*time.Second)
 			defer cancel()
@@ -48,8 +46,14 @@ func TestVideoExchange(t *testing.T) {
 			// A single black 16x16 baseline frame, including SPS and PPS.
 			frame, _ := base64.StdEncoding.DecodeString("AAAAAWdCwArZHsBEAAADAAQAAAMAyDxImSAAAAABaMuDyyAAAAFliIQK8mKAAKe+")
 			done := make(chan error, 3)
+			var source RTPFanout
 			ready := make(chan struct{})
 			go func() {
+				if name == "fanout" {
+					close(ready)
+					done <- source.PublishH264(ctx, config("camera"), "main", nil)
+					return
+				}
 				done <- config("camera").Publish(ctx, "main", track, func(sender *webrtc.RTPSender) { go ReadFeedback(sender, nil); close(ready) })
 			}()
 			next := func() *Endpoint {
@@ -96,10 +100,18 @@ func TestVideoExchange(t *testing.T) {
 				}
 				tick := time.NewTicker(50 * time.Millisecond)
 				defer tick.Stop()
+				var seq uint16
 			receiving:
 				for {
 					select {
 					case <-tick.C:
+						if name == "fanout" {
+							seq++
+							if err := source.WriteRTP(&rtp.Packet{Header: rtp.Header{Version: 2, Marker: true, SequenceNumber: seq, Timestamp: uint32(seq) * 4500}, Payload: frame[len(frame)-10:]}); err != nil {
+								t.Fatal(err)
+							}
+							continue
+						}
 						if e := track.WriteSample(media.Sample{Data: frame, Duration: 50 * time.Millisecond}); e != nil {
 							t.Fatal(e)
 						}
@@ -130,6 +142,7 @@ func TestVideoExchange(t *testing.T) {
 					t.Fatal("session did not close")
 				}
 			}
+			waitViewers(t, &source, 0)
 			if !allow && !denied {
 				t.Fatal("authorization failure not propagated")
 			}
