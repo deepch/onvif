@@ -2,7 +2,15 @@
 
 **English** | [简体中文](docs/zh/README.md) | [हिन्दी](docs/hi/README.md) | [Español](docs/es/README.md) | [Français](docs/fr/README.md) | [العربية](docs/ar/README.md) | [বাংলা](docs/bn/README.md) | [Português (Brasil)](docs/pt/README.md) | [Русский](docs/ru/README.md) | [اردو](docs/ur/README.md)
 
-An ONVIF client for Go, with a small local program that finds cameras, plays the live picture in the browser, moves PTZ, and opens every service the camera reports.
+A Go library for ONVIF cameras and access control. Use the SDK to discover devices, configure media, control PTZ, work with recordings and receive events. The optional local program provides a browser interface for camera diagnostics.
+
+**Version guide.** This README describes `main`. The latest published release is [v0.6.0](https://github.com/deepch/onvif/releases/tag/v0.6.0). Its [versioned README](https://github.com/deepch/onvif/blob/v0.6.0/README.md) describes the released feature set. Use [the source build](#run-from-source) for the new Diagnostics controls.
+
+| Available in v0.6.0 | Added on main since v0.6.0 |
+|---|---|
+| Media profiles, RTSP URIs, snapshots and continuous PTZ | UDP and HTTP transport selection, absolute PTZ and additional replay codecs in Diagnostics |
+| Recording search, replay URIs, PullPoint and metadata assembly | Archived event search, recording job control, analytics and MQTT events |
+| Generated access control and Uplink SOAP calls | Paged access resources, door commands, cloud and storage HTTP clients, reverse WSS and WebRTC video |
 
 <p align="center">
   <img src="doc/img/devices.png" alt="onvif-ui with the camera Lobby at 10.0.0.20 found, its still in the device list, and the live picture playing" width="96%">
@@ -54,8 +62,8 @@ Download the archive for your system from [Releases](https://github.com/deepch/o
 
 | System | Archive |
 |---|---|
-| macOS, Apple silicon | `onvif-ui_<version>_darwin_arm64.tar.gz` |
-| macOS, Intel | `onvif-ui_<version>_darwin_amd64.tar.gz` |
+| macOS, arm64 | `onvif-ui_<version>_darwin_arm64.tar.gz` |
+| macOS, amd64 | `onvif-ui_<version>_darwin_amd64.tar.gz` |
 | Linux | `onvif-ui_<version>_linux_amd64.tar.gz`, `_linux_arm64`, `_linux_arm` |
 | Windows | `onvif-ui_<version>_windows_amd64.zip`, `_windows_arm64.zip` |
 
@@ -99,8 +107,16 @@ CGO_ENABLED=0 go build -o onvif-ui .
 
 ### Use the library
 
+For the latest published release, run this inside your Go module.
+
 ```
-go get github.com/deepch/onvif@v0.5.0
+go get github.com/deepch/onvif@v0.6.0
+```
+
+For all features documented here, select the development branch instead. Go records the resolved revision in your module.
+
+```sh
+go get github.com/deepch/onvif@main
 ```
 
 Changes between releases are listed in [CHANGELOG.md](CHANGELOG.md).
@@ -126,7 +142,7 @@ if err := session.Connect(ctx); err != nil {
 }
 ```
 
-Runnable `Example` functions in `example_test.go` show `Connect`, `GetDeviceInformation` through the session, profiles and a snapshot, one pulled event, and PTZ status and presets. `go test` runs them against a scripted camera on loopback. They do not dial a camera and do not bind UDP 3702.
+Runnable `Example` functions in [example_test.go](example_test.go) show `Connect`, `GetDeviceInformation` through the session, transport selection, MQTT payload parsing, profiles and a snapshot, one pulled event, and PTZ status and presets. `go test` runs them against a scripted camera on loopback. They do not dial a camera and do not bind UDP 3702.
 
 `examples/connect` reads `-addr`, `-username`, and `-password`, calls `Open` and `Connect`, and prints the bound services, the cached profiles, and one stream URI.
 
@@ -166,6 +182,8 @@ session, err := onvif.Open(cfg,
 
 Media2 (`http://www.onvif.org/ver20/media/wsdl`) is used when that namespace is bound. If Media2 is absent or GetProfiles returns ErrActionNotSupported, the facade tries Media (`http://www.onvif.org/ver10/media/wsdl`). A token stays on the service that issued it.
 
+Use `session.StreamWithTransport(ctx, profile, onvif.TransportUDP)` to request a unicast UDP stream URI. Configure the receiving player for the same transport. `TransportHTTP` selects RTSP over HTTP. The default `Stream` method retains TCP. See [transport and replay](docs/coverage.md#transport-and-replay) for Media1 and Media2 mappings.
+
 ## Discovery
 
 `Discover.Probe` is the public discovery call. It uses a packet connection the caller supplies. The subnet sweep stays off unless the caller sets it.
@@ -196,13 +214,17 @@ if err != nil {
 if _, err := sub.Create(ctx); err != nil {
     return err
 }
+defer func() {
+    cleanup, cancel := context.WithTimeout(context.WithoutCancel(ctx), 3*time.Second)
+    defer cancel()
+    if err := sub.Unsubscribe(cleanup); err != nil {
+        log.Printf("subscription cleanup failed")
+    }
+}()
 if _, err := sub.Pull(ctx); err != nil {
     return err
 }
 if err := sub.Renew(ctx); err != nil {
-    return err
-}
-if err := sub.Unsubscribe(ctx); err != nil {
     return err
 }
 ```
@@ -213,7 +235,7 @@ Each `PullResult.Notifications` entry has the topic, the `tt:Message` time, `Pro
 
 ## Translations
 
-The sample code on every page is Go.
+The English guide tracks main. Translations can lag behind new APIs.
 
 - [English](README.md)
 - [Simplified Chinese](docs/zh/README.md)

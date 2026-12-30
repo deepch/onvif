@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Select UDP, TCP or HTTP tunneling, move to an absolute PTZ position and search archived events. Diagnostics adds MJPEG and MPEG-4 Part 2 playback. The latter requires FFmpeg.
+- Read analytics and MQTT events, manage physical access resources and use the cloud and storage HTTP operations. See [client workflows](docs/coverage.md).
+- Add [device-initiated WSS and WebRTC](docs/uplink.md), with H.264 media and control of existing recording jobs.
+
+## [v0.6.0](https://github.com/deepch/onvif/releases/tag/v0.6.0)
+
 - Play recordings from a selected UTC time and watch live metadata in Diagnostics. The SDK adds a bounded XML and gzip metadata assembler for ordered RTP payloads.
 - Preview and confirm imaging edits across two to eight explicitly selected cameras with sequential verification.
 - Keep the current video codec during encoder edits. Verify camera and configuration identity, advertised options and readback.

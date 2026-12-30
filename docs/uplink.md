@@ -1,6 +1,8 @@
 # Device-initiated HTTP and live H.264
 
-The device opens two independent outbound WSS connections. The first carries HTTP/2 requests from a cloud client back to the device. The second carries signaling messages for a media session. A viewer also connects to the signaling service. The video travels over the negotiated WebRTC connection.
+Use [main](../README.md#use-the-library) with Go 1.26 or newer. The [v0.6.0 release](https://github.com/deepch/onvif/releases/tag/v0.6.0) includes generated [Uplink service bindings](../svc/uplink/) for device configuration. The reverse connection in [uplink](../uplink/), the signaling and media helpers in [rtc](../rtc/) and the [recording job helpers](../recording_job.go) were added after that release.
+
+When both features are enabled, the device opens two independent outbound WSS connections. The first carries HTTP/2 requests from a cloud client back to the device. The second carries signaling messages for a media session. A viewer also connects to the signaling service. The video travels over the negotiated WebRTC connection.
 
 | Public ONVIF source | Scope |
 |---|---|
@@ -24,7 +26,7 @@ go test -count=1 -v ./rtc
 
 ## Device and cloud roles
 
-Use the module imports `github.com/deepch/onvif` and `github.com/deepch/onvif/uplink`. The device supplies its own HTTP handler and token provider. Bind that handler to the configured Uplink UserLevel. Expose only the authorized SOAP services. Never forward arbitrary destinations or expose a general-purpose administrative mux.
+Use the module imports `github.com/deepch/onvif` and `github.com/deepch/onvif/uplink`. The device supplies its own HTTP handler and token provider. Run one Device.Run loop per configured uplink. Bind that handler to the configured Uplink UserLevel. Expose only the authorized SOAP services. Never forward arbitrary destinations or expose a general-purpose administrative mux.
 
 ```go
 func serveCamera(ctx context.Context, address string, services http.Handler,
@@ -68,7 +70,7 @@ func cloudHandler(endpoint string, verify func(*http.Request) bool,
 }
 ```
 
-The one-minute deadline bounds this example. For a persistent connection, use an application lifetime context and explicit shutdown. The caller owns the upgraded connection. Close it when replacing a device session. Device.Run refreshes the token on each attempt and retries with increasing randomized delays capped at 30 seconds. HTTP/2 sends a health probe after 15 idle seconds and waits 10 seconds for a response. Device.Serve makes one attempt. Recreate subscriptions when a replacement connection arrives. Avoid replaying state changes after an ambiguous failure.
+The one-minute deadline bounds this example. The device reconnects when the handler returns and closes the socket. For a persistent connection, use an application lifetime context and explicit shutdown. The caller owns the upgraded connection. Close it when replacing a device session. Device.Run refreshes the token on each attempt and retries with increasing randomized delays capped at 30 seconds. HTTP/2 sends a health probe after 15 idle seconds and waits 10 seconds for a response. Device.Serve makes one attempt. Recreate subscriptions when a replacement connection arrives. Avoid replaying state changes after an ambiguous failure.
 
 Use Session.WatchEvents as shown in [event recovery](coverage.md#event-recovery). For an authorized existing job the following callback starts recording and reads back the observed state. Pass false to request Idle. State may lag the requested mode.
 
@@ -138,7 +140,7 @@ func view(ctx context.Context, signal rtc.Signaling, cameraID string,
 }
 ```
 
-Supply paced Annex B samples with duration and parameter sets on keyframes. The viewer callback receives RTP payloads, which can contain partial or aggregated NAL units. The application handles depacketization, decoding and encoder response to PLI or FIR. MaintainPublisher re-registers after disconnect and can obtain a fresh token. Cancel the context to stop. Use an application deadline for all sessions.
+Pass a non-nil requestKeyframe callback that returns promptly. Supply paced Annex B samples with duration and parameter sets on keyframes. The viewer callback receives RTP payloads, which can contain partial or aggregated NAL units. The application handles depacketization, decoding and encoder response to PLI or FIR. MaintainPublisher re-registers after disconnect and can obtain a fresh token. Cancel the context to stop. Use an application deadline for all sessions.
 
 A signaling service calls rtc.Accept once per authenticated upgrade with a server-assigned identity. Store each returned Endpoint only until it is paired or times out. Close unmatched endpoints. To start one session, call `rtc.Relay(ctx, device, viewer, iceServers, authorize)`. The callback must authorize the viewer, device, requested profile and connect token together. Relay owns both endpoints and closes them on exit. Supply trusted ICE servers for networks requiring STUN or TURN. Restrict addresses through Signaling.API when necessary. The local test permits only loopback candidates.
 

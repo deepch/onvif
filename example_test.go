@@ -10,8 +10,6 @@ import (
 	"github.com/deepch/onvif"
 	"github.com/deepch/onvif/schema"
 	"github.com/deepch/onvif/svc/device"
-	"github.com/deepch/onvif/svc/media"
-	"github.com/deepch/onvif/svc/media2"
 	"github.com/deepch/onvif/svc/ptz"
 )
 
@@ -85,11 +83,9 @@ func ExampleSession_Call() {
 // Profiles prefers Media2 when the camera advertises it and caches the
 // list. Each profile keeps the service that issued its token.
 //
-// The library has no snapshot facade over Media2 and Media. Ask the
-// service that issued the profile token for its snapshot URI with the
-// generated svc call, then let Snapshot download the image with the
-// session credentials.
-func ExampleSession_Snapshot() {
+// SnapshotForProfile requests the URI from the issuing service and downloads
+// the image with the session credentials.
+func ExampleSession_SnapshotForProfile() {
 	camera := exampleCamera()
 	defer camera.Close()
 
@@ -110,25 +106,10 @@ func ExampleSession_Snapshot() {
 	for _, p := range profiles.Profiles {
 		fmt.Printf("%s %s %s\n", p.Name, p.Token, p.Service)
 	}
-	profile := profiles.Profiles[0]
-	token := schema.ReferenceToken(profile.Token)
-
-	var uri string
-	if onvif.SameNamespace(profile.Service, onvif.NamespaceMedia2) {
-		resp, err := media2.GetSnapshotUri(ctx, session, media2.GetSnapshotUriRequest{ProfileToken: token})
-		if err != nil {
-			log.Fatal(err)
-		}
-		uri = resp.Uri
-	} else {
-		resp, err := media.GetSnapshotUri(ctx, session, media.GetSnapshotUriRequest{ProfileToken: token})
-		if err != nil {
-			log.Fatal(err)
-		}
-		uri = resp.MediaUri.Uri
+	if len(profiles.Profiles) == 0 {
+		log.Fatal("no profiles")
 	}
-
-	image, mediaType, err := session.Snapshot(ctx, uri)
+	image, mediaType, err := session.SnapshotForProfile(ctx, profiles.Profiles[0])
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -285,4 +266,44 @@ func ExampleWithResponseBody() {
 	// Output:
 	// model: Scripted Camera
 	// raw answer kept: true
+}
+
+// Request a URI for unicast RTP over UDP. The media reader must also select
+// UDP. A real device URI can carry credentials, so avoid logging it.
+func ExampleSession_StreamWithTransport() {
+	camera := exampleCamera()
+	defer camera.Close()
+	session, err := onvif.Open(onvif.Config{Endpoint: camera.URL + exampleDevicePath})
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer session.Close()
+	ctx := context.Background()
+	if err := session.Connect(ctx); err != nil {
+		log.Fatal(err)
+	}
+	list, err := session.Profiles(ctx)
+	if err != nil {
+		log.Fatal(err)
+	}
+	if len(list.Profiles) == 0 {
+		log.Fatal("no profiles")
+	}
+	stream, err := session.StreamWithTransport(ctx, list.Profiles[0], onvif.TransportUDP)
+	if err != nil {
+		log.Fatal(err)
+	}
+	fmt.Println(stream.Uri != "")
+	// Output: true
+}
+
+// Decode one ONVIF JSON event delivered by an MQTT subscriber.
+func ExampleParseMQTTEvent() {
+	payload := []byte(`{"UtcTime":"2026-01-01T00:00:00Z","Source":{"Input":"1"},"Data":{"Count":42}}`)
+	event, err := onvif.ParseMQTTEvent("gate/onvif-ej/RuleEngine/LineDetector/Crossed/&1", payload)
+	if err != nil {
+		log.Fatal(err)
+	}
+	fmt.Println(string(event.Data["Count"]))
+	// Output: 42
 }
