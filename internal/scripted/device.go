@@ -80,7 +80,17 @@ func WithUnauthorizedOnce() Option {
 	}
 }
 
+// Camera configures an in-memory camera for the virtual package.
+type Camera struct {
+	Model, StreamURI string
+	Authorize        func(*http.Request) bool
+}
+
+// Handler returns a standalone handler without opening a socket.
+func Handler(c Camera) http.Handler { return &device{camera: &c} }
+
 type device struct {
+	camera     *Camera
 	cfg        config
 	challenged atomic.Bool
 }
@@ -99,6 +109,11 @@ func New(opts ...Option) *httptest.Server {
 }
 
 func (d *device) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	if d.camera != nil && d.camera.Authorize != nil && !d.camera.Authorize(r) {
+		w.Header().Set("WWW-Authenticate", `Basic realm="onvif"`)
+		w.WriteHeader(http.StatusUnauthorized)
+		return
+	}
 	if d.cfg.unauthorizedOnce && d.challenged.CompareAndSwap(false, true) {
 		w.Header().Set("WWW-Authenticate", `Basic realm="onvif"`)
 		w.WriteHeader(http.StatusUnauthorized)
@@ -113,6 +128,10 @@ func (d *device) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, 1<<20))
 	if err != nil {
 		writeFault(w, "The request body could not be read.")
+		return
+	}
+	if d.camera != nil && !validEnvelope(body) {
+		writeFault(w, "Invalid SOAP envelope")
 		return
 	}
 	op, err := operation(body)
@@ -130,17 +149,41 @@ func (d *device) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	// the operation. Event actions are CreatePullPointSubscription and
 	// PullMessages. Renew and Unsubscribe are the WS-BaseNotification
 	// elements of those names.
+	if d.camera != nil {
+		allowed := map[string]string{"GetDeviceInformation": deviceNS, "GetSystemDateAndTime": deviceNS, "GetServices": deviceNS, "GetCapabilities": deviceNS, "CreatePullPointSubscription": eventNS, "PullMessages": eventNS, "Renew": wsntNS, "Unsubscribe": wsntNS}
+		if op.local == "GetProfiles" || op.local == "GetStreamUri" {
+			if op.space != MediaNamespace && op.space != Media2Namespace {
+				writeFault(w, "Unknown service")
+				return
+			}
+		} else if op.space == "" || allowed[op.local] != op.space {
+			writeFault(w, "Unknown operation")
+			return
+		}
+		if op.local == "GetDeviceInformation" {
+			writeSOAP(w, envelope(`<tds:GetDeviceInformationResponse><tds:Manufacturer>Virtual</tds:Manufacturer><tds:Model>`+escape(d.camera.Model)+`</tds:Model><tds:FirmwareVersion>1</tds:FirmwareVersion><tds:SerialNumber>fixture</tds:SerialNumber><tds:HardwareId>virtual</tds:HardwareId></tds:GetDeviceInformationResponse>`), deviceNS+"/GetDeviceInformationResponse")
+			return
+		}
+	}
 	switch op.local {
 	case "GetSystemDateAndTime":
-		writeSOAP(w, systemDateAndTimeResponse(), deviceNS+"/GetSystemDateAndTimeResponse")
+		when := FixedUTC()
+		if d.camera != nil {
+			when = time.Now().UTC()
+		}
+		writeSOAP(w, systemDateAndTimeResponse(when), deviceNS+"/GetSystemDateAndTimeResponse")
 	case "GetServices":
-		writeSOAP(w, servicesResponse(base), deviceNS+"/GetServicesResponse")
+		writeSOAP(w, servicesResponse(base, d.camera != nil), deviceNS+"/GetServicesResponse")
 	case "GetCapabilities":
 		writeSOAP(w, capabilitiesResponse(base, d.cfg.malformed), deviceNS+"/GetCapabilitiesResponse")
 	case "GetProfiles":
 		serveProfiles(w, op.space)
 	case "GetStreamUri":
-		serveStreamURI(w, op.space, body)
+		uri := ""
+		if d.camera != nil {
+			uri = d.camera.StreamURI
+		}
+		serveStreamURI(w, op.space, body, uri)
 	case "CreatePullPointSubscription":
 		writeSOAP(w, pullPointSubscriptionResponse(base), eventNS+"/EventPortType/CreatePullPointSubscriptionResponse")
 	case "PullMessages":
@@ -239,8 +282,8 @@ func faultDocument(reason string) string {
 		`</s:Fault></s:Body></s:Envelope>`
 }
 
-func systemDateAndTimeResponse() string {
-	when := dateTimeXML(FixedUTC())
+func systemDateAndTimeResponse(now time.Time) string {
+	when := dateTimeXML(now)
 	return envelope(
 		`<tds:GetSystemDateAndTimeResponse>` +
 			`<tds:SystemDateAndTime>` +
@@ -268,11 +311,15 @@ func dateTimeXML(t time.Time) string {
 		`</tt:Date>`
 }
 
-func servicesResponse(base string) string {
+func servicesResponse(base string, events bool) string {
+	extra := ""
+	if events {
+		extra = serviceXML(eventNS, base+"/onvif/events", 2, 6)
+	}
 	return envelope(
 		`<tds:GetServicesResponse>` +
 			serviceXML(MediaNamespace, base+MediaPath, 2, 42) +
-			serviceXML(Media2Namespace, base+Media2Path, 2, 60) +
+			serviceXML(Media2Namespace, base+Media2Path, 2, 60) + extra +
 			`</tds:GetServicesResponse>`,
 	)
 }
@@ -332,4 +379,52 @@ func capabilitiesResponse(base string, malformed bool) string {
 			extra +
 			`</tds:GetCapabilitiesResponse>`,
 	)
+}
+
+func validEnvelope(b []byte) bool {
+	d := xml.NewDecoder(bytes.NewReader(b))
+	depth, roots, bodies, ops := 0, 0, 0, 0
+	inBody := false
+	for {
+		tok, e := d.Token()
+		if e == io.EOF {
+			return depth == 0 && roots == 1 && bodies == 1 && ops == 1
+		}
+		if e != nil {
+			return false
+		}
+		switch t := tok.(type) {
+		case xml.StartElement:
+			depth++
+			switch depth {
+			case 1:
+				roots++
+				if t.Name != (xml.Name{Space: soapNS, Local: "Envelope"}) {
+					return false
+				}
+			case 2:
+				inBody = t.Name == (xml.Name{Space: soapNS, Local: "Body"})
+				if inBody {
+					bodies++
+				} else if t.Name != (xml.Name{Space: soapNS, Local: "Header"}) {
+					return false
+				}
+			case 3:
+				if inBody {
+					ops++
+				}
+			}
+			if depth > 64 || depth > 2 && t.Name.Local == "Body" {
+				return false
+			}
+		case xml.EndElement:
+			depth--
+		case xml.Directive:
+			return false
+		case xml.CharData:
+			if depth == 0 && len(bytes.TrimSpace(t)) != 0 {
+				return false
+			}
+		}
+	}
 }
