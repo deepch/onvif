@@ -69,12 +69,13 @@ func (c *fakeCam) heldPulls() int {
 }
 
 type fakeProfile struct {
-	Token   string
-	Name    string
-	URI     string
-	Encoder string
-	Source  string
-	PTZ     bool
+	OmitConfigurations bool
+	Token              string
+	Name               string
+	URI                string
+	Encoder            string
+	Source             string
+	PTZ                bool
 	// encoder fields
 	Encoding string
 	Width    int
@@ -302,7 +303,12 @@ func (c *fakeCam) answer(op string, body []byte) (string, bool) {
 		var b strings.Builder
 		b.WriteString(`<tr2:GetProfilesResponse>`)
 		for _, p := range c.profiles {
-			fmt.Fprintf(&b, `<tr2:Profiles token="%s" fixed="false"><tr2:Name>%s</tr2:Name><tr2:Configurations>`, p.Token, p.Name)
+			fmt.Fprintf(&b, `<tr2:Profiles token="%s" fixed="false"><tr2:Name>%s</tr2:Name>`, p.Token, p.Name)
+			if p.OmitConfigurations {
+				b.WriteString(`</tr2:Profiles>`)
+				continue
+			}
+			b.WriteString(`<tr2:Configurations>`)
 			if p.Source != "" {
 				fmt.Fprintf(&b, `<tr2:VideoSource token="vsc-%s"><tt:Name>vs</tt:Name><tt:UseCount>1</tt:UseCount><tt:SourceToken>%s</tt:SourceToken></tr2:VideoSource>`, p.Token, p.Source)
 			}

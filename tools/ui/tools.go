@@ -1037,7 +1037,7 @@ func (a *app) profileDetail(ctx context.Context, session *onvif.Session, run *to
 				return nil, errNoEncoder
 			}
 			for _, mp := range resp.Profiles {
-				c := mp.Configurations
+				c := val(mp.Configurations)
 				found[onvif.NamespaceMedia2+"\x00"+string(mp.Token)] = profileDetail{
 					VideoSource:  string(val(c.VideoSource).SourceToken),
 					VideoEncoder: string(val(c.VideoEncoder).Token),

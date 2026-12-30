@@ -504,3 +504,24 @@ func TestMediaEncoderIntegerRate(t *testing.T) {
 		}
 	}
 }
+
+func TestMedia2ProfileWithoutConfigurations(t *testing.T) {
+	profiles := twoProfiles()
+	profiles[1].OmitConfigurations = true
+	cam := newFakeCam(t, profiles[1], profiles[0])
+	a := newApp()
+	connectTo(t, testServer(t, a).URL, cam)
+	for _, tc := range []struct {
+		token string
+		want  profileDetail
+	}{
+		{"p2", profileDetail{}},
+		{"p1", profileDetail{VideoSource: "src1", VideoEncoder: "enc1", PTZConfig: "ptz-p1", PTZNode: "node1"}},
+	} {
+		p := onvif.Profile{Token: tc.token, Service: onvif.NamespaceMedia2}
+		got, err := a.profileDetail(t.Context(), a.session, a.newRun("media"), p)
+		if err != nil || got != tc.want {
+			t.Errorf("profile %s: got %+v, %v, want %+v", tc.token, got, err, tc.want)
+		}
+	}
+}
