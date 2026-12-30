@@ -127,6 +127,14 @@ func TestRecoverySoak(t *testing.T) {
 	if os.Getenv("ONVIF_SOAK") != "1" {
 		t.Skip("set ONVIF_SOAK=1 for two minutes of TLS reconnects")
 	}
+	duration := 2 * time.Minute
+	if value := os.Getenv("ONVIF_SOAK_DURATION"); value != "" {
+		var err error
+		duration, err = time.ParseDuration(value)
+		if err != nil || duration < 2*time.Minute {
+			t.Fatal("ONVIF_SOAK_DURATION must be at least 2m")
+		}
+	}
 	before := measure()
 	const clients = 8
 	var round, opens, gaps, events atomic.Int32
@@ -136,7 +144,7 @@ func TestRecoverySoak(t *testing.T) {
 	}}.Handler()
 	server := httptest.NewTLSServer(handler)
 	defer server.Close()
-	ctx, cancel := context.WithTimeout(t.Context(), 2*time.Minute)
+	ctx, cancel := context.WithTimeout(t.Context(), duration)
 	defer cancel()
 	var wg sync.WaitGroup
 	for range clients {

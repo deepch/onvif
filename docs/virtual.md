@@ -48,3 +48,5 @@ The two-minute soak uses eight clients on one TLS server, rotates credentials ev
 ## Firmware regression fixtures
 
 Run `go test -count=1 -run 'TestDeviceIOSpellings|TestPull' .`. The [namespace tests](../arch_test.go) cover DeviceIO casing. The [subscription fixtures](../subscription_pull_test.go) check a literal percent in a subscription path across timeout fallback, renewal and unsubscribe, device-supplied PullMessages limits, and terminal authorization faults. These synthetic regressions reproduce cases recorded in the repository. They do not establish compatibility with a specific firmware build.
+
+For a longer recovery run set `ONVIF_SOAK_DURATION` to a Go duration of at least two minutes and allow time for shutdown. For example, run `ONVIF_SOAK=1 ONVIF_SOAK_DURATION=2h go test -timeout 125m -race -v -count=1 -run '^TestRecoverySoak$' ./virtual`. The process logs heap after GC, goroutines and file descriptors every 20 seconds. Run on a machine that will stay awake. A recovery gap indicates possible event loss.
