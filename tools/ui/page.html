@@ -62,10 +62,13 @@
       <pre id="comparison"></pre>
       <details><summary>Service tree</summary><div id="service-tree"></div></details>
       <div class="inspect-row">
+        <select aria-label="Track transport" id="track-transport"><option value="">RTSP/TCP</option><option value="udp">RTP/UDP</option><option value="http">RTSP over HTTP</option></select>
+        <button id="watch-video" class="quiet">Watch profile video</button>
         <button id="watch-metadata" class="quiet">Watch profile metadata</button>
         <button id="stop-track" class="quiet" hidden>Stop track</button>
       </div>
       <output id="track-note" role="status"></output>
+      <img id="track-jpeg" alt="Camera video" hidden>
       <video id="archive-player" muted playsinline controls hidden></video>
       <details id="history"><summary>Recording archive</summary>
         <p>Find up to 100 recordings and inspect their masked replay addresses.</p>
@@ -2548,6 +2551,8 @@
 
   var trackSocket, trackURL;
   function stopTrack() {
+    el("track-jpeg").hidden=true;
+    el("track-jpeg").removeAttribute("src");
     var old = trackSocket;
     trackSocket = null;
     if (old) old.close();
@@ -2565,6 +2570,7 @@
   el("inspect").addEventListener("close", stopTrack);
   function openTrack(request) {
     stopTrack();
+    request.transport=el("track-transport").value;
     request.generation = diagnostics.generation;
     var socket = trackSocket = new WebSocket("ws://" + location.host + "/api/track");
     var player = el("archive-player"), note = el("track-note");
@@ -2589,6 +2595,14 @@
     socket.onmessage = function(event) {
       if (socket !== trackSocket) return;
       if (typeof event.data !== "string") {
+        if(new Uint8Array(event.data)[0]===255){
+          if(trackURL)URL.revokeObjectURL(trackURL);
+          var img=el("track-jpeg");
+          img.src=trackURL=URL.createObjectURL(new Blob([event.data],{type:"image/jpeg"}));
+          img.hidden=false;
+          note.textContent="Video";
+          return;
+        }
         if (pending.length >= 180) return fail();
         pending.push(event.data); append();return;
       }
@@ -2607,13 +2621,18 @@
           buffer.onupdateend=append;
           buffer.onerror=fail;
           append();
-          note.textContent="Replay from "+request.start;
+          note.textContent=request.start?"Replay from "+request.start:"Live video";
           player.play().catch(function(){});
         } catch (_) {fail();}
       },{once:true});
     };
     socket.onclose=function(){if(socket===trackSocket)note.textContent="Stream closed. Select a time or profile to reconnect.";};
   }
+  el("watch-video").onclick=function(){
+    var p=selectedProfile();
+    if(!p)return inspectStatus("Select a media profile first.");
+    openTrack({video:true,profile:{token:p.token,service:p.service}});
+  };
   el("watch-metadata").onclick=function(){
     var p=selectedProfile();
     if(!p)return inspectStatus("Select a media profile first.");

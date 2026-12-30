@@ -2,11 +2,45 @@
 
 The client targets the [ONVIF 26.06 interfaces](https://www.onvif.org/profiles/specifications/). This guide records implemented workflows and test boundaries. No profile certification or hardware qualification is claimed.
 
-| Client use case | Implemented | Outside the tested scope |
-|---|---|---|
-| [T](https://www.onvif.org/profiles/profile-t/) live video | Media2 or Media1 profiles, RTSP URI, JPEG retrieval, PTZ, imaging options, confirmed multi-camera imaging edits, current-codec encoder updates with readback, PullPoint. Browser playback with H.264 or H.265 and optional AAC-LC. | Browser HEVC support varies. No talkback, G.711 transcoding or comprehensive profile conformance run. |
-| [G](https://www.onvif.org/profiles/profile-g/) recordings | Search scope, paged results, bounded token cleanup, replay URI, archive list, masked address and UTC playback over RTSP/TCP in Diagnostics. | Forward H.264/H.265 video at normal speed with increasing timestamps. No reverse, audio, B-frame reordering or speed controls. |
-| [M](https://www.onvif.org/profiles/profile-m/) metadata | Read live ONVIF metadata over interleaved RTSP, assemble ordered XML or gzip RTP payloads, parse MetadataStream documents, typed analytics, PTZ and event fields, original XML, normalized topic paths, event gaps. | EXI, RTP reordering, vendor extension semantics and MQTT delivery require separate integration. |
+## Client requirements and evidence
+
+This is a selection of client requirements from the [ONVIF comparison workbook v2.7](https://www.onvif.org/wp-content/uploads/2026/12/onvif-profile-feature-overview-v2-7.xlsx) dated 23 December 2026. M means mandatory and C means conditional when the relevant functionality is supported. A tested operation covers only the scenario shown. Consult each linked specification for the complete conditions and alternatives. All six current workbook profiles require Digest and service capability queries.
+
+| Client | M examples | C examples | Implemented and exercised locally | Remaining limits |
+|---|---|---|---|---|
+| [T 1.0](https://www.onvif.org/wp-content/uploads/2018/09/ONVIF_Profile_T_Specification_v1-0.pdf) | H.264 and H.265, encoder and imaging settings, absolute and continuous PTZ, PullPoint, motion and tampering | Audio, PTZ presets, relays | Media1 and Media2 URI selection, encoder readback, generic PTZ moves, event subscription, Diagnostics playback | Browser HEVC support varies. Alarm semantics and talkback need separate verification. |
+| [G 1.1](https://www.onvif.org/wp-content/uploads/2025/11/ONVIF-Profile-G-Specification-v1-1.pdf) | Recording and event search, replay of H.264, MPEG-4 Part 2 and MJPEG | Recording control and configurable timeout | Paged searches, EndSearch on failure, UTC PLAY with onvif-replay, JPEG output from RTP fixtures | Forward video only. No replay audio, RTP extension interpretation, speed controls or reverse playback. Reverse is optional. |
+| [M 1.1](https://www.onvif.org/wp-content/uploads/2024/04/onvif-profile-m-specification-v1-1.pdf) | Supported metadata, ready profile and metadata reception | MQTT, rule processing, video | SupportedMetadata, Analytics, XML and gzip assembly, PullPoint, broker configuration and JSON delivery | No EXI, RTP reordering or comprehensive object classification tests. |
+| [S 1.3](https://www.onvif.org/wp-content/uploads/2019/12/ONVIF_Profile_-S_Specification_v1-3.pdf) | Media1 streaming and MJPEG | H.264 and PTZ | URI selection, MJPEG packet decoding and PTZ | Legacy profile removed from v2.7. [Deprecation timetable](https://www.onvif.org/profiles/profile-s/). |
+| [A 1.0](https://www.onvif.org/wp-content/uploads/2017/06/ONVIF_Profile_A_Specification_v1-0.pdf) | Access profiles, credentials, schedules and change events | Special days and anti-passback reset | Paged inventory, profile and schedule writes | Credential writes and change-event semantics need device validation. |
+| [C 1.0](https://www.onvif.org/wp-content/uploads/2017/01/2013_12_ONVIF_Profile_C_Specification_v1-0.pdf) | Doors, points, areas, door control and access decisions | External authorization events, duress | Inventory, state reads, lock, unlock, timed access and explicit authorization | No end-to-end controller or area-state verification. |
+| [D 1.0](https://www.onvif.org/wp-content/uploads/2021/06/onvif-profile-d-specification-v1-0.pdf) | Door and point state, decisions and door configuration events | Credential lists and door management | Door and access point requests against SOAP fixtures | No peripheral hardware or complete notification sequence. |
+
+Run `python3 tools/check_profiles.py` from the repository root with Go and FFmpeg installed. Pass letters to select scenarios, for example `python3 tools/check_profiles.py T G M S`. The script runs named tests in each module and fails on skips or missing tests. It checks selected client workflows. Only the [ONVIF product register](https://www.onvif.org/conformant-products/) establishes listed product conformance.
+
+### Transport and replay
+
+`Session.StreamWithTransport` and `Session.ReplayWithTransport` return URIs. The existing Stream and ReplayURI methods retain TCP defaults. In Diagnostics choose the transport before opening video, metadata or an archive. The main preview is unchanged.
+
+| Option | Media1 and replay | Media2 | Diagnostics reader |
+|---|---|---|---|
+| TransportTCP | RTSP | RTSP | Interleaved TCP |
+| TransportUDP | UDP | RtspUnicast | RTP/UDP unicast |
+| TransportHTTP | HTTP | RtspOverHttp | RTSP and RTP tunneled over HTTP |
+
+T and M accept UDP or HTTP tunneling. TestMetadataTransports receives actual metadata packets over all three transports. TestLegacyVideo decodes synthetic RTP frames. MJPEG uses RFC 2435 with standard Huffman tables. MPEG-4 Part 2 needs a trusted FFmpeg executable on PATH. It reads a local pipe and emits JPEG frames. H.264 and H.265 use the existing browser media pipeline.
+
+AbsoluteMove uses generic pan and tilt coordinates from -1 to 1 and zoom from 0 to 1. Check advertised position spaces first. FindEvents accepts a bounded interval in either direction, a search scope, an event filter, a start-state flag and a limit of 1 to 1000. Both archive searches can return partial results with an error.
+
+### MQTT and physical access
+
+Use EventBrokers, ConfigureBroker and RemoveBroker for camera-side configuration. Check the broker destination before sending credentials. To receive [Core section 9.12.6](https://www.onvif.org/specs/core/ONVIF-Core-Specification.pdf) JSON events independently, run `cd tools/mqtt` then `go run . -broker ssl://broker.example:8883 -prefix gate`. The command subscribes to gate/onvif-ej/# and reads MQTT_USERNAME and MQTT_PASSWORD only for ssl or wss. It exits on connection loss. Topic paths may identify people or devices. ParseMQTTEvent preserves nested JSON values.
+
+Doors, AccessPoints, Areas, AccessProfiles, Credentials and Schedules follow opaque page references and accept limits from 1 to 10000. List errors can return partial data. Use DoorState and AccessPointState for current state. LockDoor, UnlockDoor, AccessDoor, ExternalAuthorization and the Set methods change physical access or stored policy. Only invoke them for authorized targets. Tests use loopback services.
+
+### Cloud and storage
+
+The cloud package follows the public 25.12 [Cloud Integration](https://www.onvif.org/yaml/cloudintegration.yaml) and [Storage Configuration Renewal](https://www.onvif.org/yaml/storagerenewal.yaml) OpenAPI files. Give cloud.Client an HTTPS BaseURL and an authenticated HTTP client per service. It refuses redirects and caps replies at 1 MiB. StartDeviceSharing, DeviceSharingCompleted, AvailableFWImages and RenewStorage have local TLS tests. Keep returned temporary credentials private, validate storage destinations separately and schedule renewal before expiration. Authentication provisioning, firmware installation and storage uploads remain application responsibilities. [Profile V RC2](https://www.onvif.org/profiles/profile-v/) and its member-only security add-on are outside the public matrix. The cloud checks exercise only the four published HTTP operations.
 
 The generator consumes 25 service WSDLs. Its 614 service operations and 13 notification operations include low-level calls that can alter camera state. The UI full test restricts operations to selected reads. Test doubles do not prove that a particular camera implements an operation it advertises.
 

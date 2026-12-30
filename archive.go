@@ -26,7 +26,38 @@ func (s *Session) Recordings(ctx context.Context, scope schema.SearchScope, limi
 	if e != nil {
 		return nil, e
 	}
-	token := start.SearchToken
+	return collectSearch(ctx, s, start.SearchToken, limit, func(n int, wait string) ([]schema.RecordingInformation, schema.SearchState, error) {
+		page, e := search.GetRecordingSearchResults(ctx, s, search.GetRecordingSearchResultsRequest{SearchToken: start.SearchToken, MaxResults: &n, WaitTime: &wait})
+		if e != nil {
+			return nil, "", e
+		}
+		return page.ResultList.RecordingInformation, page.ResultList.SearchState, nil
+	})
+}
+
+// FindEvents searches recordings in either time direction. It pages through
+// GetEventSearchResults, returns partial results and always ends a started search.
+func (s *Session) FindEvents(ctx context.Context, from, to time.Time, scope schema.SearchScope, filter schema.EventFilter, includeStart bool, limit int) ([]schema.FindEventResult, error) {
+	if from.IsZero() || to.IsZero() || from.Equal(to) || limit < 1 || limit > 1000 {
+		return nil, errors.New("onvif: invalid event interval or limit")
+	}
+	ctx, cancel := context.WithTimeout(ctx, time.Minute)
+	defer cancel()
+	end := to.UTC().Format(time.RFC3339Nano)
+	start, e := search.FindEvents(ctx, s, search.FindEventsRequest{StartPoint: from.UTC().Format(time.RFC3339Nano), EndPoint: &end, Scope: scope, SearchFilter: filter, IncludeStartState: includeStart, MaxMatches: &limit, KeepAliveTime: "PT30S"})
+	if e != nil {
+		return nil, e
+	}
+	return collectSearch(ctx, s, start.SearchToken, limit, func(n int, wait string) ([]schema.FindEventResult, schema.SearchState, error) {
+		page, e := search.GetEventSearchResults(ctx, s, search.GetEventSearchResultsRequest{SearchToken: start.SearchToken, MaxResults: &n, WaitTime: &wait})
+		if e != nil {
+			return nil, "", e
+		}
+		return page.ResultList.Result, page.ResultList.SearchState, nil
+	})
+}
+
+func collectSearch[T any](ctx context.Context, s *Session, token schema.JobToken, limit int, next func(int, string) ([]T, schema.SearchState, error)) (out []T, err error) {
 	if token == "" {
 		return nil, errors.New("onvif: missing search token")
 	}
@@ -41,13 +72,13 @@ func (s *Session) Recordings(ctx context.Context, scope schema.SearchScope, limi
 	wait := "PT2S"
 	for len(out) < limit {
 		n := limit - len(out)
-		page, e := search.GetRecordingSearchResults(ctx, s, search.GetRecordingSearchResultsRequest{SearchToken: token, MaxResults: &n, WaitTime: &wait})
+		items, state, e := next(n, wait)
 		if e != nil {
 			return out, e
 		}
-		items := page.ResultList.RecordingInformation
+
 		out = append(out, items[:min(n, len(items))]...)
-		if page.ResultList.SearchState == "Completed" {
+		if state == "Completed" {
 			break
 		}
 		if len(items) == 0 {
@@ -64,10 +95,19 @@ func (s *Session) Recordings(ctx context.Context, scope schema.SearchScope, limi
 // ReplayURI requests a unicast RTSP archive URI. The caller must validate
 // its destination and supply the playback range to the RTSP client.
 func (s *Session) ReplayURI(ctx context.Context, token string) (string, error) {
+	return s.ReplayWithTransport(ctx, token, TransportTCP)
+}
+
+// ReplayWithTransport requests a recording URI for a chosen transport.
+func (s *Session) ReplayWithTransport(ctx context.Context, token string, t StreamTransport) (string, error) {
+	protocol, _, err := t.protocols()
+	if err != nil {
+		return "", err
+	}
 	if token == "" {
 		return "", errors.New("onvif: empty recording token")
 	}
-	r, e := replay.GetReplayUri(ctx, s, replay.GetReplayUriRequest{RecordingToken: schema.ReferenceToken(token), StreamSetup: schema.StreamSetup{Stream: mediaStreamUnicast, Transport: schema.Transport{Protocol: mediaTransportRTSP}}})
+	r, e := replay.GetReplayUri(ctx, s, replay.GetReplayUriRequest{RecordingToken: schema.ReferenceToken(token), StreamSetup: schema.StreamSetup{Stream: mediaStreamUnicast, Transport: schema.Transport{Protocol: protocol}}})
 	if e != nil {
 		return "", e
 	}

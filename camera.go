@@ -160,3 +160,15 @@ var (
 	// ErrInvalidSnapshotURI matches malformed or non-HTTP snapshot addresses.
 	ErrInvalidSnapshotURI = errors.New("onvif: invalid snapshot URI")
 )
+
+// AbsoluteMove uses ONVIF generic position spaces with the device's default
+// speed. Pan and tilt range from -1 to 1, zoom from 0 to 1.
+func (s *Session) AbsoluteMove(ctx context.Context, token string, pan, tilt, zoom float64) error {
+	if strings.TrimSpace(token) == "" || !(pan >= -1 && pan <= 1 && tilt >= -1 && tilt <= 1 && zoom >= 0 && zoom <= 1) {
+		return errors.New("onvif: invalid absolute position or token")
+	}
+	xy := "http://www.onvif.org/ver10/tptz/PanTiltSpaces/PositionGenericSpace"
+	z := "http://www.onvif.org/ver10/tptz/ZoomSpaces/PositionGenericSpace"
+	_, err := ptz.AbsoluteMove(ctx, s, ptz.AbsoluteMoveRequest{ProfileToken: schema.ReferenceToken(token), Position: schema.PTZVector{PanTilt: &schema.Vector2D{X: &pan, Y: &tilt, Space: &xy}, Zoom: &schema.Vector1D{X: zoom, Space: &z}}})
+	return err
+}
