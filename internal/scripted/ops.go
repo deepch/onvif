@@ -43,7 +43,7 @@ func serveProfiles(w http.ResponseWriter, space string) {
 	}
 }
 
-func serveStreamURI(w http.ResponseWriter, space string, body []byte) {
+func serveStreamURI(w http.ResponseWriter, space string, body []byte, uri string) {
 	token, ok := profileToken(body)
 	switch space {
 	case MediaNamespace:
@@ -51,13 +51,19 @@ func serveStreamURI(w http.ResponseWriter, space string, body []byte) {
 			writeFault(w, "The profile token is not known.")
 			return
 		}
-		writeSOAP(w, media1StreamURI(), MediaNamespace+"/GetStreamUriResponse")
+		if uri == "" {
+			uri = media1URI
+		}
+		writeSOAP(w, media1StreamURI(uri), MediaNamespace+"/GetStreamUriResponse")
 	case Media2Namespace:
 		if !ok || token != media2Token {
 			writeFault(w, "The profile token is not known.")
 			return
 		}
-		writeSOAP(w, media2StreamURI(), Media2Namespace+"/GetStreamUriResponse")
+		if uri == "" {
+			uri = media2URI
+		}
+		writeSOAP(w, media2StreamURI(uri), Media2Namespace+"/GetStreamUriResponse")
 	default:
 		writeFault(w, "The operation is not supported.")
 	}
@@ -116,11 +122,11 @@ func media2Profiles() string {
 	)
 }
 
-func media1StreamURI() string {
+func media1StreamURI(uri string) string {
 	return serviceEnvelope(
 		`<trt:GetStreamUriResponse xmlns:trt="` + MediaNamespace + `" xmlns:tt="` + schemaNS + `">` +
 			`<trt:MediaUri>` +
-			`<tt:Uri>` + media1URI + `</tt:Uri>` +
+			`<tt:Uri>` + escape(uri) + `</tt:Uri>` +
 			`<tt:InvalidAfterConnect>false</tt:InvalidAfterConnect>` +
 			`<tt:InvalidAfterReboot>false</tt:InvalidAfterReboot>` +
 			`<tt:Timeout>` + streamTimeout + `</tt:Timeout>` +
@@ -129,10 +135,10 @@ func media1StreamURI() string {
 	)
 }
 
-func media2StreamURI() string {
+func media2StreamURI(uri string) string {
 	return serviceEnvelope(
 		`<tr2:GetStreamUriResponse xmlns:tr2="` + Media2Namespace + `">` +
-			`<tr2:Uri>` + media2URI + `</tr2:Uri>` +
+			`<tr2:Uri>` + escape(uri) + `</tr2:Uri>` +
 			`</tr2:GetStreamUriResponse>`,
 	)
 }
