@@ -2,6 +2,10 @@
 
 The client targets the [ONVIF 26.06 interfaces](https://www.onvif.org/profiles/specifications/). This guide records implemented workflows and test boundaries. No profile certification or hardware qualification is claimed.
 
+## Version and scope
+
+This matrix describes `main`. For [v0.6.0](https://github.com/deepch/onvif/releases/tag/v0.6.0), use the [release matrix](https://github.com/deepch/onvif/blob/v0.6.0/docs/coverage.md). The root SDK requests media URIs and controls devices. Diagnostics opens RTSP connections and renders video. The separate `rtc` and `uplink` packages handle device-initiated connections.
+
 ## Client requirements and evidence
 
 This is a selection of client requirements from the [ONVIF comparison workbook v2.7](https://www.onvif.org/wp-content/uploads/2026/12/onvif-profile-feature-overview-v2-7.xlsx) dated 23 December 2026. M means mandatory and C means conditional when the relevant functionality is supported. A tested operation covers only the scenario shown. Consult each linked specification for the complete conditions and alternatives. All six current workbook profiles require Digest and service capability queries.
@@ -9,14 +13,14 @@ This is a selection of client requirements from the [ONVIF comparison workbook v
 | Client | M examples | C examples | Implemented and exercised locally | Remaining limits |
 |---|---|---|---|---|
 | [T 1.0](https://www.onvif.org/wp-content/uploads/2018/09/ONVIF_Profile_T_Specification_v1-0.pdf) | H.264 and H.265, encoder and imaging settings, absolute and continuous PTZ, PullPoint, motion and tampering | Audio, PTZ presets, relays | Media1 and Media2 URI selection, encoder readback, generic PTZ moves, event subscription, Diagnostics playback | Browser HEVC support varies. Alarm semantics and talkback need separate verification. |
-| [G 1.1](https://www.onvif.org/wp-content/uploads/2025/11/ONVIF-Profile-G-Specification-v1-1.pdf) | Recording and event search, replay of H.264, MPEG-4 Part 2 and MJPEG | Recording control and configurable timeout | Paged searches, EndSearch on failure, UTC PLAY with onvif-replay, JPEG output from RTP fixtures | Forward video only. No replay audio, RTP extension interpretation, speed controls or reverse playback. Reverse is optional. |
+| [G 1.1](https://www.onvif.org/wp-content/uploads/2025/11/ONVIF-Profile-G-Specification-v1-1.pdf) | Recording and event search, replay of H.264, MPEG-4 Part 2 and MJPEG | Recording control and configurable timeout | Paged searches, EndSearch on failure, existing job activation and state readback, UTC PLAY with onvif-replay, JPEG output from RTP fixtures | Forward video only. No replay audio, RTP extension interpretation, speed controls or reverse playback. Reverse is optional. |
 | [M 1.1](https://www.onvif.org/wp-content/uploads/2024/04/onvif-profile-m-specification-v1-1.pdf) | Supported metadata, ready profile and metadata reception | MQTT, rule processing, video | SupportedMetadata, Analytics, XML and gzip assembly, PullPoint, broker configuration and JSON delivery | No EXI, RTP reordering or comprehensive object classification tests. |
 | [S 1.3](https://www.onvif.org/wp-content/uploads/2019/12/ONVIF_Profile_-S_Specification_v1-3.pdf) | Media1 streaming and MJPEG | H.264 and PTZ | URI selection, MJPEG packet decoding and PTZ | Legacy profile removed from v2.7. [Deprecation timetable](https://www.onvif.org/profiles/profile-s/). |
 | [A 1.0](https://www.onvif.org/wp-content/uploads/2017/06/ONVIF_Profile_A_Specification_v1-0.pdf) | Access profiles, credentials, schedules and change events | Special days and anti-passback reset | Paged inventory, profile and schedule writes | Credential writes and change-event semantics need device validation. |
 | [C 1.0](https://www.onvif.org/wp-content/uploads/2017/01/2013_12_ONVIF_Profile_C_Specification_v1-0.pdf) | Doors, points, areas, door control and access decisions | External authorization events, duress | Inventory, state reads, lock, unlock, timed access and explicit authorization | No end-to-end controller or area-state verification. |
 | [D 1.0](https://www.onvif.org/wp-content/uploads/2021/06/onvif-profile-d-specification-v1-0.pdf) | Door and point state, decisions and door configuration events | Credential lists and door management | Door and access point requests against SOAP fixtures | No peripheral hardware or complete notification sequence. |
 
-Run `python3 tools/check_profiles.py` from the repository root with Go and FFmpeg installed. Pass letters to select scenarios, for example `python3 tools/check_profiles.py T G M S`. The script runs named tests in each module and fails on skips or missing tests. It checks selected client workflows. Only the [ONVIF product register](https://www.onvif.org/conformant-products/) establishes listed product conformance.
+Run `python3 tools/check_profiles.py` from the repository root with Go and FFmpeg installed. Pass letters to select scenarios, for example `python3 tools/check_profiles.py T G M S`. The script runs selected tests across the SDK, Diagnostics and MQTT modules and fails on skips or missing tests. Run `go test -count=1 -run TestUplink .` and `go test -count=1 ./rtc` separately for the [device and cloud roles](uplink.md). It checks selected client workflows. Only the [ONVIF product register](https://www.onvif.org/conformant-products/) establishes listed product conformance.
 
 ### Transport and replay
 
@@ -40,7 +44,7 @@ Doors, AccessPoints, Areas, AccessProfiles, Credentials and Schedules follow opa
 
 ### Cloud and storage
 
-The cloud package follows the public 25.12 [Cloud Integration](https://www.onvif.org/yaml/cloudintegration.yaml) and [Storage Configuration Renewal](https://www.onvif.org/yaml/storagerenewal.yaml) OpenAPI files. Give cloud.Client an HTTPS BaseURL and an authenticated HTTP client per service. It refuses redirects and caps replies at 1 MiB. StartDeviceSharing, DeviceSharingCompleted, AvailableFWImages and RenewStorage have local TLS tests. Keep returned temporary credentials private, validate storage destinations separately and schedule renewal before expiration. Authentication provisioning, firmware installation and storage uploads remain application responsibilities. [Profile V RC2](https://www.onvif.org/profiles/profile-v/) and its member-only security add-on are outside the public matrix. The cloud checks exercise only the four published HTTP operations.
+The cloud package follows the public 25.12 [Cloud Integration](https://www.onvif.org/yaml/cloudintegration.yaml) and [Storage Configuration Renewal](https://www.onvif.org/yaml/storagerenewal.yaml) OpenAPI files. Give cloud.Client an HTTPS BaseURL and an authenticated HTTP client per service. It refuses redirects and caps replies at 1 MiB. StartDeviceSharing, DeviceSharingCompleted, AvailableFWImages and RenewStorage have local TLS tests. Keep returned temporary credentials private, validate storage destinations separately and schedule renewal before expiration. Authentication provisioning, firmware installation and storage uploads remain application responsibilities. [Profile V RC2](https://www.onvif.org/profiles/profile-v/) and its member-only security add-on are outside the public matrix. The cloud checks exercise only the four published HTTP operations. See [Uplink and WebRTC](uplink.md) for separate checks of reverse HTTP/2, live video, event delivery and recording control.
 
 The generator consumes 25 service WSDLs. Its 614 service operations and 13 notification operations include low-level calls that can alter camera state. The UI full test restricts operations to selected reads. Test doubles do not prove that a particular camera implements an operation it advertises.
 
@@ -49,7 +53,8 @@ The generator consumes 25 service WSDLs. Its 614 service operations and 13 notif
 Keep credential and destination policy separate. By default the SDK can contact advertised HTTP destinations anonymously. WithDestinationPolicy runs before SOAP, image requests and redirects. A custom predicate should check scheme, host, userinfo and permitted ports. An application accepting arbitrary endpoints should also restrict dialing at the transport layer. Address validation alone does not pin DNS. The UI restricts calls to the camera hostname and disallows HTTPS to HTTP downgrade for SOAP and snapshots. RTSP credentials are only added for the same hostname. Each session has a separate TLS configuration. A separate NVR host requires a deliberate application policy.
 
 ```go
-base, err := url.Parse(endpoint)
+cfg := onvif.Config{Endpoint: endpoint}
+base, err := url.Parse(cfg.Endpoint)
 if err != nil {
     return err
 }
@@ -69,7 +74,7 @@ if err := s.Reconnect(ctx, 3); err != nil {
 }
 ```
 
-Set cfg.Endpoint to endpoint. Reconnect retries Connect with backoff and refreshes the service map. It never retries movements or configuration writes. A successful Connect invalidates cached profiles. If a concurrent read returns ErrServicesChanged, request a new list. WithProfileLimit limits the returned list after decoding. WithMaxResponseSize limits SOAP bytes. WithSnapshotLimit can only lower the 8 MiB cap. A Content-Type is a hint. Decode and validate the image in applications that require a specific format or pixel limit.
+Reconnect retries Connect with backoff and refreshes the service map. It never retries movements or configuration writes. A successful Connect invalidates cached profiles. If a concurrent read returns ErrServicesChanged, request a new list. WithProfileLimit limits the returned list after decoding. WithMaxResponseSize limits SOAP bytes. WithSnapshotLimit can only lower the 8 MiB cap. A Content-Type is a hint. Decode and validate the image in applications that require a specific format or pixel limit.
 
 ## Camera operations
 
@@ -105,7 +110,16 @@ The callback runs synchronously. Return an error to end the watcher and allow up
 
 ## Local verification
 
-Run vet, tests and race tests separately in the root, tools/gen and tools/ui. The svc test generates twice in a temporary directory. For the browser test, install Chrome and FFmpeg, install playwright-core 1.66.1 outside the checkout and run the following in tools/ui.
+Run the checks from the repository root with Go 1.26 or newer. The svc test generates twice in a temporary directory. The profile checks require FFmpeg.
+
+```sh
+for dir in . tools/gen tools/ui tools/mqtt; do
+    (cd "$dir" && go vet ./... && go test ./... && go test -race ./...) || exit 1
+done
+python3 tools/check_profiles.py
+```
+
+For the browser test, install a compatible browser and FFmpeg, install playwright-core 1.66.1 outside the checkout and run the following in tools/ui.
 
 ```sh
 NODE_PATH=/path/to/node_modules sh testdata/codec.sh

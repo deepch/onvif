@@ -4,19 +4,19 @@ Decisions for `github.com/deepch/onvif`. This revision implements the SOAP codec
 
 ## Language and module
 
-The module path is `github.com/deepch/onvif`. The license is MIT, in `LICENSE`. The Go version is 1.26.0. The library `go.mod` has no third-party requirements. The generator lives in `tools/gen` as its own module, so generator dependencies never enter the library module.
+The module path is `github.com/deepch/onvif`. The license is MIT, in `LICENSE`. The Go version is 1.26.0. The root SOAP package uses the standard library. The optional `uplink` and `rtc` packages use external WebSocket, HTTP/2 and WebRTC modules. See [device-initiated connections](docs/uplink.md). The generator lives in `tools/gen` as its own module, so generator dependencies never enter the library module.
 
 The library is one module and one root import path, `github.com/deepch/onvif`. Packages under that path, including `svc/<service>`, belong to this module. There is no second library module.
 
 The library does not use cgo. It builds with `CGO_ENABLED=0`.
 
-TLS verification stays on unless the caller passes a config that disables it. The default transport verifies certificates.
+TLS verification stays on unless the caller passes a config that disables it. The default transport verifies certificates. The WSS dialer always requires certificate and hostname verification.
 
 Source, comments and errors use English. Localized guides live under docs.
 
 There is no CLI in this module.
 
-`tools/ui` is a developer program in its own module. It may depend on `github.com/deepch/vdk`. The library module still has no CLI and no third-party requirements. `tools/ui` uses only the public library API; it imports no `internal` package and relies on the session for routing.
+`tools/ui` is a developer program in its own module. It may depend on `github.com/deepch/vdk`. `tools/ui` uses only the public library API; it imports no `internal` package and relies on the session for routing.
 
 ## What a complete client is
 

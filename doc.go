@@ -5,7 +5,6 @@
 // device endpoint. Connect calls the device service over SOAP 1.2 and
 // binds each advertised service URL. See ARCHITECTURE.md.
 //
-// The library is English only, does not use cgo, and has no third-party
-// module requirements. TLS verification stays on unless the caller passes
-// a config that disables it.
+// The root package uses the standard library. The uplink and rtc packages
+// provide device-initiated connections. Both require verified TLS for WSS.
 package onvif
