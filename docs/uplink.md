@@ -147,7 +147,7 @@ A signaling service calls rtc.Accept once per authenticated upgrade with a serve
 ## Boundaries
 
 - HTTPS and WSS support reverse HTTP/2. RTSP uses paired GET and POST streams. Extended CONNECT is unsupported. Each WebSocket message is limited to 1 MiB. HTTP bodies can span messages.
-- Signaling supports independent pairs. It requires one registration per side per pair and an open signaling socket throughout playback. No session extension, renegotiation, fan-out or adaptive bitrate control. External TURN and passive TCP ICE have not been tested.
+- Signaling supports independent pairs. It requires one registration per side per pair and an open signaling socket throughout playback. Concurrent viewers can share an encoded RTP source as described below. Session extension, renegotiation and adaptive bitrate control are unsupported. External TURN and passive TCP ICE have not been tested.
 - Recording commands control an existing job on the device. The emulator verifies SOAP state transitions. It does not persist video or test remote storage uploads. Cloud configuration and renewal are documented [separately](coverage.md#cloud-and-storage).
 - Identity provisioning, token issuance, role policy, session registry and media codecs belong to the embedding application. No commercial endpoint or physical camera was used.
 
@@ -161,4 +161,22 @@ Create a track with rtc.AudioTrack using pcma, pcmu or opus. Both ends must supp
 
 For [WebRTC 26.06 sections 6.6 and 6.7](https://www.onvif.org/specs/stream/ONVIF-WebRTC-Spec.pdf), set MetadataReady on the device and Metadata on the viewer. The viewer opens the negotiated vnd.onvif.metadata+gzip channel. The send callback takes one complete MetadataStream XML document. Supply metadata for the selected profile. The sender serializes documents and splits gzip output into ordered binary messages of at most 16 KiB. Section 6.7.2 allows fragmentation. The receiver streams fragments through one decoder per channel and checks the gzip trailer before delivering XML. A new message starting with the gzip signature and compression method (1f 8b 08) interrupts an incomplete document and starts recovery. Keep that prefix together at document boundaries. Text messages and multiple documents packed into a single message are rejected. Both compressed and expanded documents are limited to 4 MiB. Metadata callbacks should return promptly. EXI is unsupported.
 
-Run `go test -race -count=1 ./rtc -run 'TestDuplexPairs|TestFragments'` for three independent loopback pairs, a large fragmented document, corrupt input and recovery. Each viewer needs a separate pair. This test does not exercise a shared publisher or an external relay.
+Run `go test -race -count=1 ./rtc -run 'TestDuplexPairs|TestFragments'` for three independent loopback pairs, a large fragmented document, corrupt input and recovery. Each viewer needs a separate pair. The separate RTP test below uses a shared source and a local relay.
+
+## Share one RTP source with several viewers
+
+Feed ordered, already encoded packets from one camera track to a zero-value `rtc.RTPFanout` using `source.WriteRTP(packet)`. Use a separate source per track. Each viewer needs a separate authorized signaling pair, context and outgoing WebRTC track. The following function connects one H.264 viewer. Run it once per viewer with the same source, a unique registration and a deadline.
+
+```go
+func publishViewer(ctx context.Context, signal rtc.Signaling, source *rtc.RTPFanout, keyframe func()) error {
+    return source.PublishH264(ctx, signal, "main", keyframe)
+}
+```
+
+Import `context` and `github.com/deepch/onvif/rtc`. Supply a concurrency-safe keyframe request callback or nil. Keep sending parameter sets and periodic keyframes so new viewers can start. The outgoing track assigns the negotiated payload type and SSRC. Only forward extensions compatible with the receiver. The application controls the maximum number of viewers and cancels all viewer contexts when the source ends.
+
+Each viewer receives private packet copies in a 64-packet queue. A full queue removes that viewer. Forward returns ErrSlowViewer after any outstanding write finishes. PublishH264 uses Forward internally and cancels that signaling pair on failure. Closing the peer must interrupt blocked network writes. Write errors and cancellation affect that viewer alone. There is no catch-up buffer, transcoding, bitrate adaptation or shared signaling session.
+
+Run `go test -race -count=1 -run '^TestFanout' ./rtc` for the [loopback tests](../rtc/fanout_test.go). One test blocks a writer and verifies ordered delivery to a healthy viewer. The other forces two peer pairs through authenticated UDP TURN on loopback, checks matching H.264 payloads, disconnects one viewer and checks continued reception and allocation cleanup. It negotiates the test peers locally. External NAT traversal, public relays and TURN over TCP or TLS remain untested.
+
+For a two-hour race run use `ONVIF_VIEWER_SOAK=1 go test -timeout 130m -race -v -count=1 -run '^TestLocalViewerSoak$' ./rtc`. Each cycle creates new connections and a local relay and repeats the slow writer test. The log shows heap after GC, goroutines and file descriptor counts every ten cycles. A descriptor count of -1 means the platform does not expose it. The [TLS subscription soak](virtual.md#reproduce-network-measurements) runs separately.
