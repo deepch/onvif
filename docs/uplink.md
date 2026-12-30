@@ -147,6 +147,16 @@ A signaling service calls rtc.Accept once per authenticated upgrade with a serve
 ## Boundaries
 
 - Only WSS reverse HTTP/2 is implemented here. Native HTTPS reverse upgrades and tunneled RTSP streaming are outside this path. Each WebSocket message is limited to 1 MiB. HTTP bodies can span messages.
-- Signaling supports one publisher and one viewer per pair. It requires the signaling socket throughout playback. No session extension, renegotiation, audio, metadata data channels or adaptive bitrate control. External TURN and passive TCP ICE have not been tested.
+- Signaling supports independent pairs. It requires one registration per side per pair and an open signaling socket throughout playback. No session extension, renegotiation, fan-out or adaptive bitrate control. External TURN and passive TCP ICE have not been tested.
 - Recording commands control an existing job on the device. The emulator verifies SOAP state transitions. It does not persist video or test remote storage uploads. Cloud configuration and renewal are documented [separately](coverage.md#cloud-and-storage).
 - Identity provisioning, token issuance, role policy, session registry and media codecs belong to the embedding application. No commercial endpoint or physical camera was used.
+
+## Concurrent pairs, audio and metadata
+
+Use one rtc.Hub for multiple independent pairs. Set Hub.Authorize to check the viewer, device, profile and token. After rtc.Accept, register each device with Hub.Register using a lifetime context that survives the HTTP handler. Pass viewer endpoints to Hub.ServeViewer with a session deadline. An authorized viewer consumes one registration. Duplicate waiting IDs are rejected. Close endpoints yourself if registration fails. The application must bound pending registrations and choose their expiry.
+
+Run `go test -race -v -run TestDuplexPairs ./rtc` for the [three-pair loopback example](../rtc/media_test.go). Signaling.Call takes rtc.Media with Video on the sending device and Peer on the viewer. For duplex audio, set Audio and Receive on both sides. Receive also handles incoming video. Branch on TrackRemote.Kind and read RTP until closure.
+
+Create a track with rtc.AudioTrack using pcma, pcmu or opus. Both ends must supply compatible pre-encoded samples, durations and pacing. The G.711 clock is 8 kHz, the Opus clock is 48 kHz. No audio encoding, transcoding or echo suppression is provided. Handle feedback and cancellation as in the video example.
+
+For [WebRTC 26.06 sections 6.6 and 6.7](https://www.onvif.org/specs/stream/ONVIF-WebRTC-Spec.pdf), set MetadataReady on the device and Metadata on the viewer. The viewer opens the negotiated vnd.onvif.metadata+gzip channel. The send callback takes one complete MetadataStream XML document. Supply metadata for the selected profile. The implementation uses one binary message per gzip document with a 64 KiB compressed send limit and a 4 MiB XML limit. Application-level fragments spanning messages and EXI are unsupported.
