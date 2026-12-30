@@ -6,9 +6,11 @@ import (
 	"errors"
 	"slices"
 	"strings"
+	"sync"
 	"sync/atomic"
 
 	"github.com/deepch/onvif"
+	"github.com/deepch/onvif/internal/soap"
 	"github.com/pion/webrtc/v4"
 )
 
@@ -64,19 +66,18 @@ func (ms *metadataState) accept(pc *webrtc.PeerConnection, offered []string) ([]
 	if e != nil {
 		return nil, e
 	}
+	messages := make(chan webrtc.DataChannelMessage)
+	closed := make(chan struct{})
+	var start sync.Once
+	dc.OnClose(sync.OnceFunc(func() { close(closed) }))
 	dc.OnMessage(func(m webrtc.DataChannelMessage) {
-		if m.IsString || !bytes.HasPrefix(m.Data, []byte{31, 139}) {
-			ms.Metadata(onvif.Metadata{}, errProtocol)
-			return
+		start.Do(func() { go (&fragments{messages: messages, closed: closed}).run(ms.Metadata) })
+		select {
+		case messages <- m:
+		case <-closed:
 		}
-		var a onvif.MetadataAssembler
-		doc, e := a.Push(0, true, m.Data)
-		if e != nil {
-			ms.Metadata(onvif.Metadata{}, e)
-			return
-		}
-		ms.Metadata(*doc, nil)
 	})
+
 	return []string{proto}, nil
 }
 
@@ -86,6 +87,7 @@ func (ms *metadataState) incoming(dc *webrtc.DataChannel) {
 		return
 	}
 	dc.OnOpen(func() {
+		var mu sync.Mutex
 		ms.MetadataReady(func(xml []byte) error {
 			if _, e := onvif.ParseMetadata(xml); e != nil {
 				return e
@@ -98,10 +100,17 @@ func (ms *metadataState) incoming(dc *webrtc.DataChannel) {
 			if e := w.Close(); e != nil {
 				return e
 			}
-			if b.Len() > 64<<10 {
-				return errors.New("rtc: metadata exceeds one 64 KiB message")
+			if b.Len() > soap.MaxDocumentBytes {
+				return soap.ErrDocumentTooLarge
 			}
-			return dc.Send(b.Bytes())
+			mu.Lock()
+			defer mu.Unlock()
+			for b.Len() > 0 {
+				if err := dc.Send(b.Next(16 << 10)); err != nil {
+					return err
+				}
+			}
+			return nil
 		})
 	})
 }

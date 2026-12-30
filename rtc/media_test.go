@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"math/rand"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -79,13 +80,19 @@ func TestDuplexPairs(t *testing.T) {
 				received <- side + codec
 			}
 		}
+		xml := "<MetadataStream/>"
+		if codec == "opus" {
+			data := make([]byte, 128<<10)
+			rand.New(rand.NewSource(42)).Read(data)
+			xml = fmt.Sprintf("<MetadataStream><!--%x--></MetadataStream>", data)
+		}
 		publisher := Media{Profile: "main", Video: video, Audio: audio, Receive: listen("device"), MetadataReady: func(send func([]byte) error) {
-			if e := send([]byte("<MetadataStream/>")); e != nil {
+			if e := send([]byte(xml)); e != nil {
 				done <- e
 			}
 		}}
 		viewer := Media{Peer: codec, Profile: "main", Audio: back, Receive: listen("viewer"), Metadata: func(doc onvif.Metadata, e error) {
-			if e != nil || doc.Raw != "<MetadataStream/>" {
+			if e != nil || doc.Raw != xml {
 				done <- e
 				return
 			}
