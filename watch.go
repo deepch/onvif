@@ -53,6 +53,9 @@ func (s *Session) pause(ctx context.Context, i int) error {
 // result after interruption. An empty endpoint selects the bound events service.
 // The callback executes synchronously and must return promptly on cancellation.
 func (s *Session) WatchEvents(ctx context.Context, cfg SubscriptionConfig, handle func(PullResult) error) error {
+	return s.watchEvents(ctx, cfg, handle, false)
+}
+func (s *Session) watchEvents(ctx context.Context, cfg SubscriptionConfig, handle func(PullResult) error, returnOnLoss bool) error {
 	if handle == nil {
 		return errors.New("onvif: missing event callback")
 	}
@@ -98,7 +101,7 @@ func (s *Session) WatchEvents(ctx context.Context, cfg SubscriptionConfig, handl
 		if ctx.Err() != nil {
 			return ctx.Err()
 		}
-		if terminal(e) {
+		if returnOnLoss || terminal(e) {
 			return e
 		}
 		if err := s.pause(ctx, failures); err != nil {

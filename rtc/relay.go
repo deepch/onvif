@@ -56,7 +56,7 @@ func Relay(ctx context.Context, device, viewer *Endpoint, servers []webrtc.ICESe
 	defer closeBoth()
 	stop := context.AfterFunc(ctx, closeBoth)
 	defer stop()
-	v, d := viewer.conn, device.conn
+	v := viewer.conn
 	m, e := v.read()
 	if e != nil {
 		return e
@@ -68,6 +68,12 @@ func Relay(ctx context.Context, device, viewer *Endpoint, servers []webrtc.ICESe
 		_ = v.send(message{ID: m.ID, Error: &fault{Code: 403, Message: "Forbidden"}})
 		return errors.New("rtc: connect denied")
 	}
+	return bridge(ctx, device, viewer, servers, m)
+}
+func bridge(ctx context.Context, device, viewer *Endpoint, servers []webrtc.ICEServer, m message) error {
+	d, v := device.conn, viewer.conn
+	closeBoth := func() { device.Close(); viewer.Close() }
+	var e error
 	session := params{Session: rand.Text(), Profile: m.Params.Profile, Servers: servers}
 	if e = d.request("1", "connect", session); e != nil {
 		return e

@@ -357,7 +357,7 @@ func TestPullPointLiteralPercent(t *testing.T) {
 	var mu sync.Mutex
 	var seen []string
 	srv = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		_ = readPullBody(t, r)
+		body := readPullBody(t, r)
 		if strings.ContainsRune(r.URL.Path, '\x14') || strings.ContainsRune(r.RequestURI, '\x14') {
 			t.Errorf("%%14 became a control character: path %q uri %q", r.URL.Path, r.RequestURI)
 		}
@@ -376,6 +376,12 @@ func TestPullPointLiteralPercent(t *testing.T) {
 				t.Errorf("request URI %q did not keep the percent encoded", r.RequestURI)
 			}
 			if action == event.ActionPullMessages {
+				// Keep the advertised path across a firmware timeout fallback.
+				timeout, _ := pullParams(t, body)
+				if timeout != "PT5S" {
+					writePullXML(w, http.StatusInternalServerError, invalidParameterFault(""))
+					return
+				}
 				writePullXML(w, http.StatusOK, pullMessagesXML())
 				return
 			}
@@ -410,7 +416,7 @@ func TestPullPointLiteralPercent(t *testing.T) {
 	}
 	mu.Lock()
 	defer mu.Unlock()
-	if len(seen) != 4 {
+	if len(seen) != 5 {
 		t.Fatalf("requests = %v", seen)
 	}
 }

@@ -1,5 +1,5 @@
-// Package uplink serves ONVIF HTTP requests on a device-initiated WSS
-// connection following ONVIF Uplink 26.06 section 5.1.1.2.
+// Package uplink serves ONVIF HTTP requests on a device-initiated TLS
+// connection following ONVIF Uplink 26.06 section 5.1.1.
 package uplink
 
 import (
@@ -7,9 +7,10 @@ import (
 	"crypto/tls"
 	"errors"
 	"io"
-
 	"net"
 	"net/http"
+	"net/url"
+	"strings"
 	"time"
 
 	"github.com/deepch/onvif/internal/wss"
@@ -67,17 +68,27 @@ func (s *stream) Write(p []byte) (int, error) {
 // authorize the device before upgrade. The caller owns the returned connection.
 // Use it as http.Client.Transport. It never dials an advertised service address.
 func Accept(w http.ResponseWriter, r *http.Request, verify func(*http.Request) bool) (*http.ClientConn, error) {
-	ws, e := wss.Accept(w, r, protocol, verify)
-	if e != nil {
-		return nil, e
+	var conn net.Conn
+	if strings.EqualFold(r.Header.Get("Upgrade"), protocol) {
+		native, e := acceptNative(w, r, verify)
+		if e != nil {
+			return nil, e
+		}
+		conn = native
+	} else {
+		ws, e := wss.Accept(w, r, protocol, verify)
+		if e != nil {
+			return nil, e
+		}
+		conn = wrap(ws)
 	}
 	protocols := &http.Protocols{}
 	protocols.SetUnencryptedHTTP2(true)
 	t := http.Transport{Protocols: protocols, HTTP2: &http.HTTP2Config{SendPingTimeout: 15 * time.Second, PingTimeout: 10 * time.Second, WriteByteTimeout: 10 * time.Second},
-		DialContext: func(context.Context, string, string) (net.Conn, error) { return wrap(ws), nil }}
+		DialContext: func(context.Context, string, string) (net.Conn, error) { return conn, nil }}
 	cc, e := t.NewClientConn(r.Context(), "http", r.Host)
 	if e != nil {
-		ws.Close()
+		conn.Close()
 	}
 	return cc, e
 }
@@ -108,15 +119,28 @@ func (d Device) Serve(ctx context.Context) error {
 			return errors.New("uplink: empty token")
 		}
 	}
-	ws, e := wss.Dial(ctx, d.URL, protocol, token, d.TLS)
+	u, e := url.Parse(d.URL)
 	if e != nil {
-		return e
+		return errors.New("uplink: invalid address")
 	}
-	defer ws.Close()
-	stop := context.AfterFunc(ctx, func() { ws.Close() })
+	var conn net.Conn
+	if u.Scheme == "https" {
+		conn, e = d.native(ctx, u, token)
+		if e != nil {
+			return e
+		}
+	} else {
+		ws, err := wss.Dial(ctx, d.URL, protocol, token, d.TLS)
+		if err != nil {
+			return err
+		}
+		conn = wrap(ws)
+	}
+	defer conn.Close()
+	stop := context.AfterFunc(ctx, func() { conn.Close() })
 	defer stop()
 	srv := http2.Server{ReadIdleTimeout: 15 * time.Second, PingTimeout: 10 * time.Second, WriteByteTimeout: 10 * time.Second}
-	srv.ServeConn(wrap(ws), &http2.ServeConnOpts{Context: ctx, Handler: d.Handler})
+	srv.ServeConn(conn, &http2.ServeConnOpts{Context: ctx, Handler: d.Handler})
 	if ctx.Err() != nil {
 		return ctx.Err()
 	}
