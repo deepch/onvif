@@ -1,6 +1,6 @@
 # Device-initiated HTTP and live H.264
 
-Use [main](../README.md#use-the-library) with Go 1.26 or newer. The [v0.6.0 release](https://github.com/deepch/onvif/releases/tag/v0.6.0) includes generated [Uplink service bindings](../svc/uplink/) for device configuration. The reverse connection in [uplink](../uplink/), the signaling and media helpers in [rtc](../rtc/) and the [recording job helpers](../recording_job.go) were added after that release.
+Use [v0.7.0](../README.md#use-the-library) with Go 1.26.0 or newer. The [v0.6.0 release](https://github.com/deepch/onvif/releases/tag/v0.6.0) includes generated [Uplink service bindings](../svc/uplink/) for device configuration. The reverse connection in [uplink](../uplink/), the signaling and media helpers in [rtc](../rtc/) and the [recording job helpers](../recording_job.go) were added after that release.
 
 When both features are enabled, the device opens two independent outbound WSS connections. The first carries HTTP/2 requests from a cloud client back to the device. It can also use [native HTTPS](native-uplink.md) in place of WSS. The second carries signaling messages for a media session. A viewer also connects to the signaling service. The video travels over the negotiated WebRTC connection.
 

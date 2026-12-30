@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## [v0.7.0](https://github.com/deepch/onvif/releases/tag/v0.7.0)
 
 - Select UDP, TCP or HTTP tunneling, move to an absolute PTZ position and search archived events. Diagnostics adds MJPEG and MPEG-4 Part 2 playback. The latter requires FFmpeg.
 - Read analytics and MQTT events, manage physical access resources and use the cloud and storage HTTP operations. See [client workflows](docs/coverage.md).

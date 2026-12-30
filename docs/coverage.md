@@ -4,7 +4,7 @@ The client targets the [ONVIF 26.06 interfaces](https://www.onvif.org/profiles/s
 
 ## Version and scope
 
-This matrix describes `main`. For [v0.6.0](https://github.com/deepch/onvif/releases/tag/v0.6.0), use the [release matrix](https://github.com/deepch/onvif/blob/v0.6.0/docs/coverage.md). The root SDK requests media URIs and controls devices. Diagnostics opens RTSP connections and renders video. The separate `rtc` and `uplink` packages handle device-initiated connections.
+This matrix describes `main`. For [v0.7.0](https://github.com/deepch/onvif/releases/tag/v0.7.0), use the [release matrix](https://github.com/deepch/onvif/blob/v0.7.0/docs/coverage.md). The root SDK requests media URIs and controls devices. Diagnostics opens RTSP connections and renders video. The separate `rtc` and `uplink` packages handle device-initiated connections.
 
 ## Client requirements and evidence
 
